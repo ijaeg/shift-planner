@@ -319,6 +319,7 @@ def build_s2_report(s2_payload: dict[str, Any]) -> str:
         else:
             groups = ", ".join(GROUP_LABELS.get(g, g) for g in c.get("conflicting_groups", []))
             lines.append(f"- {candidate_name} — not possible ({groups})")
+    lines.append("")
     lines.append("I don't contact staff — please tell me who accepted.")
     return "\n".join(lines)
 
@@ -429,26 +430,42 @@ def s4_later_wayout(fixtures: dict[str, Any]) -> None:
 # --- rendering ---------------------------------------------------------------
 
 
-def build_rows_for_venue(
-    venue: str, displayed: dict[str, Any]
-) -> list[tuple[str, str, list[str], bool]]:
+def fmt_shift_cell_html(a: dict[str, Any]) -> str:
+    """Compact two-line grid-cell form: time on one line, role smaller below
+    it (time is what fills the weekend columns; the role rarely needs to be
+    as prominent)."""
+    start = format_time(a["start_min"], a["day"])
+    end = format_time(a["end_min"], a["day"])
+    role = ROLE_LABELS.get(a["role"], a["role"])
+    return f"{start}–{end}<br><span style='font-size:0.82em;color:#555'>{role}</span>"
+
+
+#: A group-header row ("group", area label) or a person/external row
+#: ("person", row label, one HTML cell per day, is_external).
+GridRow = tuple[str, str, list[str], bool]
+
+
+def build_rows_for_venue(venue: str, displayed: dict[str, Any]) -> list[GridRow]:
     assignments = [a for a in displayed["assignments"] if a["venue"] == venue]
     external = [e for e in displayed["external_slots"] if e["venue"] == venue]
     emp_area = {a["employee_id"]: a["area"] for a in assignments}
     emp_ids = sorted(emp_area, key=lambda e: (AREA_ORDER.get(emp_area[e], 99), name_of(e)))
 
-    rows: list[tuple[str, str, list[str], bool]] = []
+    rows: list[GridRow] = []
+    current_area: str | None = None
     for emp_id in emp_ids:
+        area = emp_area[emp_id]
+        if area != current_area:
+            rows.append(("group", AREA_LABELS.get(area, area), [], False))
+            current_area = area
         cells = []
         for day in range(7):
             day_assignments = sorted(
                 (a for a in assignments if a["employee_id"] == emp_id and a["day"] == day),
                 key=lambda a: a["start_min"],
             )
-            cells.append("<br>".join(fmt_shift(a) for a in day_assignments))
-        rows.append(
-            (AREA_LABELS.get(emp_area[emp_id], emp_area[emp_id]), name_of(emp_id), cells, False)
-        )
+            cells.append("<br>".join(fmt_shift_cell_html(a) for a in day_assignments))
+        rows.append(("person", name_of(emp_id), cells, False))
 
     if external:
         cells = []
@@ -459,7 +476,7 @@ def build_rows_for_venue(
                     f"{e['count']}× {ROLE_LABELS.get(e['role'], e['role'])}" for e in day_ext
                 )
             )
-        rows.append(("", "External – book", cells, True))
+        rows.append(("person", "External – book", cells, True))
     return rows
 
 
@@ -468,25 +485,31 @@ def render_grid_table(venue: str, displayed: dict[str, Any]) -> None:
     if not rows:
         st.info(f"No shifts for {VENUE_LABELS[venue]} in this plan.")
         return
+    n_cols = 1 + len(DAY_LABELS)  # Employee + one per day
     header_cells = "".join(
-        f"<th style='padding:4px 8px;text-align:left'>{d}</th>" for d in DAY_LABELS
+        f"<th style='padding:3px 5px;text-align:left'>{d}</th>" for d in DAY_LABELS
     )
     html = [
-        "<table style='width:100%;border-collapse:collapse;font-size:0.9em'>",
-        "<tr><th style='padding:4px 8px;text-align:left'>Area</th>"
-        f"<th style='padding:4px 8px;text-align:left'>Employee</th>{header_cells}</tr>",
+        "<div style='overflow-x:auto;max-width:100%'>",
+        "<table style='width:100%;border-collapse:collapse;font-size:0.8em;table-layout:fixed'>",
+        "<tr><th style='padding:3px 5px;text-align:left;width:9%'>Employee</th>"
+        f"{header_cells}</tr>",
     ]
-    for area_label, emp_name, cells, is_external in rows:
+    for kind, label, cells, is_external in rows:
+        if kind == "group":
+            html.append(
+                f"<tr><td colspan='{n_cols}' style='padding:4px 5px;font-weight:700;"
+                "background-color:#f0f0f0;border-top:1px solid #ccc'>"
+                f"{label}</td></tr>"
+            )
+            continue
         bg = "background-color:#fff3cd;" if is_external else ""
         row_cells = "".join(
-            f"<td style='padding:4px 8px;border-top:1px solid #ddd;{bg}'>{c or '&nbsp;'}</td>"
+            f"<td style='padding:3px 5px;border-top:1px solid #ddd;{bg}'>{c or '&nbsp;'}</td>"
             for c in cells
         )
-        html.append(
-            f"<tr><td style='padding:4px 8px;font-weight:600;{bg}'>{area_label}</td>"
-            f"<td style='padding:4px 8px;{bg}'>{emp_name}</td>{row_cells}</tr>"
-        )
-    html.append("</table>")
+        html.append(f"<tr><td style='padding:3px 5px;{bg}'>{label}</td>{row_cells}</tr>")
+    html.append("</table></div>")
     st.markdown("".join(html), unsafe_allow_html=True)
 
 
@@ -723,7 +746,7 @@ def main() -> None:
             reset_scenario(st.session_state.scenario, fixtures)
             st.rerun()
 
-    left, right = st.columns([3, 2])
+    left, right = st.columns([7, 3])
     with left:
         render_pending_panel()
         displayed = st.session_state.displayed
