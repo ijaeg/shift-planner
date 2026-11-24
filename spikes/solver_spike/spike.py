@@ -126,8 +126,15 @@ def _run_scenario(
 
     phase2 = None
     if status1 == cp_model.INFEASIBLE:
+        # Pure feasibility model: CP-SAT only supports assumption-based
+        # infeasibility cores without an objective (see RESULTS.md).
         built2 = build_model(
-            employees, instances, labor_law, use_assumptions=True, fixtures=fixtures
+            employees,
+            instances,
+            labor_law,
+            use_assumptions=True,
+            fixtures=fixtures,
+            include_objective=False,
         )
         phase2 = _solve_phase2(built2)
 

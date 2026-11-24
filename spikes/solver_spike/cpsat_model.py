@@ -117,6 +117,7 @@ def build_model(
     *,
     use_assumptions: bool,
     fixtures: list[ScenarioFixture] | None = None,
+    include_objective: bool = True,
 ) -> BuiltModel:
     model = cp_model.CpModel()
     instances_by_id = {inst.id: inst for inst in instances}
@@ -278,13 +279,18 @@ def build_model(
         "plus_minutes": plus_raw,
         "fairness_spread": fairness_raw,
     }
-    model.minimize(
-        W_MINUS * minus_raw
-        + W_EXTERNAL * external_raw
-        + W_MINI_JOB * mini_job_raw
-        + W_PLUS * plus_raw
-        + W_FAIRNESS * fairness_raw
-    )
+    if include_objective:
+        # CP-SAT only supports assumption-based infeasibility cores in a
+        # pure feasibility model (see the "non-fully supported setting"
+        # warning quoted in RESULTS.md) - callers solving with assumptions
+        # must pass include_objective=False.
+        model.minimize(
+            W_MINUS * minus_raw
+            + W_EXTERNAL * external_raw
+            + W_MINI_JOB * mini_job_raw
+            + W_PLUS * plus_raw
+            + W_FAIRNESS * fairness_raw
+        )
 
     return BuiltModel(
         model=model,

@@ -10,7 +10,7 @@ single machine, no tuning rounds — values below are exactly what the spike pri
 | **R1** base week, no event, rest=11h | status **FEASIBLE**, 30.648s (hit the 30s limit — did not prove optimality), 753 vars / 1653 constraints | n/a (phase 1 not infeasible) |
 | **R2** base week + Saturday event, rest=11h | status **FEASIBLE**, 30.011s (also hit the limit), 779 vars / 1692 constraints | n/a |
 | **R3** R2 with shortened rest=10h | status **OPTIMAL**, 19.140s, 779 vars / 1495 constraints | n/a |
-| **R4** R2 + service lead fixed on early Sunday shift, external disabled for event lead | status **INFEASIBLE**, 0.000s, 781 vars / 1696 constraints | status **INFEASIBLE**, 0.001s, 781 vars / 1691 constraints, conflicting groups: **all of** `HR5, HR7, HR8, HR9, HR11` (see finding 2 below — the true cause is HR‑8 alone) |
+| **R4** R2 + service lead fixed on early Sunday shift, external disabled for event lead | status **INFEASIBLE**, 0.001s, 781 vars / 1696 constraints | status **INFEASIBLE**, 0.027s, 781 vars / 1691 constraints, conflicting groups: **`HR8`** (correction below: this is the pure-feasibility re-run, with the objective removed) |
 
 Objective breakdown (raw, unweighted minutes — see "Objective weights" below for why these are
 reported unweighted):
@@ -53,42 +53,35 @@ representative of a healthy rota.
 
 ### Q2 — Can infeasibility be explained per rule group (FR-7)?
 
-**Not reliably, with group-level assumption literals alone — this is the spike's most important
-finding.** R4 is a deliberately trivial, instantly-detected conflict (the service lead is forced
-onto two shifts with only a 6-hour gap between them, 360 minutes short of the 660-minute rest
-requirement). Expectation: `sufficient_assumptions_for_infeasibility()` should name `HR8` alone.
-Instead it names all five groups.
+**Yes — group-level assumption literals are sufficient for this case, provided phase 2 solves a
+pure feasibility model with no objective.**
 
-This is not a bug in the model — it is explicit, documented CP-SAT behaviour, reproduced verbatim
-from the solver's own log when run with `log_search_progress=True`:
+An earlier pass of this spike ran phase 2 with the same `model.minimize(...)` objective as phase
+1 still attached, and `sufficient_assumptions_for_infeasibility()` returned all five groups
+instead of the true single cause (`HR8`). That result was invalid, not a solver limitation: CP-SAT
+only supports assumption-based infeasibility cores in a model with no objective. With the
+objective attached, the solver's own log (`log_search_progress=True`) printed:
 
 > `Warning: solving with assumptions was requested in a non-fully supported setting. We will
 > assume these assumptions true while solving, but if the model is infeasible, you will not get
 > a useful 'sufficient_assumptions_for_infeasibility' field in the response, it will include all
 > assumptions.`
 
-Presolve resolved the conflict (`Unsat after presolving constraint #353: bool_or { literals: -656
-}`) before the search ever got to explore which individual assumption could be relaxed, so the
-"sufficient" set degrades to the full input list — exactly the behaviour OR-Tools's own
-troubleshooting guide warns about ("this set is minimised but not guaranteed minimal"). This was
-verified, not assumed: forcing every literal except HR8 to `true` via a hard constraint (bypassing
-assumptions entirely) still reproduces `INFEASIBLE` for the real reason (HR8's rest-gap
-constraint), confirming HR8 is indeed the true and only cause — the assumption mechanism just
-can't name it precisely here.
+`build_model` now takes an `include_objective` flag; phase 2 passes `include_objective=False`,
+building the identical variables and constraints (assumption literals included) but with no
+`model.minimize(...)` call. Re-running R4 with this fix: the warning no longer appears at all, and
+`sufficient_assumptions_for_infeasibility()` returns **`['HR8']`** — exactly the true cause (the
+service lead is forced onto two shifts 360 minutes short of the 660-minute rest requirement), with
+no other group implicated. Phase 2's time went from 0.001s to 0.027s (genuine search — 1,404
+branches, 6,103 propagations — rather than an instant presolve short-circuit), still trivially
+inside the 30s budget.
 
-**Implication for FR-7 in the real solver:** one assumption literal per rule *group* is not
-enough to produce a trustworthy per-rule explanation for AC-4.1/AC-4.4, at least not for conflicts
-simple enough for presolve to resolve immediately (which is likely to be the common case for the
-exact kind of "obviously broken" fixed-assignment conflict S-4 cares about). Two concrete fixes to
-evaluate before the real solver ships this behaviour to the manager:
-1. **Per-constraint-instance assumption literals** instead of one shared literal per rule group,
-   so presolve has a finer unit to isolate — then map the returned literals back to rule groups
-   for display.
-2. **MUS-style minimisation**, per the OR-Tools troubleshooting guide: minimise the (weighted) sum
-   of assumption literals as a *second* solve, rather than relying on the one-shot "sufficient"
-   set, to get an actually-minimal explanation.
-Both are solver-time-budget trade-offs (more literals or a second optimisation pass) that need
-measuring against NFR-7's 30s budget before committing either way.
+**Implication for FR-7 in the real solver:** group-level assumption literals, correctly used (pure
+feasibility re-solve, no objective), are sufficient to name the true conflicting rule group for
+this case. This was only tested on one infeasible scenario (R4); it does not establish that
+group-level literals stay sufficient for every possible multi-rule conflict (e.g. two independently
+sufficient causes, or a conflict spanning two rule groups at once) — that would need a second
+infeasible scenario engineered to exercise exactly that, which is out of scope for this spike.
 
 ### Q3 — How should split shifts, midnight-crossing shifts and rest periods be modelled?
 
@@ -171,9 +164,12 @@ that approach holds up rigorously.
    handle midnight-crossing and split shifts without special-casing.
 2. **Replace the single weighted-sum objective with staged (lexicographic) solving** for FR-6,
    per the weight-calibration finding above.
-3. **Use per-constraint-instance assumption literals, not one per rule group, and/or add a
-   MUS-minimisation second pass**, per the FR-7 finding above — group-level literals alone did not
-   reliably name the true cause even in the simplest possible infeasible case.
+3. **Always solve the assumption-based explanation re-solve (FR-7) as a pure feasibility model,
+   with no objective attached** — this was required to get a correct, minimal result even for the
+   single infeasible case tested here (R4). Group-level literals were sufficient for that case;
+   this has not been tested against a conflict spanning two rule groups at once, which would need
+   a second engineered infeasible scenario to check before relying on group-level granularity more
+   broadly.
 4. **Give HR-2/HR-3/HR-4/HR-6 their own relaxation path** if FR-7 explanations ever need to cover
    them (see open risks below) — the spike enforces them structurally (no variable created at
    all), which means they can never be named as an infeasibility cause.
@@ -183,10 +179,12 @@ that approach holds up rigorously.
 
 ## Open risks
 
-- **FR-7 group-level assumptions degrade to "all groups" on presolve-resolved conflicts** (Q2
-  finding) — needs a design decision (finer literals vs. MUS pass vs. accept the limitation and
-  have the agent fall back to a generic "legal conflict" message) before AC-4.1/AC-4.4 can be
-  built on top of it.
+- **FR-7's assumption-based explanation was only verified against one infeasible scenario (R4),
+  with a single true cause (HR8)** — group-level literals correctly named it once the phase-2
+  model was fixed to solve without an objective, but a conflict spanning two rule groups at once,
+  or a scenario with multiple independently-sufficient causes, has not been tested and could
+  still need finer-grained literals or a MUS-style minimisation pass before AC-4.1/AC-4.4 can rely
+  on group-level granularity more broadly.
 - **HR-2/HR-3/HR-4/HR-6 are not assumption-relaxable** — fine for the spike's scope, but FR-7's
   "names the conflicting rule groups" promise currently can't cover these four rules at all.
 - **Daily-max midnight attribution (start-day) needs legal verification** — not confirmed against
