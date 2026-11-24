@@ -20,5 +20,6 @@ against this file or the spec.
 7. No skipped tests — use `xfail(strict=True)` instead. `ruff`, `mypy` and
    `pytest` must all pass before any commit.
 8. Never commit autonomously. Propose commits and wait for approval.
+   Never push and never open pull requests – the repo owner does both.
    Commit messages: lowercase, imperative, referencing spec IDs. Never
    delete branches. Merge to main only via PR with a merge commit.
