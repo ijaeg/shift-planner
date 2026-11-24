@@ -1,0 +1,1249 @@
+{
+  "status": "OPTIMAL",
+  "wall_time_sec": 0.006210043,
+  "assignments": [
+    {
+      "employee_id": "SVC_FT3",
+      "instance_id": "lunch_svc_Mon_1",
+      "venue": "restaurant",
+      "day": 0,
+      "start_min": 600,
+      "end_min": 900,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT6",
+      "instance_id": "lunch_svc_Mon_2",
+      "venue": "restaurant",
+      "day": 0,
+      "start_min": 690,
+      "end_min": 990,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT4",
+      "instance_id": "lunch_svc_Mon_3",
+      "venue": "restaurant",
+      "day": 0,
+      "start_min": 720,
+      "end_min": 1020,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "HC1",
+      "instance_id": "lunch_kit_Mon_1",
+      "venue": "restaurant",
+      "day": 0,
+      "start_min": 600,
+      "end_min": 900,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK2",
+      "instance_id": "lunch_kit_Mon_2",
+      "venue": "restaurant",
+      "day": 0,
+      "start_min": 660,
+      "end_min": 960,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_FT4",
+      "instance_id": "lunch_svc_Tue_1",
+      "venue": "restaurant",
+      "day": 1,
+      "start_min": 2040,
+      "end_min": 2340,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT2",
+      "instance_id": "lunch_svc_Tue_2",
+      "venue": "restaurant",
+      "day": 1,
+      "start_min": 2130,
+      "end_min": 2430,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_PT3",
+      "instance_id": "lunch_svc_Tue_3",
+      "venue": "restaurant",
+      "day": 1,
+      "start_min": 2160,
+      "end_min": 2460,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "HC1",
+      "instance_id": "lunch_kit_Tue_1",
+      "venue": "restaurant",
+      "day": 1,
+      "start_min": 2040,
+      "end_min": 2340,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK7",
+      "instance_id": "lunch_kit_Tue_2",
+      "venue": "restaurant",
+      "day": 1,
+      "start_min": 2100,
+      "end_min": 2400,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_FT4",
+      "instance_id": "lunch_svc_Wed_1",
+      "venue": "restaurant",
+      "day": 2,
+      "start_min": 3480,
+      "end_min": 3780,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT3",
+      "instance_id": "lunch_svc_Wed_2",
+      "venue": "restaurant",
+      "day": 2,
+      "start_min": 3570,
+      "end_min": 3870,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT1",
+      "instance_id": "lunch_svc_Wed_3",
+      "venue": "restaurant",
+      "day": 2,
+      "start_min": 3600,
+      "end_min": 3900,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "COOK5",
+      "instance_id": "lunch_kit_Wed_1",
+      "venue": "restaurant",
+      "day": 2,
+      "start_min": 3480,
+      "end_min": 3780,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK4",
+      "instance_id": "lunch_kit_Wed_2",
+      "venue": "restaurant",
+      "day": 2,
+      "start_min": 3540,
+      "end_min": 3840,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_FT3",
+      "instance_id": "lunch_svc_Thu_1",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 4920,
+      "end_min": 5220,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT2",
+      "instance_id": "lunch_svc_Thu_2",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 5010,
+      "end_min": 5310,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT5",
+      "instance_id": "lunch_svc_Thu_3",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 5040,
+      "end_min": 5340,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "COOK6",
+      "instance_id": "lunch_kit_Thu_1",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 4920,
+      "end_min": 5220,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK4",
+      "instance_id": "lunch_kit_Thu_2",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 4980,
+      "end_min": 5280,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_MJ1",
+      "instance_id": "lunch_svc_Fri_1",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6360,
+      "end_min": 6660,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT1",
+      "instance_id": "lunch_svc_Fri_2",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6450,
+      "end_min": 6750,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT4",
+      "instance_id": "lunch_svc_Fri_3",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6480,
+      "end_min": 6780,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "COOK7",
+      "instance_id": "lunch_kit_Fri_1",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6360,
+      "end_min": 6660,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK2",
+      "instance_id": "lunch_kit_Fri_2",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6420,
+      "end_min": 6720,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_FT2",
+      "instance_id": "dinner_svc_Mon",
+      "venue": "restaurant",
+      "day": 0,
+      "start_min": 1080,
+      "end_min": 1440,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT5",
+      "instance_id": "dinner_svc_Mon",
+      "venue": "restaurant",
+      "day": 0,
+      "start_min": 1080,
+      "end_min": 1440,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_PT3",
+      "instance_id": "dinner_svc_Mon",
+      "venue": "restaurant",
+      "day": 0,
+      "start_min": 1080,
+      "end_min": 1440,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "COOK3",
+      "instance_id": "dinner_kit_Mon",
+      "venue": "restaurant",
+      "day": 0,
+      "start_min": 1080,
+      "end_min": 1440,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK4",
+      "instance_id": "dinner_kit_Mon",
+      "venue": "restaurant",
+      "day": 0,
+      "start_min": 1080,
+      "end_min": 1440,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK7",
+      "instance_id": "dinner_kit_Mon",
+      "venue": "restaurant",
+      "day": 0,
+      "start_min": 1080,
+      "end_min": 1440,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_FT3",
+      "instance_id": "dinner_svc_Tue",
+      "venue": "restaurant",
+      "day": 1,
+      "start_min": 2520,
+      "end_min": 2880,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT5",
+      "instance_id": "dinner_svc_Tue",
+      "venue": "restaurant",
+      "day": 1,
+      "start_min": 2520,
+      "end_min": 2880,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT6",
+      "instance_id": "dinner_svc_Tue",
+      "venue": "restaurant",
+      "day": 1,
+      "start_min": 2520,
+      "end_min": 2880,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "COOK1",
+      "instance_id": "dinner_kit_Tue",
+      "venue": "restaurant",
+      "day": 1,
+      "start_min": 2520,
+      "end_min": 2880,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK3",
+      "instance_id": "dinner_kit_Tue",
+      "venue": "restaurant",
+      "day": 1,
+      "start_min": 2520,
+      "end_min": 2880,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK4",
+      "instance_id": "dinner_kit_Tue",
+      "venue": "restaurant",
+      "day": 1,
+      "start_min": 2520,
+      "end_min": 2880,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_FT2",
+      "instance_id": "dinner_svc_Wed",
+      "venue": "restaurant",
+      "day": 2,
+      "start_min": 3960,
+      "end_min": 4320,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT5",
+      "instance_id": "dinner_svc_Wed",
+      "venue": "restaurant",
+      "day": 2,
+      "start_min": 3960,
+      "end_min": 4320,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT6",
+      "instance_id": "dinner_svc_Wed",
+      "venue": "restaurant",
+      "day": 2,
+      "start_min": 3960,
+      "end_min": 4320,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "COOK2",
+      "instance_id": "dinner_kit_Wed",
+      "venue": "restaurant",
+      "day": 2,
+      "start_min": 3960,
+      "end_min": 4320,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK7",
+      "instance_id": "dinner_kit_Wed",
+      "venue": "restaurant",
+      "day": 2,
+      "start_min": 3960,
+      "end_min": 4320,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK8",
+      "instance_id": "dinner_kit_Wed",
+      "venue": "restaurant",
+      "day": 2,
+      "start_min": 3960,
+      "end_min": 4320,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_PT1",
+      "instance_id": "dinner_bar_Thu",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 5400,
+      "end_min": 5760,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT4",
+      "instance_id": "dinner_svc_Thu",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 5400,
+      "end_min": 5760,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT6",
+      "instance_id": "dinner_svc_Thu",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 5400,
+      "end_min": 5760,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_PT2",
+      "instance_id": "dinner_svc_Thu",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 5400,
+      "end_min": 5760,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "HC1",
+      "instance_id": "dinner_kit_Thu",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 5400,
+      "end_min": 5760,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK2",
+      "instance_id": "dinner_kit_Thu",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 5400,
+      "end_min": 5760,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK5",
+      "instance_id": "dinner_kit_Thu",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 5400,
+      "end_min": 5760,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK8",
+      "instance_id": "dinner_kit_Thu",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 5400,
+      "end_min": 5760,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_PT1",
+      "instance_id": "dinner_bar_Fri",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6840,
+      "end_min": 7200,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT3",
+      "instance_id": "dinner_svc_Fri",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6840,
+      "end_min": 7200,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT5",
+      "instance_id": "dinner_svc_Fri",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6840,
+      "end_min": 7200,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT6",
+      "instance_id": "dinner_svc_Fri",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6840,
+      "end_min": 7200,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_PT2",
+      "instance_id": "dinner_svc_Fri",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6840,
+      "end_min": 7200,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_PT3",
+      "instance_id": "dinner_svc_Fri",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6840,
+      "end_min": 7200,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "HC1",
+      "instance_id": "dinner_kit_Fri",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6840,
+      "end_min": 7200,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK1",
+      "instance_id": "dinner_kit_Fri",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6840,
+      "end_min": 7200,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK5",
+      "instance_id": "dinner_kit_Fri",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6840,
+      "end_min": 7200,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK6",
+      "instance_id": "dinner_kit_Fri",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6840,
+      "end_min": 7200,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK8",
+      "instance_id": "dinner_kit_Fri",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6840,
+      "end_min": 7200,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_FT1",
+      "instance_id": "dinner_bar_Sat",
+      "venue": "restaurant",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8640,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT3",
+      "instance_id": "dinner_svc_Sat",
+      "venue": "restaurant",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8640,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT4",
+      "instance_id": "dinner_svc_Sat",
+      "venue": "restaurant",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8640,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_PT1",
+      "instance_id": "dinner_svc_Sat",
+      "venue": "restaurant",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8640,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_PT2",
+      "instance_id": "dinner_svc_Sat",
+      "venue": "restaurant",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8640,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_PT3",
+      "instance_id": "dinner_svc_Sat",
+      "venue": "restaurant",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8640,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "COOK1",
+      "instance_id": "dinner_kit_Sat",
+      "venue": "restaurant",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8640,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK2",
+      "instance_id": "dinner_kit_Sat",
+      "venue": "restaurant",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8640,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK3",
+      "instance_id": "dinner_kit_Sat",
+      "venue": "restaurant",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8640,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK4",
+      "instance_id": "dinner_kit_Sat",
+      "venue": "restaurant",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8640,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK6",
+      "instance_id": "dinner_kit_Sat",
+      "venue": "restaurant",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8640,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_FT1",
+      "instance_id": "dinner_bar_Sun",
+      "venue": "restaurant",
+      "day": 6,
+      "start_min": 9720,
+      "end_min": 10080,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT2",
+      "instance_id": "dinner_svc_Sun",
+      "venue": "restaurant",
+      "day": 6,
+      "start_min": 9720,
+      "end_min": 10080,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT3",
+      "instance_id": "dinner_svc_Sun",
+      "venue": "restaurant",
+      "day": 6,
+      "start_min": 9720,
+      "end_min": 10080,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT4",
+      "instance_id": "dinner_svc_Sun",
+      "venue": "restaurant",
+      "day": 6,
+      "start_min": 9720,
+      "end_min": 10080,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "COOK3",
+      "instance_id": "dinner_kit_Sun",
+      "venue": "restaurant",
+      "day": 6,
+      "start_min": 9720,
+      "end_min": 10080,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK5",
+      "instance_id": "dinner_kit_Sun",
+      "venue": "restaurant",
+      "day": 6,
+      "start_min": 9720,
+      "end_min": 10080,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK6",
+      "instance_id": "dinner_kit_Sun",
+      "venue": "restaurant",
+      "day": 6,
+      "start_min": 9720,
+      "end_min": 10080,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK8",
+      "instance_id": "dinner_kit_Sun",
+      "venue": "restaurant",
+      "day": 6,
+      "start_min": 9720,
+      "end_min": 10080,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "DW1",
+      "instance_id": "dish_Mon",
+      "venue": "restaurant",
+      "day": 0,
+      "start_min": 840,
+      "end_min": 1380,
+      "area": "dishwashing",
+      "role": "dishwasher"
+    },
+    {
+      "employee_id": "DW1",
+      "instance_id": "dish_Tue",
+      "venue": "restaurant",
+      "day": 1,
+      "start_min": 2280,
+      "end_min": 2820,
+      "area": "dishwashing",
+      "role": "dishwasher"
+    },
+    {
+      "employee_id": "DW3",
+      "instance_id": "dish_Wed",
+      "venue": "restaurant",
+      "day": 2,
+      "start_min": 3720,
+      "end_min": 4260,
+      "area": "dishwashing",
+      "role": "dishwasher"
+    },
+    {
+      "employee_id": "DW2",
+      "instance_id": "dish_Thu",
+      "venue": "restaurant",
+      "day": 3,
+      "start_min": 5160,
+      "end_min": 5700,
+      "area": "dishwashing",
+      "role": "dishwasher"
+    },
+    {
+      "employee_id": "DW3",
+      "instance_id": "dish_Fri",
+      "venue": "restaurant",
+      "day": 4,
+      "start_min": 6600,
+      "end_min": 7140,
+      "area": "dishwashing",
+      "role": "dishwasher"
+    },
+    {
+      "employee_id": "DW2",
+      "instance_id": "dish_Sat",
+      "venue": "restaurant",
+      "day": 5,
+      "start_min": 8040,
+      "end_min": 8580,
+      "area": "dishwashing",
+      "role": "dishwasher"
+    },
+    {
+      "employee_id": "DW3",
+      "instance_id": "dish_Sun",
+      "venue": "restaurant",
+      "day": 6,
+      "start_min": 9480,
+      "end_min": 10020,
+      "area": "dishwashing",
+      "role": "dishwasher"
+    },
+    {
+      "employee_id": "SVC_FT1",
+      "instance_id": "bistro_svc_Mon",
+      "venue": "bistro",
+      "day": 0,
+      "start_min": 630,
+      "end_min": 960,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "COOK6",
+      "instance_id": "bistro_kit_Mon",
+      "venue": "bistro",
+      "day": 0,
+      "start_min": 630,
+      "end_min": 960,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_FT1",
+      "instance_id": "bistro_svc_Tue",
+      "venue": "bistro",
+      "day": 1,
+      "start_min": 2070,
+      "end_min": 2400,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "COOK8",
+      "instance_id": "bistro_kit_Tue",
+      "venue": "bistro",
+      "day": 1,
+      "start_min": 2070,
+      "end_min": 2400,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_PT1",
+      "instance_id": "bistro_svc_Wed",
+      "venue": "bistro",
+      "day": 2,
+      "start_min": 3510,
+      "end_min": 3840,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "COOK6",
+      "instance_id": "bistro_kit_Wed",
+      "venue": "bistro",
+      "day": 2,
+      "start_min": 3510,
+      "end_min": 3840,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_FT1",
+      "instance_id": "bistro_svc_Thu",
+      "venue": "bistro",
+      "day": 3,
+      "start_min": 4950,
+      "end_min": 5280,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "COOK1",
+      "instance_id": "bistro_kit_Thu",
+      "venue": "bistro",
+      "day": 3,
+      "start_min": 4950,
+      "end_min": 5280,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_FT2",
+      "instance_id": "bistro_svc_Fri",
+      "venue": "bistro",
+      "day": 4,
+      "start_min": 6390,
+      "end_min": 6720,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "COOK3",
+      "instance_id": "bistro_kit_Fri",
+      "venue": "bistro",
+      "day": 4,
+      "start_min": 6390,
+      "end_min": 6720,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVC_FT2",
+      "instance_id": "event_service",
+      "venue": "event_venue",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8760,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT5",
+      "instance_id": "event_service",
+      "venue": "event_venue",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8760,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "SVC_FT6",
+      "instance_id": "event_service",
+      "venue": "event_venue",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8760,
+      "area": "service",
+      "role": "service"
+    },
+    {
+      "employee_id": "HC1",
+      "instance_id": "event_kitchen",
+      "venue": "event_venue",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8760,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "COOK7",
+      "instance_id": "event_kitchen",
+      "venue": "event_venue",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8760,
+      "area": "kitchen",
+      "role": "cook"
+    },
+    {
+      "employee_id": "SVCLEAD1",
+      "instance_id": "fixed_sunday_opening",
+      "venue": "restaurant",
+      "day": 6,
+      "start_min": 9120,
+      "end_min": 9600,
+      "area": "service",
+      "role": "service_lead"
+    }
+  ],
+  "external_slots": [
+    {
+      "instance_id": "event_lead",
+      "venue": "event_venue",
+      "day": 5,
+      "start_min": 8280,
+      "end_min": 8760,
+      "area": "service",
+      "role": "service_lead",
+      "count": 1
+    }
+  ],
+  "employee_minutes": {
+    "HC1": {
+      "minutes": 1800,
+      "weekly_target_min": 2220,
+      "area": "kitchen",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "COOK1": {
+      "minutes": 1410,
+      "weekly_target_min": 2220,
+      "area": "kitchen",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "COOK2": {
+      "minutes": 1680,
+      "weekly_target_min": 2220,
+      "area": "kitchen",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "COOK3": {
+      "minutes": 1770,
+      "weekly_target_min": 2220,
+      "area": "kitchen",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "COOK4": {
+      "minutes": 1680,
+      "weekly_target_min": 2220,
+      "area": "kitchen",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "COOK5": {
+      "minutes": 1380,
+      "weekly_target_min": 2220,
+      "area": "kitchen",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "COOK6": {
+      "minutes": 2040,
+      "weekly_target_min": 2220,
+      "area": "kitchen",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "COOK7": {
+      "minutes": 1800,
+      "weekly_target_min": 2220,
+      "area": "kitchen",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "COOK8": {
+      "minutes": 1770,
+      "weekly_target_min": 2220,
+      "area": "kitchen",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "SVCLEAD1": {
+      "minutes": 480,
+      "weekly_target_min": 2220,
+      "area": "service",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "SVC_FT1": {
+      "minutes": 2310,
+      "weekly_target_min": 2220,
+      "area": "service",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "SVC_FT2": {
+      "minutes": 2490,
+      "weekly_target_min": 2220,
+      "area": "service",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "SVC_FT3": {
+      "minutes": 2340,
+      "weekly_target_min": 2220,
+      "area": "service",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "SVC_FT4": {
+      "minutes": 2280,
+      "weekly_target_min": 2220,
+      "area": "service",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "SVC_FT5": {
+      "minutes": 2220,
+      "weekly_target_min": 2220,
+      "area": "service",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "SVC_FT6": {
+      "minutes": 2220,
+      "weekly_target_min": 2220,
+      "area": "service",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "SVC_PT1": {
+      "minutes": 1410,
+      "weekly_target_min": 1080,
+      "area": "service",
+      "contract_type": "part_time",
+      "mini_job_cap_min": null
+    },
+    "SVC_PT2": {
+      "minutes": 1080,
+      "weekly_target_min": 1080,
+      "area": "service",
+      "contract_type": "part_time",
+      "mini_job_cap_min": null
+    },
+    "SVC_PT3": {
+      "minutes": 1380,
+      "weekly_target_min": 1080,
+      "area": "service",
+      "contract_type": "part_time",
+      "mini_job_cap_min": null
+    },
+    "SVC_MJ1": {
+      "minutes": 300,
+      "weekly_target_min": 0,
+      "area": "service",
+      "contract_type": "mini_job",
+      "mini_job_cap_min": 660
+    },
+    "SVC_MJ2": {
+      "minutes": 0,
+      "weekly_target_min": 0,
+      "area": "service",
+      "contract_type": "mini_job",
+      "mini_job_cap_min": 660
+    },
+    "SVC_MJ3": {
+      "minutes": 0,
+      "weekly_target_min": 0,
+      "area": "service",
+      "contract_type": "mini_job",
+      "mini_job_cap_min": 660
+    },
+    "SVC_MJ4": {
+      "minutes": 0,
+      "weekly_target_min": 0,
+      "area": "service",
+      "contract_type": "mini_job",
+      "mini_job_cap_min": 660
+    },
+    "SVC_MJ5": {
+      "minutes": 0,
+      "weekly_target_min": 0,
+      "area": "service",
+      "contract_type": "mini_job",
+      "mini_job_cap_min": 660
+    },
+    "DW1": {
+      "minutes": 1080,
+      "weekly_target_min": 2220,
+      "area": "dishwashing",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "DW2": {
+      "minutes": 1080,
+      "weekly_target_min": 2220,
+      "area": "dishwashing",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    },
+    "DW3": {
+      "minutes": 1620,
+      "weekly_target_min": 2220,
+      "area": "dishwashing",
+      "contract_type": "full_time",
+      "mini_job_cap_min": null
+    }
+  }
+}
