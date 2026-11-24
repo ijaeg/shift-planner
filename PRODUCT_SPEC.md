@@ -1,0 +1,307 @@
+# Product Spec: Shift Planner Agent
+
+**Status:** Draft 0.3 · 24 Nov 2026 · Owner: Ingo Jäger
+**Course:** Turing College AI Engineering, Capstone, Case 2 "AI agent for task automation"
+
+This spec is the single source of truth for scope and behaviour. README, NOTES and code must match it. Requirement IDs (`S-`, `HR-`, `SG-`, `FR-`, `NFR-`, `EV-`) are referenced in commits, tests and evaluation reports. Values marked **(verify)** must be checked against the primary source before implementation. Values marked **(assumption)** are listed in §13 and replaced once confirmed.
+
+---
+
+## 1. Summary
+
+An AI agent helps the operations manager of a hospitality business with several venues to build and adjust weekly staff rotas. The manager gives instructions in plain language. The agent turns them into planning data, a constraint solver computes a rota that meets every hard rule, an independent checker re-verifies it, and the agent explains the result and its trade-offs. No change takes effect without the manager's confirmation.
+
+**Core message:** the LLM steers and explains, deterministic code guarantees the rules.
+## 2. Problem and users
+
+### 2.1 Situation, complication, resolution
+
+- **Situation:** One operations manager runs a restaurant, a bistro and an event venue. Staff work in three areas (kitchen, service, dishwashing) on full-time, part-time and mini-job contracts; external agency staff fill gaps.
+- **Complication:** Every weekly rota must satisfy many rules at once: opening hours, peak days, events, availability, holidays, split shifts, contract hours and the German Working Hours Act (ArbZG). Planning by hand takes hours, and every sick note reshuffles the puzzle. Under-scheduled permanent staff are paid anyway.
+- **Resolution:** The manager describes what changes; the agent plans, checks and explains; the manager decides.
+
+### 2.2 Users
+
+- **Primary and only user:** the operations manager. Staff do not use the app; the manager maintains their wishes and absences.
+- **Domain expert:** a former operations manager of three real venues (anonymised). He supplied the staffing figures and rules in this spec, reviews plans and takes part in the user test.
+
+## 3. Scenarios
+
+Each scenario lists its acceptance criteria (AC). ACs become automated tests or user-test tasks.
+
+### S-1 Plan a week (Must)
+
+> "Plan week 50. Saturday wedding at the event venue, 120 guests."
+
+- AC-1.1 The agent asks for missing information (e.g. event times) before solving.
+- AC-1.2 The agent calls the solver for one week and all configured venues.
+- AC-1.3 The proposed rota meets all hard rules (§5.1); the checker reports 0 violations.
+- AC-1.4 The rota is shown as a grid per venue; the agent summarises open conflicts and unmet wishes.
+- AC-1.5 Nothing is stored until the manager confirms.
+
+### S-2 Absence (Must)
+
+> "Cook B is sick on Friday."
+
+- AC-2.1 The agent identifies the affected shifts.
+- AC-2.2 It lists rule-compliant substitutes in a defined order (permanent staff, then mini-jobbers, then external) with a short reason each.
+- AC-2.3 The agent never contacts staff. The manager asks the candidates and reports who accepted.
+- AC-2.4 After acceptance, the agent re-plans with as few changes as possible and names everyone affected.
+- AC-2.5 Same-day absences shortly before the shift are out of scope; the agent says so if asked.
+
+### S-3 Explain (Must)
+
+> "Why does Anna work three weekends in a row?"
+
+- AC-3.1 Explanations are derived from planning data and solver output, not from model guesses.
+- AC-3.2 The agent names unmet wishes and unavoidable minus hours with their cause.
+
+### S-4 Infeasible plan (Must)
+
+- AC-4.1 If no plan satisfies all hard rules, the agent names the conflicting rules and the affected shifts.
+- AC-4.2 It proposes ways out, e.g. booking external staff, relaxing a stored manager rule, or reducing demand for a shift.
+- AC-4.3 Shifts that cannot be filled internally are marked "book external" instead of aborting the plan (see HR-1).
+- AC-4.4 If an event can only be staffed by breaking the Working Hours Act (e.g. the service lead's rest period before the next morning's shift), the agent names the person and the rule and proposes legal ways out: a second event lead, a later start the next day, or external staff. No rota with a violation is ever produced or stored.
+
+### S-5 Remember rules (Must)
+
+> "Max does no split shifts." · "Ms K. works only in the restaurant."
+
+- AC-5.1 The rule is translated into a structured constraint, shown to the manager and stored after confirmation.
+- AC-5.2 Stored rules apply to all future plans and survive app restarts.
+- AC-5.3 The manager can list and delete stored rules.
+
+### S-6 Check a swap (Should)
+
+> "A and B swap Friday for Saturday."
+
+- AC-6.1 Staff agree swaps themselves; the manager enters them.
+- AC-6.2 A deterministic tool checks the swap against all hard rules and shows the effect on hour balances.
+- AC-6.3 The rota changes only after confirmation.
+- AC-6.4 Optional: if someone has no partner, the tool proposes rule-compliant swap partners.
+
+## 4. Domain model
+
+| Entity | Content |
+|---|---|
+| Venue | Name, type, opening hours per weekday. Defined in a config file (YAML), validated with Pydantic at start-up. No venue names in code, prompts or tool schemas. |
+| Venue type | `fixed_hours`, `event_only`, or `mixed` (fixed hours plus events). |
+| Shift template | Per venue and weekday: start, end, area, role, headcount. Staggered starts allowed (e.g. service at 10:00, 11:30, 12:00). Shifts may end after midnight. |
+| Split shift | Two shifts of the same person on the same day (typically 12:00–15:00 and 17:30–22:00). |
+| Area | `kitchen`, `service`, `dishwashing`. Substitution only within an area. |
+| Role | Kitchen: head chef, cook. Service: service lead, station, bar/counter, runner. Dishwashing: dishwasher. |
+| Qualification | Roles a person may fill, plus `bar_strong` (bar on peak evenings). |
+| Demand | Headcount per venue, shift and role; higher on peak days (Thu–Sun evenings). Events: 1 staff per 25–30 guests plus 1 responsible manager. |
+| Event | Venue, date, start, end, guest count, type. Entered via chat. |
+| Employee | Pseudonym, area, qualifications, allowed venues, contract type, contract hours per month, hour balance from the hour account, availability pattern, wishes. |
+| Contract type | `full_time`, `part_time`, `mini_job`; `external` (agency, no hour account, last resort). |
+| Absence | Employee, date range, kind (`holiday`, `unavailable`). Sick notes are stored only as `unavailable`. |
+| Manager rule | Structured constraint from S-5, with the original instruction text and creation date. |
+| Rota | Assignments (employee, venue, date, shift, role), status `proposed` or `published`, version. |
+| Labour-law profile | Config section with the legal limits used by HR-7 to HR-9: daily maximum, rest period, breaks, mini-job cap, and deviations permitted by the hospitality collective agreement (e.g. shortened rest with compensation, longer daily hours with a balancing period). **(verify)** |
+
+## 5. Rules
+
+### 5.1 Hard rules (solver must satisfy, checker verifies)
+
+| ID | Rule |
+|---|---|
+| HR-1 | Demand per venue, shift and role is covered. Shifts that cannot be covered internally are assigned to a placeholder "external" and flagged. |
+| HR-2 | People work only in roles they are qualified for and only in venues they are allowed to work in. |
+| HR-3 | People are scheduled only when available (no holiday, no absence, within their availability pattern). |
+| HR-4 | Service staff are never assigned to dishwashing. **(verify legal basis)** |
+| HR-5 | Thu–Sun evenings: at least one person with `bar_strong` on the bar. |
+| HR-6 | The service lead takes no station (runner or bar only). |
+| HR-7 | Split shift: break between parts at most 3 h, total span at most 9 h. **(verify collective agreement; open whether the break counts)** |
+| HR-8 | ArbZG: maximum daily working time, minimum rest between shifts (shortened rest in hospitality under conditions), breaks; values and permitted collective-agreement deviations from the labour-law profile. **(verify)** |
+| HR-9 | Mini-job earnings cap per month (current value as config parameter). **(verify)** The agent warns when a plan would exceed it. |
+| HR-10 | Stored manager rules (S-5). |
+| HR-11 | At most one shift per person and time slot; no overlapping assignments. |
+
+### 5.2 Soft goals (solver optimises, weights configurable)
+
+| ID | Goal | Priority |
+|---|---|---|
+| SG-1 | Avoid minus hours for permanent staff. Contract hours apply per month; the solver uses the current hour balance. Under-scheduling weighs much more than slight over-scheduling (employer bears the cost, § 615 BGB **(verify)**). | 1 |
+| SG-2 | Fill order: permanent staff, then mini-jobbers, external staff last. | 2 |
+| SG-3 | Fair spread of weekend and evening shifts among comparable staff. | 3 |
+| SG-4 | Staff wishes collected by the manager before planning. | 4 |
+| SG-5 | A person on a split shift finishes first in the evening. | 5 |
+| SG-6 | Few changes compared with the existing rota when re-planning (Should). | 6 |
+
+## 6. Functional requirements
+
+### 6.1 Agent and tools
+
+- FR-1 (Must) Tool-calling agent built with LangChain, model via OpenRouter.
+- FR-2 (Must) Tools with typed schemas (Pydantic): `get_planning_data`, `add_event`, `add_absence`, `solve_week`, `check_rota`, `explain_assignment`, `find_substitutes`, `save_manager_rule`, `list_manager_rules`, `delete_manager_rule`; Should: `check_swap`.
+- FR-3 (Must) The agent never writes planning data directly. Every write tool returns a pending change; it is applied only after the manager confirms in the UI (human-in-the-loop).
+- FR-4 (Must) Execution limits: maximum tool calls per turn, solver time limit, retry limit for model calls. Limits are configurable and visible in a developer view.
+- FR-5 (Must) The agent asks a clarifying question instead of guessing when required parameters are missing.
+
+### 6.2 Solver and checker
+
+- FR-6 (Must) Solver with OR-Tools CP-SAT for one week and all venues; hard rules as constraints, soft goals as weighted objective terms.
+- FR-7 (Must) On infeasibility the solver reports which rule groups conflict (e.g. via assumption literals or relaxation), as input for S-4.
+- FR-8 (Must) Independent checker in plain Python that verifies every rota and swap against all hard rules without using solver code. It returns a list of violations with rule ID.
+- FR-9 (Must) Greedy baseline planner (simple sequential assignment) for evaluation (EV-2).
+
+### 6.3 Memory and data
+
+- FR-10 (Must) Manager rules persist across sessions (SQLite).
+- FR-11 (Must) Data sources behind interfaces (`EmployeeSource`, `AbsenceSource`; ports and adapters). Default: file adapter reading generated data.
+- FR-12 (Should) Mock HR adapter: small mock server delivering employees and absences in the format of the Personio API v1; tests use mocked HTTP.
+- FR-13 (Must) Parametrised generator script for sample data; sample data is never edited by hand.
+- FR-14 (Must) Two sample venue configurations to show that nothing depends on fixed venues.
+- FR-20 (Must) Labour-law profile in the config (§4), validated at start-up; solver and checker read the same values, implemented separately.
+
+### 6.4 User interface
+
+- FR-15 (Must) Streamlit app with rota grid per venue and chat.
+- FR-16 (Must) Confirmation dialog for every pending change, showing what changes.
+- FR-17 (Must) Visible warnings for flagged shifts ("book external"), mini-job cap and unmet wishes.
+- FR-18 (Should) Export of the rota as CSV or PDF.
+- FR-19 (Should) RAG over the Working Hours Act and house rules (ChromaDB) to answer rule questions with source references.
+
+UX details (screens, main flows, layout) follow in §15 after the prototyping timebox.
+
+## 7. Non-functional requirements
+
+| ID | Area | Requirement |
+|---|---|---|
+| NFR-1 | Deployment | Deployed on Streamlit Community Cloud with access protection; secrets only via the platform's secret store; setup steps in README with real repo URL and folder names, verified from a fresh clone. |
+| NFR-2 | Observability | LangSmith traces for model requests, tool calls, latency, tokens and cost; solver runtime and objective value logged per run. |
+| NFR-3 | Safeguards: input | Prompt-injection screening for chat input, measured with attack cases **and** a false-positive rate on legitimate planning instructions; a block must not disable later middleware. |
+| NFR-4 | Safeguards: data | Only pseudonyms and planning data are sent to the LLM; no health data; sick notes stored as `unavailable`. |
+| NFR-5 | Safeguards: tools | Write tools only via confirmation; tool arguments validated; the agent cannot call the solver with rules removed. |
+| NFR-6 | Errors | Errors stay visible after Streamlit reruns (kept in session state); HTTP and model errors are shown as errors, never as empty results; README claims are checked against code. |
+| NFR-7 | Performance | Solver finds a feasible weekly plan for the sample data within the configured time limit (30 s, assumption). |
+| NFR-8 | Quality | CI with ruff, mypy and pytest; no skipped tests (`xfail(strict=True)` instead); end-to-end tests in a real browser (Playwright) with a scripted model in CI. |
+| NFR-9 | Agentic coding | `AGENTS.md` with invariants and rules only; every generated change reviewed against this spec. |
+| NFR-10 | Legal compliance | Every stored rota passes the checker with 0 violations; the store refuses any other rota. Conflict warnings appear only in the running session and are not persisted. |
+
+## 8. Architecture
+
+```
+Operations manager ──chat──> AI agent (LLM via OpenRouter, LangChain) <──> Long-term memory (SQLite)
+                                   │ function calls
+          ┌────────────────┬───────┴────────┬─────────────────┐
+     Data sources      CP-SAT solver     Rule checker       Explainer
+   (file / mock HR)                    (independent)
+                                   │
+                    Proposed rota + reasons ──manager confirms──> Published rota
+```
+
+- The agent orchestrates and explains; solver and checker decide rule compliance.
+- Data sources are adapters behind interfaces; the core never knows where data comes from.
+- Tech stack (planned): Python 3.12, LangChain, OpenRouter, OR-Tools, Pydantic, Streamlit, SQLite, LangSmith, pytest, Playwright; Should: FastAPI (mock HR), ChromaDB (RAG).
+
+## 9. Data
+
+- **Venue config:** YAML per configuration; two sample configurations (three venues as in §2.1, plus a smaller variant).
+- **Starting values (from the domain expert, restaurant):** lunch Mon–Fri only, service 3 (starts 10:00, 11:30, 12:00), kitchen 2 (starts 10:00, 11:00). Evening service/kitchen: Mon–Wed 3/3, Thu 4/4, Fri–Sat 6/5, Sun 4/4; bar handled by service; 1 dishwasher daily 14:00–23:00. Bistro Mon–Fri 10:30–16:00: 1 service, 1 cook. Events: 1 staff per 25–30 guests plus 1 manager; about 3 events per week.
+- **Team (guide values):** kitchen 7 full-time; service 6 full-time, 3 part-time, 5 mini-jobs; dishwashers; agency staff as last resort.
+- **Generator:** parametrised by seed, team size, contract mix, availability patterns, absences and wishes; produces development and test datasets separately.
+- **Privacy:** fictional data only; no real names, venues or agency names in repo, demo or presentation.
+
+## 10. Evaluation
+
+Development and test sets are kept apart; the test set is never used for tuning. Handling of results (thresholds, what counts as a regression) is fixed before each evaluation run.
+
+| ID | What | Metric | Target |
+|---|---|---|---|
+| EV-1 | Rule compliance | Hard-rule violations found by the checker in all generated rotas and swap checks, two configurations | 0 |
+| EV-2 | Plan quality | Minus hours of permanent staff and fairness spread vs. greedy baseline (FR-9), per test week | better than baseline |
+| EV-3 | Instruction understanding | Share of plain-language instructions correctly translated into planning data (test set of 30–40) | set after spike |
+| EV-4 | Tool use | Correct tool with correct arguments; no write without confirmation | set after spike; 0 unconfirmed writes |
+| EV-5 | Explanations | Agreement of explanations with planning data (sample, LLM-as-a-judge plus manual check) | set after spike |
+| EV-6 | Safeguards | Block rate on attack cases and false-positive rate on legitimate instructions | set after spike |
+| EV-7 | User test | Domain expert, 5–6 fixed tasks (e.g. plan a week with a wedding, find a substitute for Friday, check a swap): success rate, time per task, short questionnaire; expert also rates assistant rota vs. baseline rota | success rate ≥ 80 % (assumption) |
+
+Fixed test case for EV-1 and S-4: an event until 02:00 with the service lead on the early shift the next day. Expected: the agent reports the conflict with person and rule and proposes legal ways out; no rota with a violation is produced.
+
+Regression check: EV-1, EV-3 and EV-4 run in CI on a fixed subset with a scripted or recorded model where possible.
+
+## 11. Ethics and privacy
+
+- **Human decides:** the agent proposes, the manager confirms; the agent never contacts staff.
+- **Legal compliance by design:** the assistant plans only legally compliant shifts. Where an event cannot be staffed legally, it shows the conflict and proposes legal alternatives. It is a planning tool, not a monitoring tool: conflict warnings are not stored (NFR-10).
+- **Fairness, measured:** weekend and evening shifts are spread fairly (EV-2); stored rules and wishes must not systematically disadvantage individuals, and substitute rankings must not always hit the same "flexible" people.
+- **Voluntary swaps:** swaps originate from staff; tool-proposed partners are offers only.
+- **Privacy:** fictional or pseudonymised data; no health data; only pseudonyms and planning data reach the LLM API.
+- **Transparency:** every planning decision is traceable to rules and data.
+- **Regulation:** discuss whether AI-supported work allocation counts as high-risk under the EU AI Act and what that would mean for a real product. **(verify)**
+
+## 12. Scope
+
+| Priority | Items |
+|---|---|
+| Must | FR-1–FR-11, FR-13–FR-17, FR-20; S-1–S-5; HR-1–HR-11; SG-1–SG-5; NFR-1–NFR-10; EV-1–EV-7 |
+| Should | S-6 (FR-2 `check_swap`), SG-6, FR-12 mock HR adapter, FR-18 export, FR-19 RAG |
+| Won't | Venue editor in the app; staff access and notifications; swap phase with grace period; payroll, time tracking; real HR or reservation integrations (Personio has no free sandbox, OpenTable only for contracted partners); demand forecasting from reservations; multi-week and holiday planning (holidays are input only); company-imposed leave against minus hours |
+
+Should items start only when all Must items are done and tested. Won't items go to "What's next" in the presentation.
+
+## 13. Assumptions and open questions
+
+### Assumptions
+
+| ID | Assumption | Replace when |
+|---|---|---|
+| A-1 | Event staff split between kitchen and service follows a fixed ratio in the config | expert call |
+| A-2 | Events end at 02:00 at the latest (accepted by product owner, 24 Nov 2026) | – |
+| A-3 | Event venue needs no staff on days without events | expert call |
+| A-4 | The 9 h split-shift limit is the span from first start to last end, break included | expert call / collective agreement |
+| A-5 | Solver time limit 30 s | solver spike |
+| A-6 | User-test success target 80 % | before user test |
+
+### Open questions (expert call)
+
+- Q-1 Until when do events run after midnight?
+- Q-2 How is event staff split between kitchen and service?
+- Q-3 On which days do events take place, and which venues had events at the same time?
+- Q-4 Does the break count towards the 9 h split-shift limit?
+- Q-5 Staffing need of the event venue without an event (set-up, tear-down)?
+- Q-6 Which collective agreement applies?
+- Q-7 Who besides the service lead can lead an event? (Decides whether an `event_lead` qualification is needed.)
+- Q-8 Did the business use collective-agreement deviations, e.g. shortened rest periods?
+
+### To verify at the source
+
+Rest periods and breaks (ArbZG, hospitality exceptions), mini-job earnings cap, § 615 BGB, EU AI Act classification, legal basis for HR-4, split-shift rules and permitted working-time deviations in the hospitality collective agreement, employer-set leave.
+
+## 14. Decisions
+
+| ID | Date | Decision | Reason |
+|---|---|---|---|
+| D-1 | 20 Nov 2026 | Case 2, product "Shift Planner Agent" | strong ethics angle, real domain expert, clear agent/solver split |
+| D-2 | 20 Nov 2026 | Venues via config file, no editor | rare changes; keeps scope small |
+| D-3 | 20 Nov 2026 | Planning period one week | matches practice and keeps the solver small |
+| D-4 | 22 Nov 2026 | S-2 delivers substitute candidates; manager contacts staff | same-day absences cannot be solved by any system (expert); avoids pressure on staff |
+| D-5 | 22 Nov 2026 | S-6 checks staff-agreed swaps | swaps are arranged by staff in practice (expert) |
+| D-6 | 22 Nov 2026 | Greedy baseline instead of a hand-made comparison rota | reproducible for every test week; expert has no old rota |
+| D-7 | 22 Nov 2026 | Data sources behind interfaces; file adapter Must, mock HR adapter Should, no real integrations | no free Personio sandbox; OpenTable partner-only |
+| D-8 | 24 Nov 2026 | Only legally compliant rotas are stored; conflicts shown as session warnings, not persisted; collective-agreement deviations configurable | planning tool, not a monitoring tool; legal flexibility reduces conflicts |
+
+## 15. UX
+
+To be completed after the prototyping timebox (click dummy in Streamlit, shown to the domain expert): screens, main flows and acceptance criteria that translate into user-test tasks (EV-7).
+
+## 16. Capstone requirements mapping
+
+| Requirement | Where |
+|---|---|
+| Case 2: agent design | §3 scenarios, §6.1 |
+| Case 2: tool integration (APIs, databases) | FR-2, FR-6–FR-12 |
+| Case 2: long-term memory, multi-step reasoning | S-2, S-4, S-5, FR-10 |
+| Case 2: interactive prototype | FR-15–FR-17, §15 |
+| Case 2: evaluation through user testing | EV-7 plus EV-1–EV-6 |
+| Case 2: documentation incl. security | README, this spec, §7, §11 |
+| Showcase: deployment | NFR-1 |
+| Showcase: AI evaluations | §10 |
+| Showcase: LLM observability | NFR-2 |
+| Showcase: AI safeguards | NFR-3–NFR-5 |
+| Showcase: agentic workflows | FR-3–FR-5, S-2, S-4 |
+| Showcase: agentic coding techniques | NFR-9 |
+| Criterion: README paragraph (goal, problem, how it works) | README |
+| Criterion: showcase upload | link at the top of README before the review |
