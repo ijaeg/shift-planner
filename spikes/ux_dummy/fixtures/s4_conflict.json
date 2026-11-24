@@ -1,0 +1,29 @@
+{
+  "phase1_status": "INFEASIBLE",
+  "wall_time_sec": 0.000304396,
+  "phase2_status": "INFEASIBLE",
+  "conflicting_groups": [
+    "HR8"
+  ],
+  "person": "SVCLEAD1",
+  "shift_a": {
+    "instance_id": "event_lead",
+    "venue": "event_venue",
+    "day": 5,
+    "start_min": 8280,
+    "end_min": 8760,
+    "area": "service",
+    "role": "service_lead"
+  },
+  "shift_b": {
+    "instance_id": "fixed_sunday_opening",
+    "venue": "restaurant",
+    "day": 6,
+    "start_min": 9120,
+    "end_min": 9600,
+    "area": "service",
+    "role": "service_lead"
+  },
+  "required_rest_min": 660,
+  "actual_rest_min": 360
+}
