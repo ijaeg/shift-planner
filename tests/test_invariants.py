@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 from pathlib import Path
 
@@ -63,3 +64,23 @@ def test_generated_data_is_byte_identical_to_a_fresh_generation() -> None:
                 f"{committed_dir}/absences.json is stale, regenerate with "
                 "`uv run python -m shift_planner.data.generator`"
             )
+
+
+def test_checker_does_not_import_solver() -> None:
+    checker_dir = REPO_ROOT / "src" / "shift_planner" / "checker"
+    py_files = list(checker_dir.rglob("*.py"))
+    assert py_files, "expected source files under src/shift_planner/checker/"
+
+    for path in py_files:
+        tree = ast.parse(path.read_text(), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert not alias.name.startswith("shift_planner.solver"), (
+                        f"{path} imports {alias.name!r}"
+                    )
+            elif isinstance(node, ast.ImportFrom):
+                module = node.module or ""
+                assert not module.startswith("shift_planner.solver"), (
+                    f"{path} imports from {module!r}"
+                )
