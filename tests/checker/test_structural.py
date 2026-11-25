@@ -121,12 +121,15 @@ def _event_staffing_config(**overrides: object) -> PlanningConfig:
             "latest_end": "02:00",
         },
         "labour_law": {
-            "daily_max_min": 600,
+            # generous on purpose: this fixture is used by check_rota in the sort-order
+            # test below, which is not about working-time rules (HR-7/HR-8) and must not
+            # trip them for its intentionally overlapping HR-11 fixture shifts.
+            "daily_max_min": 1440,
             "rest_min": 660,
             "shortened_rest": None,
             "breaks": [{"worked_more_than_min": 360, "break_min": 30}],
             "split_break_max_min": 180,
-            "split_span_max_min": 540,
+            "split_span_max_min": 1440,
             "split_span_includes_break": True,
             "mini_job_monthly_cap_eur": 603,
         },

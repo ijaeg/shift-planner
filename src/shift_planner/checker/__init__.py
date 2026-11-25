@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from datetime import datetime
+
 from shift_planner.checker.structural import (
     check_hr1,
     check_hr2,
@@ -12,6 +15,7 @@ from shift_planner.checker.structural import (
     check_hr11,
 )
 from shift_planner.checker.violations import Violation
+from shift_planner.checker.working_time import check_hr7, check_hr8, check_hr9
 from shift_planner.config.schema import PlanningConfig
 from shift_planner.domain.demand import build_shift_instances
 from shift_planner.domain.planning import Event, Rota
@@ -32,6 +36,7 @@ def check_rota(
     employees: list[Employee],
     absences: list[Absence],
     events: list[Event],
+    previous_work_end: Mapping[str, datetime] | None = None,
 ) -> list[Violation]:
     shifts = build_shift_instances(config, rota.scope_id, rota.week_start, events)
     shifts_by_id = {shift.id: shift for shift in shifts}
@@ -44,6 +49,9 @@ def check_rota(
         *check_hr4(rota, shifts_by_id, employees_by_id),
         *check_hr5(rota, shifts_by_id, employees_by_id),
         *check_hr6(rota, shifts_by_id, employees_by_id, config),
+        *check_hr7(rota, shifts_by_id, config.labour_law),
+        *check_hr8(rota, shifts_by_id, config.labour_law, previous_work_end),
+        *check_hr9(rota, shifts_by_id, employees_by_id, config.labour_law),
         *check_hr11(rota, shifts_by_id),
     ]
 

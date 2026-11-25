@@ -1,6 +1,6 @@
 # Product Spec: Shift Planner Agent
 
-**Status:** Draft 0.5 · 25 Nov 2026 · Owner: Ingo Jäger
+**Status:** Draft 0.6 · 25 Nov 2026 · Owner: Ingo Jäger
 **Course:** Turing College AI Engineering, Capstone, Case 2 "AI agent for task automation"
 
 This spec is the single source of truth for scope and behaviour. README, NOTES and code must match it. Requirement IDs (`S-`, `HR-`, `SG-`, `FR-`, `NFR-`, `EV-`, `UX-`) are referenced in commits, tests and evaluation reports. Values marked **(verify)** must be checked against the primary source before implementation. Values marked **(assumption)** are listed in §13 and replaced once confirmed.
@@ -113,9 +113,9 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 | HR-4 | Service staff are never assigned to dishwashing. **(verify legal basis)** |
 | HR-5 | Thu–Sun evenings: at least one person with `bar_strong` on the bar. |
 | HR-6 | The service lead takes no station (runner or bar only). |
-| HR-7 | Split shift: break between parts at most 3 h; working time of both parts at most 9 h, the break does not count (A-4). **(verify collective agreement)** |
-| HR-8 | ArbZG: maximum daily working time, minimum rest between shifts (shortened rest in hospitality under conditions), breaks; values and permitted collective-agreement deviations from the labour-law profile. A shift crossing midnight counts towards the day it starts. **(verify)** |
-| HR-9 | Mini-job earnings cap per month (current value as config parameter). **(verify)** The agent warns when a plan would exceed it. |
+| HR-7 | Split shift (two or more shifts of one person starting on the same day): each gap between consecutive parts at most 3 h; working time (HR-8) of all parts at most 9 h, the gaps do not count (A-4). **(verify collective agreement)** |
+| HR-8 | ArbZG (verified 25 Nov 2026): working time is the shift duration minus the statutory minimum break, which lies inside the shift (A-12; § 4: more than 6 h → 30 min, more than 9 h → 45 min; the gap between the parts of a split shift counts as a break). The working time of all shifts starting within 24 h of a shift start is at most the daily maximum (individual working day, § 3; a shift crossing midnight counts towards the day it starts). Rest between the last shift of a day and the first shift of the next working day at least the rest period (§ 5); a shortened rest only if another rest of at least the compensation value lies in the same week; the rest before the first shift of the week is checked when the end of work in the previous week is known. Values from the labour-law profile. The 24-week average of § 3 is not checked. **(verify collective agreement)** |
+| HR-9 | Mini-job earnings (working time × hourly wage) per week at most the weekly share of the annual cap (monthly cap × 12 / 52; the legal criterion is the annual average, verified 25 Nov 2026). |
 | HR-10 | Stored manager rules (S-5). |
 | HR-11 | At most one shift per person and time slot; no overlapping assignments. |
 
@@ -262,6 +262,7 @@ Should items start only when all Must items are done and tested. Won't items go 
 | A-9 | Sample teams: two people with `event_lead` in the three-venue team, one in the single-venue team; in practice the operations manager and three deputies lead events | expert call (Q-9) |
 | A-10 | Event staff work from event start to event end (no set-up or tear-down time) | expert call (Q-5) |
 | A-11 | An event in a `mixed` venue adds to its regular demand (the venue stays open) | expert call (Q-10) |
+| A-12 | Statutory breaks lie inside the shift times and are unpaid | expert call (optional) |
 
 ### Open questions (expert call)
 
@@ -274,7 +275,7 @@ Answered by the expert on 25 Nov 2026: Q-2, Q-3, Q-4, Q-6 (statutory values appl
 
 ### To verify at the source
 
-Rest periods and breaks (ArbZG, hospitality exceptions), mini-job earnings cap, § 615 BGB, EU AI Act classification, legal basis for HR-4, split-shift rules and permitted working-time deviations in the hospitality collective agreement, employer-set leave.
+§ 615 BGB, EU AI Act classification, legal basis for HR-4, split-shift rules and permitted working-time deviations in the hospitality collective agreement, employer-set leave.
 
 ## 14. Decisions
 
@@ -297,6 +298,7 @@ Rest periods and breaks (ArbZG, hospitality exceptions), mini-job earnings cap, 
 | D-15 | 25 Nov 2026 | External staff only as solver placeholder, not as employee records; team composition as staff groups in a generator profile per configuration; service leads hold no station qualification | §4 gives external staff no hour account; explicit profiles keep team size balanced against demand (solver spike: an oversized team caused structural minus hours); HR-6 then holds by construction |
 | D-16 | 25 Nov 2026 | Event staff roles and the roles the event lead never takes are config values; event staff split by largest remainder; the external placeholder satisfies a required qualification (HR-5) | no role names in code (D-14); the split always adds up to the total; agency staff are booked for the specific role, otherwise 'book external' (AC-4.3) could not resolve a missing bar_strong person |
 | D-17 | 25 Nov 2026 | Event demand per area from the config (guests per staff, rounded up, or a fixed headcount); the event lead shift requires the `event_lead` qualification; restaurant and bistro can host events; split-shift limit without the break | expert answers: 120 guests need 3 kitchen and 4 service staff; only management and deputies lead events; events take place in all venues, also in parallel; the break does not count; replaces the largest-remainder split of D-16 |
+| D-18 | 25 Nov 2026 | Working time = shift duration minus the statutory minimum break; daily maximum per individual working day (24 h from each shift start); mini-job cap as weekly share of the annual cap and a hard rule; shortened rest compensated within the same week; rest across the week boundary via the previous end of work | ArbZG §§ 2–5 and the mini-job annual average verified at the source; week-internal checks need no history and are stricter than the law, so every stored rota stays legal |
 
 ## 15. UX
 
