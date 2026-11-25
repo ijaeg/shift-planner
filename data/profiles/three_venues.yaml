@@ -18,7 +18,7 @@ staff_groups:
     - {contract: full_time, count: 1, qualifications: [head_chef, cook]}
     - {contract: full_time, count: 6, qualifications: [cook]}
   service:
-    - {contract: full_time, count: 2, qualifications: [service_lead, bar, runner]}  # A-9; HR-6
+    - {contract: full_time, count: 2, qualifications: [service_lead, bar, runner, event_lead]}  # A-9; HR-6
     - {contract: full_time, count: 2, qualifications: [station, bar, runner, bar_strong]}
     - {contract: full_time, count: 2, qualifications: [station, bar, runner]}
     - {contract: part_time, count: 1, qualifications: [station, bar, runner, bar_strong]}
@@ -26,4 +26,3 @@ staff_groups:
     - {contract: mini_job, count: 5, qualifications: [station, runner]}
   dishwashing:
     - {contract: full_time, count: 1, qualifications: [dishwasher]}
-    - {contract: part_time, count: 1, qualifications: [dishwasher]}

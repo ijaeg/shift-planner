@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from shift_planner.config.loader import load_config
+from shift_planner.config.schema import PlanningConfig
 from shift_planner.domain.demand import PlanningDataError, build_shift_instances
 from shift_planner.domain.planning import Event, ShiftSource
 
@@ -19,6 +20,64 @@ def _three_venues():
 
 def _single_venue():
     return load_config(REPO_ROOT / "config" / "single_venue.yaml")
+
+
+def _fixed_hours_config() -> PlanningConfig:
+    return PlanningConfig.model_validate(
+        {
+            "areas": [
+                {"area": "kitchen", "roles": ["cook"]},
+                {"area": "service", "roles": ["service_lead", "station"]},
+                {"area": "dishwashing", "roles": ["dishwasher"]},
+            ],
+            "extra_qualifications": ["event_lead"],
+            "venues": [
+                {
+                    "id": "restaurant",
+                    "name": "Fixed-hours Restaurant",
+                    "type": "fixed_hours",
+                    "opening_hours": {"mon": {"open": "10:00", "close": "22:00"}},
+                    "shift_templates": [
+                        {
+                            "id": "t1",
+                            "weekdays": ["mon"],
+                            "start": "10:00",
+                            "end": "18:00",
+                            "area": "service",
+                            "role": "station",
+                            "headcount": 1,
+                        }
+                    ],
+                },
+            ],
+            "planning_scopes": [
+                {"id": "service", "name": "Service", "areas": ["service"]},
+                {"id": "kitchen", "name": "Kitchen", "areas": ["kitchen", "dishwashing"]},
+            ],
+            "event_staffing": {
+                "areas": {
+                    "kitchen": {"role": "cook", "guests_per_staff": 40},
+                    "service": {"role": "station", "guests_per_staff": 30},
+                    "dishwashing": {"role": "dishwasher", "fixed_headcount": 1},
+                },
+                "lead_area": "service",
+                "lead_role": "service_lead",
+                "lead_qualification": "event_lead",
+                "lead_excluded_roles": ["station"],
+                "latest_end": "02:00",
+            },
+            "labour_law": {
+                "daily_max_min": 600,
+                "rest_min": 660,
+                "shortened_rest": None,
+                "breaks": [{"worked_more_than_min": 360, "break_min": 30}],
+                "split_break_max_min": 180,
+                "split_span_max_min": 540,
+                "split_span_includes_break": False,
+                "mini_job_monthly_cap_eur": 603,
+            },
+        }
+    )
 
 
 def _event(**overrides: object) -> Event:
@@ -54,28 +113,46 @@ def test_three_venues_service_scope_with_120_guest_event() -> None:
     event = _event(guests=120)
     instances = build_shift_instances(_three_venues(), "service", WEEK_START, [event])
     assert len(instances) == 33
-    assert sum(i.headcount for i in instances) == 53
+    assert sum(i.headcount for i in instances) == 54
 
     event_instances = {i.id: i for i in instances if i.source == ShiftSource.event}
     assert event_instances["e1:lead"].role == "service_lead"
     assert event_instances["e1:lead"].headcount == 1
+    assert event_instances["e1:lead"].requires_qualification == "event_lead"
     assert event_instances["e1:service"].role == "station"
-    assert event_instances["e1:service"].headcount == 3
+    assert event_instances["e1:service"].headcount == 4
 
 
 def test_three_venues_kitchen_scope_with_120_guest_event() -> None:
     event = _event(guests=120)
     instances = build_shift_instances(_three_venues(), "kitchen", WEEK_START, [event])
-    assert len(instances) == 30
-    assert sum(i.headcount for i in instances) == 51
+    assert len(instances) == 31
+    assert sum(i.headcount for i in instances) == 53
 
-    event_instance = next(i for i in instances if i.source == ShiftSource.event)
-    assert event_instance.id == "e1:kitchen"
-    assert event_instance.role == "cook"
-    assert event_instance.headcount == 2
+    event_instances = {i.id: i for i in instances if i.source == ShiftSource.event}
+    assert event_instances["e1:kitchen"].role == "cook"
+    assert event_instances["e1:kitchen"].headcount == 3
+    assert event_instances["e1:dishwashing"].role == "dishwasher"
+    assert event_instances["e1:dishwashing"].headcount == 1
 
 
-def test_largest_remainder_split_100_guests() -> None:
+def test_three_venues_second_event_at_mixed_venue_adds_to_demand() -> None:
+    config = _three_venues()
+    wedding = _event(guests=120)
+    second = _event(
+        id="e2", venue_id="restaurant", start="18:00", end="23:00", guests=60, kind="other"
+    )
+
+    service_instances = build_shift_instances(config, "service", WEEK_START, [wedding, second])
+    kitchen_instances = build_shift_instances(config, "kitchen", WEEK_START, [wedding, second])
+
+    assert len(service_instances) == 35
+    assert sum(i.headcount for i in service_instances) == 57
+    assert len(kitchen_instances) == 33
+    assert sum(i.headcount for i in kitchen_instances) == 56
+
+
+def test_three_venues_100_guest_event_headcounts() -> None:
     event = _event(guests=100)
     config = _three_venues()
 
@@ -85,10 +162,12 @@ def test_largest_remainder_split_100_guests() -> None:
     service_event = next(i for i in service_instances if i.id == "e1:service")
     lead_event = next(i for i in service_instances if i.id == "e1:lead")
     kitchen_event = next(i for i in kitchen_instances if i.id == "e1:kitchen")
+    dishwashing_event = next(i for i in kitchen_instances if i.id == "e1:dishwashing")
 
-    assert kitchen_event.headcount == 2
-    assert service_event.headcount == 2
+    assert service_event.headcount == 4
     assert lead_event.headcount == 1
+    assert kitchen_event.headcount == 3
+    assert dishwashing_event.headcount == 1
 
 
 def test_single_venue_all_scope_no_events() -> None:
@@ -147,7 +226,7 @@ def test_unknown_event_venue_raises() -> None:
 def test_event_at_fixed_hours_venue_raises() -> None:
     event = _event(venue_id="restaurant")
     with pytest.raises(PlanningDataError, match="fixed_hours and cannot host events"):
-        build_shift_instances(_three_venues(), "service", WEEK_START, [event])
+        build_shift_instances(_fixed_hours_config(), "service", WEEK_START, [event])
 
 
 def test_event_date_outside_week_raises() -> None:

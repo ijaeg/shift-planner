@@ -18,7 +18,7 @@ staff_groups:
     - {contract: full_time, count: 1, qualifications: [head_chef, cook]}
     - {contract: full_time, count: 1, qualifications: [cook]}
   service:
-    - {contract: full_time, count: 1, qualifications: [service_lead, bar, runner]}
+    - {contract: full_time, count: 1, qualifications: [service_lead, bar, runner, event_lead]}
     - {contract: full_time, count: 1, qualifications: [station, bar, runner, bar_strong]}
     - {contract: part_time, count: 1, qualifications: [station, bar, runner, bar_strong]}
     - {contract: mini_job, count: 2, qualifications: [station, runner]}

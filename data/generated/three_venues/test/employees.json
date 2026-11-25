@@ -7,7 +7,9 @@
       "dishwasher"
     ],
     "allowed_venues": [
-      "restaurant"
+      "restaurant",
+      "bistro",
+      "event_venue"
     ],
     "contract_type": "full_time",
     "contract_hours_per_month": 160,
@@ -20,29 +22,6 @@
       "thu",
       "fri",
       "sat",
-      "sun"
-    ],
-    "wishes": []
-  },
-  {
-    "id": "dishwashing-02",
-    "pseudonym": "Nina G.",
-    "area": "dishwashing",
-    "qualifications": [
-      "dishwasher"
-    ],
-    "allowed_venues": [
-      "restaurant"
-    ],
-    "contract_type": "part_time",
-    "contract_hours_per_month": 80,
-    "hourly_wage_eur": null,
-    "hour_balance_min": -420,
-    "available_weekdays": [
-      "mon",
-      "tue",
-      "wed",
-      "fri",
       "sun"
     ],
     "wishes": []
@@ -100,12 +79,7 @@
       "sat",
       "sun"
     ],
-    "wishes": [
-      {
-        "on_date": "2026-12-14",
-        "kind": "day_off"
-      }
-    ]
+    "wishes": []
   },
   {
     "id": "kitchen-03",
@@ -193,10 +167,6 @@
       {
         "on_date": "2026-12-11",
         "kind": "day_off"
-      },
-      {
-        "on_date": "2026-12-31",
-        "kind": "day_off"
       }
     ]
   },
@@ -259,7 +229,8 @@
     "qualifications": [
       "service_lead",
       "bar",
-      "runner"
+      "runner",
+      "event_lead"
     ],
     "allowed_venues": [
       "restaurant"
@@ -277,7 +248,12 @@
       "sat",
       "sun"
     ],
-    "wishes": []
+    "wishes": [
+      {
+        "on_date": "2026-12-11",
+        "kind": "day_off"
+      }
+    ]
   },
   {
     "id": "service-02",
@@ -286,7 +262,8 @@
     "qualifications": [
       "service_lead",
       "bar",
-      "runner"
+      "runner",
+      "event_lead"
     ],
     "allowed_venues": [
       "restaurant",
@@ -306,7 +283,16 @@
       "sat",
       "sun"
     ],
-    "wishes": []
+    "wishes": [
+      {
+        "on_date": "2026-12-30",
+        "kind": "day_off"
+      },
+      {
+        "on_date": "2027-01-03",
+        "kind": "day_off"
+      }
+    ]
   },
   {
     "id": "service-03",
@@ -336,12 +322,7 @@
       "sat",
       "sun"
     ],
-    "wishes": [
-      {
-        "on_date": "2026-12-20",
-        "kind": "day_off"
-      }
-    ]
+    "wishes": []
   },
   {
     "id": "service-04",
@@ -371,12 +352,7 @@
       "sat",
       "sun"
     ],
-    "wishes": [
-      {
-        "on_date": "2026-12-31",
-        "kind": "day_off"
-      }
-    ]
+    "wishes": []
   },
   {
     "id": "service-05",
@@ -407,7 +383,7 @@
     ],
     "wishes": [
       {
-        "on_date": "2026-12-09",
+        "on_date": "2026-12-08",
         "kind": "day_off"
       },
       {
@@ -584,7 +560,12 @@
       "sat",
       "sun"
     ],
-    "wishes": []
+    "wishes": [
+      {
+        "on_date": "2026-12-18",
+        "kind": "day_off"
+      }
+    ]
   },
   {
     "id": "service-12",
@@ -635,7 +616,7 @@
     ],
     "wishes": [
       {
-        "on_date": "2026-12-30",
+        "on_date": "2027-01-01",
         "kind": "day_off"
       }
     ]

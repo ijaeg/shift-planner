@@ -109,8 +109,8 @@ def test_three_venues_expected_ratios() -> None:
 
     ratios = {row.scope_id: row.ratio for row in balance_report(profile, config)}
 
-    assert ratios["kitchen"] == pytest.approx(0.97, abs=0.02)
-    assert ratios["service"] == pytest.approx(0.85, abs=0.02)
+    assert ratios["kitchen"] == pytest.approx(0.78, abs=0.02)
+    assert ratios["service"] == pytest.approx(0.76, abs=0.02)
 
 
 def test_single_venue_expected_ratio() -> None:
@@ -119,7 +119,7 @@ def test_single_venue_expected_ratio() -> None:
 
     ratios = {row.scope_id: row.ratio for row in balance_report(profile, config)}
 
-    assert ratios["all"] == pytest.approx(0.88, abs=0.02)
+    assert ratios["all"] == pytest.approx(0.84, abs=0.02)
 
 
 def test_horizon_start_must_be_a_monday() -> None:

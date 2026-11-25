@@ -1,6 +1,6 @@
 # Product Spec: Shift Planner Agent
 
-**Status:** Draft 0.4 · 25 Nov 2026 · Owner: Ingo Jäger
+**Status:** Draft 0.5 · 25 Nov 2026 · Owner: Ingo Jäger
 **Course:** Turing College AI Engineering, Capstone, Case 2 "AI agent for task automation"
 
 This spec is the single source of truth for scope and behaviour. README, NOTES and code must match it. Requirement IDs (`S-`, `HR-`, `SG-`, `FR-`, `NFR-`, `EV-`, `UX-`) are referenced in commits, tests and evaluation reports. Values marked **(verify)** must be checked against the primary source before implementation. Values marked **(assumption)** are listed in §13 and replaced once confirmed.
@@ -92,7 +92,7 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 | Planning scope | Named group of areas planned together as one rota, e.g. service, or kitchen plus dishwashing. Defined in the config. |
 | Role | Kitchen: head chef, cook. Service: service lead, station, bar/counter, runner. Dishwashing: dishwasher. |
 | Qualification | Roles a person may fill, plus `bar_strong` (bar on peak evenings). |
-| Demand | Headcount per venue, shift and role; higher on peak days (Thu–Sun evenings). Events: 1 staff per 25–30 guests plus 1 responsible manager. Event staff: total = guests / guests per staff, rounded up, split between areas by the configured shares (largest remainder), each area in its configured event role, plus 1 lead (D-16). |
+| Demand | Headcount per venue, shift and role; higher on peak days (Thu–Sun evenings). Events: per area either one staff per configured number of guests (rounded up) or a fixed headcount, each area in its configured event role, plus 1 lead holding the `event_lead` qualification (D-17). |
 | Event | Venue, date, start, end, guest count, type. Entered via chat. |
 | Employee | Pseudonym, area, qualifications, allowed venues, contract type, contract hours per month, hour balance from the hour account, availability pattern, wishes, hourly wage (mini-jobbers, for HR-9). |
 | Contract type | `full_time`, `part_time`, `mini_job`; `external` (agency, no hour account, last resort). `external` is never an employee record; agency staff appear only as the HR-1 placeholder (D-15). |
@@ -113,7 +113,7 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 | HR-4 | Service staff are never assigned to dishwashing. **(verify legal basis)** |
 | HR-5 | Thu–Sun evenings: at least one person with `bar_strong` on the bar. |
 | HR-6 | The service lead takes no station (runner or bar only). |
-| HR-7 | Split shift: break between parts at most 3 h, total span at most 9 h. **(verify collective agreement; open whether the break counts)** |
+| HR-7 | Split shift: break between parts at most 3 h; working time of both parts at most 9 h, the break does not count (A-4). **(verify collective agreement)** |
 | HR-8 | ArbZG: maximum daily working time, minimum rest between shifts (shortened rest in hospitality under conditions), breaks; values and permitted collective-agreement deviations from the labour-law profile. A shift crossing midnight counts towards the day it starts. **(verify)** |
 | HR-9 | Mini-job earnings cap per month (current value as config parameter). **(verify)** The agent warns when a plan would exceed it. |
 | HR-10 | Stored manager rules (S-5). |
@@ -146,7 +146,7 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 - FR-7 (Must) Two phases: phase 1 optimises. Only if phase 1 is infeasible, phase 2 re-solves a pure feasibility model (no objective) with one assumption literal per rule group and reports the rule groups in the infeasibility core, as input for S-4.
 - FR-8 (Must) Independent checker in plain Python that verifies every rota and swap against all hard rules without using solver code. It returns a list of violations with rule ID.
 - FR-9 (Must) Greedy baseline planner (simple sequential assignment) for evaluation (EV-2).
-- FR-21 (Must) Planning scope from the config (§4): solver, checker, rota grid and rota versions work per planning scope. Event demand is split between the scopes by the configured kitchen/service ratio (A-1).
+- FR-21 (Must) Planning scope from the config (§4): solver, checker, rota grid and rota versions work per planning scope. Event demand is computed per area (D-17), so each scope gets the event shifts of its areas.
 - FR-22 (Must) Re-planning (S-2, S-4) starts from the published rota: unaffected assignments stay fixed and only the affected shifts are solved again.
 
 ### 6.3 Memory and data
@@ -202,8 +202,8 @@ Operations manager ──chat──> AI agent (LLM via OpenRouter, LangChain) <�
 ## 9. Data
 
 - **Venue config:** YAML per configuration; two sample configurations (three venues as in §2.1, plus a smaller variant).
-- **Starting values (from the domain expert, restaurant):** lunch Mon–Fri only, service 3 (starts 10:00, 11:30, 12:00), kitchen 2 (starts 10:00, 11:00). Evening service/kitchen: Mon–Wed 3/3, Thu 4/4, Fri–Sat 6/5, Sun 4/4; bar handled by service; 1 dishwasher daily 14:00–23:00. Bistro Mon–Fri 10:30–16:00: 1 service, 1 cook. Events: 1 staff per 25–30 guests plus 1 manager; about 3 events per week.
-- **Team (guide values):** kitchen 7 full-time; service 6 full-time, 3 part-time, 5 mini-jobs; dishwashing 1 full-time, 1 part-time (A-7); agency staff as last resort. With these values the contract hours roughly match the weekly demand.
+- **Starting values (from the domain expert, restaurant):** lunch Mon–Fri only, service 3 (starts 10:00, 11:30, 12:00), kitchen 2 (starts 10:00, 11:00). Evening service/kitchen: Mon–Wed 3/3, Thu 4/4, Fri–Sat 6/5, Sun 4/4; bar handled by service; 1 dishwasher daily 14:00–23:00. Bistro Mon–Fri 10:30–16:00: 1 service, 1 cook. Events: service 1 per 30 guests, kitchen 1 per 40 guests, 1 dishwasher, plus 1 event lead (management or deputy); about 3 events per week.
+- **Team (guide values):** kitchen 7 full-time; service 6 full-time, 3 part-time, 5 mini-jobs; dishwashing 1 full-time (A-7); agency staff as last resort. With these values permanent staff cover about three quarters of the weekly demand including events; mini-jobbers and agency staff cover the rest.
 - **Generator:** parametrised by seed, team size, contract mix, availability patterns, absences and wishes; produces development and test datasets separately. Team size is balanced against demand: the contract hours of permanent staff must not exceed the weekly demand by much, otherwise minus hours are structural. Team profile per configuration (staff groups with contract type, count and qualifications) and fixed seeds for development and test data; the generated files are committed and CI checks that they match the generator.
 - **Privacy:** fictional data only; no real names, venues or agency names in repo, demo or presentation.
 
@@ -251,27 +251,26 @@ Should items start only when all Must items are done and tested. Won't items go 
 
 | ID | Assumption | Replace when |
 |---|---|---|
-| A-1 | Event staff split between kitchen and service follows a fixed ratio in the config | expert call |
+| A-1 | Event staff per area: service 1 per 30 guests, kitchen 1 per 40 guests (expert, 25 Nov 2026); 1 dishwasher per event | expert call (optional) |
 | A-2 | Events end at 02:00 at the latest (accepted by product owner, 24 Nov 2026) | – |
 | A-3 | Event venue needs no staff on days without events | expert call |
-| A-4 | The 9 h split-shift limit is the span from first start to last end, break included | expert call / collective agreement |
+| A-4 | The 9 h split-shift limit counts the working time of both parts; the break does not count (expert, 25 Nov 2026) | collective agreement |
 | A-5 | Solver time limit 30 s (solver spike: feasible plan in every run, optimality not always proven) | – |
 | A-6 | User-test success target 80 % | before user test |
-| A-7 | Dishwashing team: 1 full-time, 1 part-time (demand about 63 h per week) | expert call (optional) |
+| A-7 | Dishwashing team: 1 full-time; extra demand (about 26 h per week plus events) is covered externally (expert, 25 Nov 2026) | – |
 | A-8 | Standard contract hours per month for the sample-data generator: 160 h full-time, 80 h part-time | expert call (optional) |
-| A-9 | Sample teams: two people qualified to lead events in the three-venue team, one in the single-venue team | expert call (Q-7) |
+| A-9 | Sample teams: two people with `event_lead` in the three-venue team, one in the single-venue team; in practice the operations manager and three deputies lead events | expert call (Q-9) |
 | A-10 | Event staff work from event start to event end (no set-up or tear-down time) | expert call (Q-5) |
+| A-11 | An event in a `mixed` venue adds to its regular demand (the venue stays open) | expert call (Q-10) |
 
 ### Open questions (expert call)
 
 - Q-1 Until when do events run after midnight?
-- Q-2 How is event staff split between kitchen and service?
-- Q-3 On which days do events take place, and which venues had events at the same time?
-- Q-4 Does the break count towards the 9 h split-shift limit?
-- Q-5 Staffing need of the event venue without an event (set-up, tear-down)?
-- Q-6 Which collective agreement applies?
-- Q-7 Who besides the service lead can lead an event? (Decides whether an `event_lead` qualification is needed.)
-- Q-8 Did the business use collective-agreement deviations, e.g. shortened rest periods?
+- Q-5 Set-up before an event: start time, duration, tear-down?
+- Q-9 Do the deputies work in the regular rota, e.g. as service lead, and does the operations manager plan themselves in?
+- Q-10 Does a venue close for an event, or does regular service continue?
+
+Answered by the expert on 25 Nov 2026: Q-2, Q-3, Q-4, Q-6 (statutory values apply), Q-7, Q-8 (no shortened rest).
 
 ### To verify at the source
 
@@ -297,6 +296,7 @@ Rest periods and breaks (ArbZG, hospitality exceptions), mini-job earnings cap, 
 | D-14 | 25 Nov 2026 | Areas fixed in code, roles and qualifications in the config; HR-5 via a required qualification on the shift template; planning scopes partition the areas | spec §4 fixes the three areas and HR-4 names them; templates keep HR-5 generic; an area in two scopes would be planned twice |
 | D-15 | 25 Nov 2026 | External staff only as solver placeholder, not as employee records; team composition as staff groups in a generator profile per configuration; service leads hold no station qualification | §4 gives external staff no hour account; explicit profiles keep team size balanced against demand (solver spike: an oversized team caused structural minus hours); HR-6 then holds by construction |
 | D-16 | 25 Nov 2026 | Event staff roles and the roles the event lead never takes are config values; event staff split by largest remainder; the external placeholder satisfies a required qualification (HR-5) | no role names in code (D-14); the split always adds up to the total; agency staff are booked for the specific role, otherwise 'book external' (AC-4.3) could not resolve a missing bar_strong person |
+| D-17 | 25 Nov 2026 | Event demand per area from the config (guests per staff, rounded up, or a fixed headcount); the event lead shift requires the `event_lead` qualification; restaurant and bistro can host events; split-shift limit without the break | expert answers: 120 guests need 3 kitchen and 4 service staff; only management and deputies lead events; events take place in all venues, also in parallel; the break does not count; replaces the largest-remainder split of D-16 |
 
 ## 15. UX
 

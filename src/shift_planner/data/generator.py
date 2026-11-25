@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import math
 import random
 import string
 import sys
@@ -215,10 +216,7 @@ def _allowed_venues(
         venue.id
         for venue in config.venues
         if venue.type != VenueType.fixed_hours
-        and (
-            config.event_staffing.area_shares.get(area, 0.0) > 0.0
-            or config.event_staffing.lead_area == area
-        )
+        and (area in config.event_staffing.areas or config.event_staffing.lead_area == area)
     ]
     if rng.random() < single_venue_share and len(with_templates) > 1:
         return [rng.choice(with_templates)]
@@ -418,11 +416,18 @@ def balance_report(profile: GeneratorProfile, config: PlanningConfig) -> list[Sc
             if template.area in scope.areas
         )
 
-        total_event_staff = (
-            profile.assumed_events_per_week.guests / config.event_staffing.guests_per_staff
-        )
-        scope_share = sum(config.event_staffing.area_shares.get(area, 0.0) for area in scope.areas)
-        scope_event_staff = total_event_staff * scope_share
+        scope_event_staff = 0.0
+        for area in scope.areas:
+            entry = config.event_staffing.areas.get(area)
+            if entry is None:
+                continue
+            if entry.guests_per_staff is not None:
+                scope_event_staff += math.ceil(
+                    profile.assumed_events_per_week.guests / entry.guests_per_staff
+                )
+            else:
+                assert entry.fixed_headcount is not None
+                scope_event_staff += entry.fixed_headcount
         if config.event_staffing.lead_area in scope.areas:
             scope_event_staff += 1
         demand_h += (
