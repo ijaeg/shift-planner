@@ -83,16 +83,36 @@ uv run --with playwright playwright install chromium
 
 By default it drives `http://localhost:8512` headless and writes into
 `spikes/ux_dummy/screenshots/`; pass `--url`, `--out` or `--show` (visible browser) to override.
-It clicks through the same three paths as `smoke_paths.py` (fresh page load per path) and saves:
+It clicks through the same three paths as `smoke_paths.py` (fresh page load per path) and saves
+the seven images below.
 
-- `s1-1-ask-times.png` — after the first user message, agent asking for event times
-- `s1-4-pending.png` — pending-change panel with the before/after table for v1
-- `s1-5-published.png` — published v1 grid with the warnings box (external, mini-job cap,
-  illustrative wish)
-- `s2-2-candidates.png` — agent's candidate list with reasons
-- `s2-4-diff.png` — pending-change panel showing the minimal diff for v2
-- `s4-2-conflict.png` — agent's HR-8 conflict message and the session conflict warning box
-- `s4-3-wayout.png` — pending-change panel for the chosen way out (external slot highlighted)
+**S-1: agent asks for the event times**
+
+![S-1: agent asks for event times](screenshots/s1-1-ask-times.png)
+
+**S-1: pending change for v1 (before/after table)**
+
+![S-1: pending change v1](screenshots/s1-4-pending.png)
+
+**S-1: published v1 with hours and warnings (illustrative wish)**
+
+![S-1: published v1 with warnings](screenshots/s1-5-published.png)
+
+**S-2: candidate list with reasons**
+
+![S-2: candidates](screenshots/s2-2-candidates.png)
+
+**S-2: minimal diff for v2**
+
+![S-2: diff v2](screenshots/s2-4-diff.png)
+
+**S-4: HR-8 conflict and session warning**
+
+![S-4: conflict](screenshots/s4-2-conflict.png)
+
+**S-4: external event lead as way out**
+
+![S-4: way out](screenshots/s4-3-wayout.png)
 
 ## Known limitations
 
