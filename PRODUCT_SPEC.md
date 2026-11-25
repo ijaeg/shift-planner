@@ -1,6 +1,6 @@
 # Product Spec: Shift Planner Agent
 
-**Status:** Draft 0.6 · 25 Nov 2026 · Owner: Ingo Jäger
+**Status:** Draft 0.7 · 25 Nov 2026 · Owner: Ingo Jäger
 **Course:** Turing College AI Engineering, Capstone, Case 2 "AI agent for task automation"
 
 This spec is the single source of truth for scope and behaviour. README, NOTES and code must match it. Requirement IDs (`S-`, `HR-`, `SG-`, `FR-`, `NFR-`, `EV-`, `UX-`) are referenced in commits, tests and evaluation reports. Values marked **(verify)** must be checked against the primary source before implementation. Values marked **(assumption)** are listed in §13 and replaced once confirmed.
@@ -123,8 +123,8 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 
 | ID | Goal | Priority |
 |---|---|---|
-| SG-1 | Avoid minus hours for permanent staff. Contract hours apply per month; the solver uses the current hour balance. Under-scheduling weighs much more than slight over-scheduling (employer bears the cost, § 615 BGB **(verify)**). | 1 |
-| SG-2 | Fill order: permanent staff, then mini-jobbers, external staff last. | 2 |
+| SG-1 | Avoid minus hours for permanent staff. Weekly target = monthly contract hours × 12/52, reduced pro rata for absence days in the week (× (7 − days)/7), minus the current hour balance, at least 0. Stage value: 10 × minus minutes + plus minutes, so under-scheduling weighs much more than over-scheduling (employer bears the cost, § 615 BGB **(verify)**). | 1 |
+| SG-2 | Fill order: permanent staff, then mini-jobbers, external staff last; optimised as two stages, external minutes first, then mini-job minutes. | 2 |
 | SG-3 | Fair spread of weekend and evening shifts among comparable staff. | 3 |
 | SG-4 | Staff wishes collected by the manager before planning. | 4 |
 | SG-5 | A person on a split shift finishes first in the evening. | 5 |
@@ -263,6 +263,7 @@ Should items start only when all Must items are done and tested. Won't items go 
 | A-10 | Event staff work from event start to event end (no set-up or tear-down time) | expert call (Q-5) |
 | A-11 | An event in a `mixed` venue adds to its regular demand (the venue stays open) | expert call (Q-10) |
 | A-12 | Statutory breaks lie inside the shift times and are unpaid | expert call (optional) |
+| A-13 | Service leads mainly lead events until Q-9 is answered; their minus hours are accepted | expert call (Q-9) |
 
 ### Open questions (expert call)
 
@@ -299,6 +300,7 @@ Answered by the expert on 25 Nov 2026: Q-2, Q-3, Q-4, Q-6 (statutory values appl
 | D-16 | 25 Nov 2026 | Event staff roles and the roles the event lead never takes are config values; event staff split by largest remainder; the external placeholder satisfies a required qualification (HR-5) | no role names in code (D-14); the split always adds up to the total; agency staff are booked for the specific role, otherwise 'book external' (AC-4.3) could not resolve a missing bar_strong person |
 | D-17 | 25 Nov 2026 | Event demand per area from the config (guests per staff, rounded up, or a fixed headcount); the event lead shift requires the `event_lead` qualification; restaurant and bistro can host events; split-shift limit without the break | expert answers: 120 guests need 3 kitchen and 4 service staff; only management and deputies lead events; events take place in all venues, also in parallel; the break does not count; replaces the largest-remainder split of D-16 |
 | D-18 | 25 Nov 2026 | Working time = shift duration minus the statutory minimum break; daily maximum per individual working day (24 h from each shift start); mini-job cap as weekly share of the annual cap and a hard rule; shortened rest compensated within the same week; rest across the week boundary via the previous end of work | ArbZG §§ 2–5 and the mini-job annual average verified at the source; week-internal checks need no history and are stricter than the law, so every stored rota stays legal |
+| D-19 | 25 Nov 2026 | The solver models HR-1 to HR-9 and HR-11 with its own working-time calculation and never uses the shortened rest; stages SG-1, SG-2 external, SG-2 mini-job come first, SG-3 to SG-5 follow | the checker stays the independent authority (FR-8, FR-20); the week-compensated shortened rest would need sequence modelling, and planning with the full rest is stricter; staged solving per D-9 |
 
 ## 15. UX
 
