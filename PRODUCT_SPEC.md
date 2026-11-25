@@ -1,9 +1,9 @@
 # Product Spec: Shift Planner Agent
 
-**Status:** Draft 0.3 · 24 Nov 2026 · Owner: Ingo Jäger
+**Status:** Draft 0.4 · 25 Nov 2026 · Owner: Ingo Jäger
 **Course:** Turing College AI Engineering, Capstone, Case 2 "AI agent for task automation"
 
-This spec is the single source of truth for scope and behaviour. README, NOTES and code must match it. Requirement IDs (`S-`, `HR-`, `SG-`, `FR-`, `NFR-`, `EV-`) are referenced in commits, tests and evaluation reports. Values marked **(verify)** must be checked against the primary source before implementation. Values marked **(assumption)** are listed in §13 and replaced once confirmed.
+This spec is the single source of truth for scope and behaviour. README, NOTES and code must match it. Requirement IDs (`S-`, `HR-`, `SG-`, `FR-`, `NFR-`, `EV-`, `UX-`) are referenced in commits, tests and evaluation reports. Values marked **(verify)** must be checked against the primary source before implementation. Values marked **(assumption)** are listed in §13 and replaced once confirmed.
 
 ---
 
@@ -34,7 +34,7 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 > "Plan week 50. Saturday wedding at the event venue, 120 guests."
 
 - AC-1.1 The agent asks for missing information (e.g. event times) before solving.
-- AC-1.2 The agent calls the solver for one week and all configured venues.
+- AC-1.2 The agent calls the solver for one week, all configured venues and one planning scope (FR-21).
 - AC-1.3 The proposed rota meets all hard rules (§5.1); the checker reports 0 violations.
 - AC-1.4 The rota is shown as a grid per venue; the agent summarises open conflicts and unmet wishes.
 - AC-1.5 Nothing is stored until the manager confirms.
@@ -88,7 +88,8 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 | Venue type | `fixed_hours`, `event_only`, or `mixed` (fixed hours plus events). |
 | Shift template | Per venue and weekday: start, end, area, role, headcount. Staggered starts allowed (e.g. service at 10:00, 11:30, 12:00). Shifts may end after midnight. |
 | Split shift | Two shifts of the same person on the same day (typically 12:00–15:00 and 17:30–22:00). |
-| Area | `kitchen`, `service`, `dishwashing`. Substitution only within an area. |
+| Area | `kitchen`, `service`, `dishwashing`. Substitution only within an area. Each area lists its roles in the config. |
+| Planning scope | Named group of areas planned together as one rota, e.g. service, or kitchen plus dishwashing. Defined in the config. |
 | Role | Kitchen: head chef, cook. Service: service lead, station, bar/counter, runner. Dishwashing: dishwasher. |
 | Qualification | Roles a person may fill, plus `bar_strong` (bar on peak evenings). |
 | Demand | Headcount per venue, shift and role; higher on peak days (Thu–Sun evenings). Events: 1 staff per 25–30 guests plus 1 responsible manager. |
@@ -97,7 +98,7 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 | Contract type | `full_time`, `part_time`, `mini_job`; `external` (agency, no hour account, last resort). |
 | Absence | Employee, date range, kind (`holiday`, `unavailable`). Sick notes are stored only as `unavailable`. |
 | Manager rule | Structured constraint from S-5, with the original instruction text and creation date. |
-| Rota | Assignments (employee, venue, date, shift, role), status `proposed` or `published`, version. |
+| Rota | Assignments (employee, venue, date, shift, role) for one week and one planning scope, status `proposed` or `published`, version. |
 | Labour-law profile | Config section with the legal limits used by HR-7 to HR-9: daily maximum, rest period, breaks, mini-job cap, and deviations permitted by the hospitality collective agreement (e.g. shortened rest with compensation, longer daily hours with a balancing period). **(verify)** |
 
 ## 5. Rules
@@ -113,12 +114,12 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 | HR-5 | Thu–Sun evenings: at least one person with `bar_strong` on the bar. |
 | HR-6 | The service lead takes no station (runner or bar only). |
 | HR-7 | Split shift: break between parts at most 3 h, total span at most 9 h. **(verify collective agreement; open whether the break counts)** |
-| HR-8 | ArbZG: maximum daily working time, minimum rest between shifts (shortened rest in hospitality under conditions), breaks; values and permitted collective-agreement deviations from the labour-law profile. **(verify)** |
+| HR-8 | ArbZG: maximum daily working time, minimum rest between shifts (shortened rest in hospitality under conditions), breaks; values and permitted collective-agreement deviations from the labour-law profile. A shift crossing midnight counts towards the day it starts. **(verify)** |
 | HR-9 | Mini-job earnings cap per month (current value as config parameter). **(verify)** The agent warns when a plan would exceed it. |
 | HR-10 | Stored manager rules (S-5). |
 | HR-11 | At most one shift per person and time slot; no overlapping assignments. |
 
-### 5.2 Soft goals (solver optimises, weights configurable)
+### 5.2 Soft goals (solver optimises them in priority order, see FR-6)
 
 | ID | Goal | Priority |
 |---|---|---|
@@ -141,10 +142,12 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 
 ### 6.2 Solver and checker
 
-- FR-6 (Must) Solver with OR-Tools CP-SAT for one week and all venues; hard rules as constraints, soft goals as weighted objective terms.
-- FR-7 (Must) On infeasibility the solver reports which rule groups conflict (e.g. via assumption literals or relaxation), as input for S-4.
+- FR-6 (Must) Solver with OR-Tools CP-SAT for one week, all venues and one planning scope; hard rules as constraints; soft goals optimised in stages by priority (§5.2): each stage keeps the optimum reached for the higher-priority goals and then optimises the next goal.
+- FR-7 (Must) Two phases: phase 1 optimises. Only if phase 1 is infeasible, phase 2 re-solves a pure feasibility model (no objective) with one assumption literal per rule group and reports the rule groups in the infeasibility core, as input for S-4.
 - FR-8 (Must) Independent checker in plain Python that verifies every rota and swap against all hard rules without using solver code. It returns a list of violations with rule ID.
 - FR-9 (Must) Greedy baseline planner (simple sequential assignment) for evaluation (EV-2).
+- FR-21 (Must) Planning scope from the config (§4): solver, checker, rota grid and rota versions work per planning scope. Event demand is split between the scopes by the configured kitchen/service ratio (A-1).
+- FR-22 (Must) Re-planning (S-2, S-4) starts from the published rota: unaffected assignments stay fixed and only the affected shifts are solved again.
 
 ### 6.3 Memory and data
 
@@ -160,7 +163,7 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 - FR-15 (Must) Streamlit app with rota grid per venue and chat.
 - FR-16 (Must) Confirmation dialog for every pending change, showing what changes.
 - FR-17 (Must) Visible warnings for flagged shifts ("book external"), mini-job cap and unmet wishes.
-- FR-18 (Should) Export of the rota as CSV or PDF.
+- FR-18 (Must) Download of a published rota as PDF (A4 landscape, one page per venue). Proposed rotas cannot be exported. Sending the PDF to staff is the manager's task.
 - FR-19 (Should) RAG over the Working Hours Act and house rules (ChromaDB) to answer rule questions with source references.
 
 UX details (screens, main flows, layout) follow in §15 after the prototyping timebox.
@@ -175,7 +178,7 @@ UX details (screens, main flows, layout) follow in §15 after the prototyping ti
 | NFR-4 | Safeguards: data | Only pseudonyms and planning data are sent to the LLM; no health data; sick notes stored as `unavailable`. |
 | NFR-5 | Safeguards: tools | Write tools only via confirmation; tool arguments validated; the agent cannot call the solver with rules removed. |
 | NFR-6 | Errors | Errors stay visible after Streamlit reruns (kept in session state); HTTP and model errors are shown as errors, never as empty results; README claims are checked against code. |
-| NFR-7 | Performance | Solver finds a feasible weekly plan for the sample data within the configured time limit (30 s, assumption). |
+| NFR-7 | Performance | Solver finds a feasible weekly plan for the sample data within the configured time limit (30 s). A plan found at the time limit without proof of optimality is shown as a good plan, distinct from an optimal plan. |
 | NFR-8 | Quality | CI with ruff, mypy and pytest; no skipped tests (`xfail(strict=True)` instead); end-to-end tests in a real browser (Playwright) with a scripted model in CI. |
 | NFR-9 | Agentic coding | `AGENTS.md` with invariants and rules only; every generated change reviewed against this spec. |
 | NFR-10 | Legal compliance | Every stored rota passes the checker with 0 violations; the store refuses any other rota. Conflict warnings appear only in the running session and are not persisted. |
@@ -194,14 +197,14 @@ Operations manager ──chat──> AI agent (LLM via OpenRouter, LangChain) <�
 
 - The agent orchestrates and explains; solver and checker decide rule compliance.
 - Data sources are adapters behind interfaces; the core never knows where data comes from.
-- Tech stack (planned): Python 3.12, LangChain, OpenRouter, OR-Tools, Pydantic, Streamlit, SQLite, LangSmith, pytest, Playwright; Should: FastAPI (mock HR), ChromaDB (RAG).
+- Tech stack (planned): Python 3.13, LangChain, OpenRouter, OR-Tools, Pydantic, Streamlit, SQLite, fpdf2, LangSmith, pytest, Playwright; Should: FastAPI (mock HR), ChromaDB (RAG).
 
 ## 9. Data
 
 - **Venue config:** YAML per configuration; two sample configurations (three venues as in §2.1, plus a smaller variant).
 - **Starting values (from the domain expert, restaurant):** lunch Mon–Fri only, service 3 (starts 10:00, 11:30, 12:00), kitchen 2 (starts 10:00, 11:00). Evening service/kitchen: Mon–Wed 3/3, Thu 4/4, Fri–Sat 6/5, Sun 4/4; bar handled by service; 1 dishwasher daily 14:00–23:00. Bistro Mon–Fri 10:30–16:00: 1 service, 1 cook. Events: 1 staff per 25–30 guests plus 1 manager; about 3 events per week.
 - **Team (guide values):** kitchen 7 full-time; service 6 full-time, 3 part-time, 5 mini-jobs; dishwashers; agency staff as last resort.
-- **Generator:** parametrised by seed, team size, contract mix, availability patterns, absences and wishes; produces development and test datasets separately.
+- **Generator:** parametrised by seed, team size, contract mix, availability patterns, absences and wishes; produces development and test datasets separately. Team size is balanced against demand: the contract hours of permanent staff must not exceed the weekly demand by much, otherwise minus hours are structural.
 - **Privacy:** fictional data only; no real names, venues or agency names in repo, demo or presentation.
 
 ## 10. Evaluation
@@ -236,9 +239,9 @@ Regression check: EV-1, EV-3 and EV-4 run in CI on a fixed subset with a scripte
 
 | Priority | Items |
 |---|---|
-| Must | FR-1–FR-11, FR-13–FR-17, FR-20; S-1–S-5; HR-1–HR-11; SG-1–SG-5; NFR-1–NFR-10; EV-1–EV-7 |
-| Should | S-6 (FR-2 `check_swap`), SG-6, FR-12 mock HR adapter, FR-18 export, FR-19 RAG |
-| Won't | Venue editor in the app; staff access and notifications; swap phase with grace period; payroll, time tracking; real HR or reservation integrations (Personio has no free sandbox, OpenTable only for contracted partners); demand forecasting from reservations; multi-week and holiday planning (holidays are input only); company-imposed leave against minus hours |
+| Must | FR-1–FR-11, FR-13–FR-18, FR-20–FR-22; S-1–S-5; HR-1–HR-11; SG-1–SG-5; NFR-1–NFR-10; EV-1–EV-7 |
+| Should | S-6 (FR-2 `check_swap`), SG-6, FR-12 mock HR adapter, FR-19 RAG |
+| Won't | Venue editor in the app; login with roles and permissions per planning scope; staff access and notifications; export as CSV; swap phase with grace period; payroll, time tracking; real HR or reservation integrations (Personio has no free sandbox, OpenTable only for contracted partners); demand forecasting from reservations; multi-week and holiday planning (holidays are input only); company-imposed leave against minus hours |
 
 Should items start only when all Must items are done and tested. Won't items go to "What's next" in the presentation.
 
@@ -252,7 +255,7 @@ Should items start only when all Must items are done and tested. Won't items go 
 | A-2 | Events end at 02:00 at the latest (accepted by product owner, 24 Nov 2026) | – |
 | A-3 | Event venue needs no staff on days without events | expert call |
 | A-4 | The 9 h split-shift limit is the span from first start to last end, break included | expert call / collective agreement |
-| A-5 | Solver time limit 30 s | solver spike |
+| A-5 | Solver time limit 30 s (solver spike: feasible plan in every run, optimality not always proven) | – |
 | A-6 | User-test success target 80 % | before user test |
 
 ### Open questions (expert call)
@@ -282,10 +285,23 @@ Rest periods and breaks (ArbZG, hospitality exceptions), mini-job earnings cap, 
 | D-6 | 22 Nov 2026 | Greedy baseline instead of a hand-made comparison rota | reproducible for every test week; expert has no old rota |
 | D-7 | 22 Nov 2026 | Data sources behind interfaces; file adapter Must, mock HR adapter Should, no real integrations | no free Personio sandbox; OpenTable partner-only |
 | D-8 | 24 Nov 2026 | Only legally compliant rotas are stored; conflicts shown as session warnings, not persisted; collective-agreement deviations configurable | planning tool, not a monitoring tool; legal flexibility reduces conflicts |
+| D-9 | 24 Nov 2026 | Staged optimisation by priority (FR-6) and two-phase infeasibility explanation (FR-7) | solver spike: a single weighted sum stays rigorous for only three priority levels; the assumption core is only valid in a model without objective |
+| D-10 | 24 Nov 2026 | Re-planning keeps unaffected assignments fixed (FR-22) | click dummy: a free re-solve changed about 65 assignments for one change |
+| D-11 | 25 Nov 2026 | Planning scope via config (FR-21); login with roles and permissions is Won't | kitchen rotas are often made by the head chef; areas are independent except for events; role management costs days and adds little to the core |
+| D-12 | 25 Nov 2026 | FR-18 Must, PDF only | the published rota must reach staff; a download keeps sending with the manager |
 
 ## 15. UX
 
-To be completed after the prototyping timebox (click dummy in Streamlit, shown to the domain expert): screens, main flows and acceptance criteria that translate into user-test tasks (EV-7).
+To be completed after the expert call: screens, main flows and acceptance criteria that translate into user-test tasks (EV-7).
+
+Findings from the click dummy (`spikes/ux_dummy/`), reviewed by the product owner:
+
+- UX-1 Main screen: rota grid on the left (about 70 %), chat on the right; one tab per venue; all seven days visible without horizontal scrolling at 1600 px width.
+- UX-2 Grid rows are people, grouped by area in the order service, kitchen, dishwashing; cells show the shift time.
+- UX-3 A cell shows the role only if the area has more than one role (no role label for dishwashing).
+- UX-4 Pending changes appear in a panel above the grid with a before/after table and Confirm/Reject (FR-16).
+- UX-5 Plan status shown above the grid: optimal plan, or good plan when the time limit was reached (NFR-7), plus `proposed`/`published` and version.
+- UX-6 Warnings box below the grid (FR-17); conflict warnings marked as kept for this session only (NFR-10).
 
 ## 16. Capstone requirements mapping
 
