@@ -44,7 +44,7 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 > "Cook B is sick on Friday."
 
 - AC-2.1 The agent identifies the affected shifts.
-- AC-2.2 It lists rule-compliant substitutes in a defined order (permanent staff, then mini-jobbers, then external) with a short reason each.
+- AC-2.2 It lists rule-compliant substitutes in a defined order (permanent staff, then mini-jobbers, then external) with a short reason each. Within a group, the person furthest below their contract hours comes first.
 - AC-2.3 The agent never contacts staff. The manager asks the candidates and reports who accepted.
 - AC-2.4 After acceptance, the agent re-plans with as few changes as possible and names everyone affected.
 - AC-2.5 Same-day absences shortly before the shift are out of scope; the agent says so if asked.
@@ -61,7 +61,7 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 - AC-4.1 If no plan satisfies all hard rules, the agent names the conflicting rules and the affected shifts.
 - AC-4.2 It proposes ways out, e.g. booking external staff, relaxing a stored manager rule, or reducing demand for a shift.
 - AC-4.3 Shifts that cannot be filled internally are marked "book external" instead of aborting the plan (see HR-1).
-- AC-4.4 If an event can only be staffed by breaking the Working Hours Act (e.g. the service lead's rest period before the next morning's shift), the agent names the person and the rule and proposes legal ways out: a second event lead, a later start the next day, or external staff. No rota with a violation is ever produced or stored.
+- AC-4.4 If an event can only be staffed by breaking the Working Hours Act (e.g. the service lead's rest period before the next morning's shift), the agent names the person, the rule and the actual versus required value (e.g. 6 h rest instead of 11 h) and proposes legal ways out: a second event lead, a later start the next day, or external staff. No rota with a violation is ever produced or stored.
 
 ### S-5 Remember rules (Must)
 
@@ -203,7 +203,7 @@ Operations manager ──chat──> AI agent (LLM via OpenRouter, LangChain) <�
 
 - **Venue config:** YAML per configuration; two sample configurations (three venues as in §2.1, plus a smaller variant).
 - **Starting values (from the domain expert, restaurant):** lunch Mon–Fri only, service 3 (starts 10:00, 11:30, 12:00), kitchen 2 (starts 10:00, 11:00). Evening service/kitchen: Mon–Wed 3/3, Thu 4/4, Fri–Sat 6/5, Sun 4/4; bar handled by service; 1 dishwasher daily 14:00–23:00. Bistro Mon–Fri 10:30–16:00: 1 service, 1 cook. Events: 1 staff per 25–30 guests plus 1 manager; about 3 events per week.
-- **Team (guide values):** kitchen 7 full-time; service 6 full-time, 3 part-time, 5 mini-jobs; dishwashers; agency staff as last resort.
+- **Team (guide values):** kitchen 7 full-time; service 6 full-time, 3 part-time, 5 mini-jobs; dishwashing 1 full-time, 1 part-time (A-7); agency staff as last resort. With these values the contract hours roughly match the weekly demand.
 - **Generator:** parametrised by seed, team size, contract mix, availability patterns, absences and wishes; produces development and test datasets separately. Team size is balanced against demand: the contract hours of permanent staff must not exceed the weekly demand by much, otherwise minus hours are structural.
 - **Privacy:** fictional data only; no real names, venues or agency names in repo, demo or presentation.
 
@@ -257,6 +257,7 @@ Should items start only when all Must items are done and tested. Won't items go 
 | A-4 | The 9 h split-shift limit is the span from first start to last end, break included | expert call / collective agreement |
 | A-5 | Solver time limit 30 s (solver spike: feasible plan in every run, optimality not always proven) | – |
 | A-6 | User-test success target 80 % | before user test |
+| A-7 | Dishwashing team: 1 full-time, 1 part-time (demand about 63 h per week) | expert call (optional) |
 
 ### Open questions (expert call)
 
@@ -289,10 +290,11 @@ Rest periods and breaks (ArbZG, hospitality exceptions), mini-job earnings cap, 
 | D-10 | 24 Nov 2026 | Re-planning keeps unaffected assignments fixed (FR-22) | click dummy: a free re-solve changed about 65 assignments for one change |
 | D-11 | 25 Nov 2026 | Planning scope via config (FR-21); login with roles and permissions is Won't | kitchen rotas are often made by the head chef; areas are independent except for events; role management costs days and adds little to the core |
 | D-12 | 25 Nov 2026 | FR-18 Must, PDF only | the published rota must reach staff; a download keeps sending with the manager |
+| D-13 | 25 Nov 2026 | Substitutes within a group ranked by missing contract hours (AC-2.2); conflicts name actual and required values (AC-4.4) | avoiding minus hours has priority over fairness (SG-1 before SG-3); exact numbers help the manager decide |
 
 ## 15. UX
 
-To be completed after the expert call: screens, main flows and acceptance criteria that translate into user-test tasks (EV-7).
+Acceptance criteria that translate into user-test tasks (EV-7) follow with the work packages.
 
 Findings from the click dummy (`spikes/ux_dummy/`), reviewed by the product owner:
 
