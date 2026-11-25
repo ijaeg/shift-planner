@@ -65,7 +65,16 @@ AREA_LABELS: dict[str, str] = {
     "service": "Service",
     "dishwashing": "Dishwashing",
 }
-AREA_ORDER: dict[str, int] = {"kitchen": 0, "service": 1, "dishwashing": 2}
+AREA_ORDER: dict[str, int] = {"service": 0, "kitchen": 1, "dishwashing": 2}
+
+# The product reads which roles exist in each area from config; used to
+# decide whether a grid cell needs the role label alongside the time
+# (areas with only one role don't).
+AREA_ROLES: dict[str, list[str]] = {
+    "dishwashing": ["dishwasher"],
+    "kitchen": ["head_chef", "cook"],
+    "service": ["service_lead", "service"],
+}
 
 ROLE_LABELS: dict[str, str] = {
     "cook": "Cook",
@@ -433,9 +442,12 @@ def s4_later_wayout(fixtures: dict[str, Any]) -> None:
 def fmt_shift_cell_html(a: dict[str, Any]) -> str:
     """Compact two-line grid-cell form: time on one line, role smaller below
     it (time is what fills the weekend columns; the role rarely needs to be
-    as prominent)."""
+    as prominent). Areas with only one role (AREA_ROLES) show just the time,
+    since the role would add no information there."""
     start = format_time(a["start_min"], a["day"])
     end = format_time(a["end_min"], a["day"])
+    if len(AREA_ROLES.get(a["area"], [])) == 1:
+        return f"{start}–{end}"
     role = ROLE_LABELS.get(a["role"], a["role"])
     return f"{start}–{end}<br><span style='font-size:0.82em;color:#555'>{role}</span>"
 
@@ -566,6 +578,7 @@ def render_hours_panel(displayed: dict[str, Any]) -> None:
                 target_h = info["weekly_target_min"] / 60
                 rows.append(
                     (
+                        AREA_ORDER.get(info["area"], 99),
                         name_of(emp_id),
                         AREA_LABELS.get(info["area"], info["area"]),
                         info["contract_type"],
@@ -574,9 +587,22 @@ def render_hours_panel(displayed: dict[str, Any]) -> None:
                         round(actual_h - target_h, 1),
                     )
                 )
-        df = pd.DataFrame(
-            rows, columns=["Employee", "Area", "Contract", "Hours", "Target h", "Delta h"]
-        ).sort_values(["Area", "Employee"])
+        df = (
+            pd.DataFrame(
+                rows,
+                columns=[
+                    "_area_order",
+                    "Employee",
+                    "Area",
+                    "Contract",
+                    "Hours",
+                    "Target h",
+                    "Delta h",
+                ],
+            )
+            .sort_values(["_area_order", "Employee"])
+            .drop(columns=["_area_order"])
+        )
         st.dataframe(df, hide_index=True, width="stretch")
 
         mj_rows = []
