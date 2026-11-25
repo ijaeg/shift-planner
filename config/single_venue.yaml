@@ -1,0 +1,88 @@
+# Single-venue sample configuration, smaller variant of three_venues.yaml. Fictional data only.
+areas:
+  - area: kitchen
+    roles: [head_chef, cook]
+  - area: service
+    roles: [service_lead, station, bar, runner]
+  - area: dishwashing
+    roles: [dishwasher]
+extra_qualifications: [bar_strong]
+
+venues:
+  - id: brasserie
+    name: "Demo Brasserie"
+    type: mixed
+    opening_hours:
+      tue: { open: "17:00", close: "23:30" }
+      wed: { open: "17:00", close: "23:30" }
+      thu: { open: "17:00", close: "23:30" }
+      fri: { open: "17:00", close: "23:30" }
+      sat: { open: "17:00", close: "23:30" }
+      sun: { open: "17:00", close: "23:30" }
+    shift_templates:
+      - id: evening_station_tue_wed
+        weekdays: [tue, wed]
+        start: "17:30" # assumption
+        end: "23:30"
+        area: service
+        role: station
+        headcount: 2
+      - id: evening_bar_thu_sun
+        weekdays: [thu, fri, sat, sun]
+        start: "17:30" # assumption
+        end: "23:30"
+        area: service
+        role: bar
+        headcount: 1
+        requires_qualification: bar_strong
+      - id: evening_station_thu_sun
+        weekdays: [thu, fri, sat, sun]
+        start: "17:30" # assumption
+        end: "23:30"
+        area: service
+        role: station
+        headcount: 2
+      - id: evening_cook
+        weekdays: [tue, wed, thu, fri, sat, sun]
+        start: "17:30" # assumption
+        end: "23:30"
+        area: kitchen
+        role: cook
+        headcount: 2
+      - id: evening_dishwasher
+        weekdays: [tue, wed, thu, fri, sat, sun]
+        start: "17:00"
+        end: "23:30"
+        area: dishwashing
+        role: dishwasher
+        headcount: 1
+
+planning_scopes:
+  - id: all
+    name: "All areas"
+    areas: [kitchen, service, dishwashing]
+
+event_staffing:
+  guests_per_staff: 25
+  lead_area: service
+  lead_role: service_lead
+  area_shares:
+    kitchen: 0.4 # assumption, A-1
+    service: 0.6 # assumption, A-1
+  latest_end: "02:00" # A-2
+
+labour_law:
+  daily_max_min: 600
+  rest_min: 660
+  shortened_rest:
+    rest_min: 600
+    compensation_rest_min: 720 # § 5(2) ArbZG hospitality shortened rest
+  breaks:
+    - worked_more_than_min: 360
+      break_min: 30
+    - worked_more_than_min: 540
+      break_min: 45
+  split_break_max_min: 180
+  split_span_max_min: 540
+  split_span_includes_break: true # A-4
+  mini_job_monthly_cap_eur: 603 # 2026 value

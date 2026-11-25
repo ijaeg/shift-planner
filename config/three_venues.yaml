@@ -1,0 +1,209 @@
+# Three-venue sample configuration (PRODUCT_SPEC.md §2.1, §9). Fictional data only.
+areas:
+  - area: kitchen
+    roles: [head_chef, cook]
+  - area: service
+    roles: [service_lead, station, bar, runner]
+  - area: dishwashing
+    roles: [dishwasher]
+extra_qualifications: [bar_strong]
+
+venues:
+  - id: restaurant
+    name: "Demo Restaurant"
+    type: fixed_hours
+    opening_hours:
+      mon: { open: "11:30", close: "23:00" }
+      tue: { open: "11:30", close: "23:00" }
+      wed: { open: "11:30", close: "23:00" }
+      thu: { open: "11:30", close: "23:00" }
+      fri: { open: "11:30", close: "23:00" }
+      sat: { open: "17:00", close: "23:00" } # assumption
+      sun: { open: "17:00", close: "23:00" } # assumption
+    shift_templates:
+      # lunch, Mon-Fri, staggered starts (spec §9); end time 15:00 is an assumption
+      - id: lunch_station_1
+        weekdays: [mon, tue, wed, thu, fri]
+        start: "10:00"
+        end: "15:00" # assumption
+        area: service
+        role: station
+        headcount: 1
+      - id: lunch_station_2
+        weekdays: [mon, tue, wed, thu, fri]
+        start: "11:30"
+        end: "15:00" # assumption
+        area: service
+        role: station
+        headcount: 1
+      - id: lunch_station_3
+        weekdays: [mon, tue, wed, thu, fri]
+        start: "12:00"
+        end: "15:00" # assumption
+        area: service
+        role: station
+        headcount: 1
+      - id: lunch_cook_1
+        weekdays: [mon, tue, wed, thu, fri]
+        start: "10:00"
+        end: "15:00" # assumption
+        area: kitchen
+        role: cook
+        headcount: 1
+      - id: lunch_cook_2
+        weekdays: [mon, tue, wed, thu, fri]
+        start: "11:00"
+        end: "15:00" # assumption
+        area: kitchen
+        role: cook
+        headcount: 1
+      # evening, 17:30-23:00 is an assumption; headcounts from spec §9
+      - id: evening_station_mon_wed
+        weekdays: [mon, tue, wed]
+        start: "17:30" # assumption
+        end: "23:00"
+        area: service
+        role: station
+        headcount: 3
+      - id: evening_bar_thu
+        weekdays: [thu]
+        start: "17:30" # assumption
+        end: "23:00"
+        area: service
+        role: bar
+        headcount: 1
+        requires_qualification: bar_strong
+      - id: evening_station_thu
+        weekdays: [thu]
+        start: "17:30" # assumption
+        end: "23:00"
+        area: service
+        role: station
+        headcount: 3
+      - id: evening_bar_fri_sat
+        weekdays: [fri, sat]
+        start: "17:30" # assumption
+        end: "23:00"
+        area: service
+        role: bar
+        headcount: 1
+        requires_qualification: bar_strong
+      - id: evening_station_fri_sat
+        weekdays: [fri, sat]
+        start: "17:30" # assumption
+        end: "23:00"
+        area: service
+        role: station
+        headcount: 5
+      - id: evening_bar_sun
+        weekdays: [sun]
+        start: "17:30" # assumption
+        end: "23:00"
+        area: service
+        role: bar
+        headcount: 1
+        requires_qualification: bar_strong
+      - id: evening_station_sun
+        weekdays: [sun]
+        start: "17:30" # assumption
+        end: "23:00"
+        area: service
+        role: station
+        headcount: 3
+      - id: evening_cook_mon_wed
+        weekdays: [mon, tue, wed]
+        start: "17:30" # assumption
+        end: "23:00"
+        area: kitchen
+        role: cook
+        headcount: 3
+      - id: evening_cook_thu
+        weekdays: [thu]
+        start: "17:30" # assumption
+        end: "23:00"
+        area: kitchen
+        role: cook
+        headcount: 4
+      - id: evening_cook_fri_sat
+        weekdays: [fri, sat]
+        start: "17:30" # assumption
+        end: "23:00"
+        area: kitchen
+        role: cook
+        headcount: 5
+      - id: evening_cook_sun
+        weekdays: [sun]
+        start: "17:30" # assumption
+        end: "23:00"
+        area: kitchen
+        role: cook
+        headcount: 4
+      - id: dishwasher_daily
+        weekdays: [mon, tue, wed, thu, fri, sat, sun]
+        start: "14:00"
+        end: "23:00"
+        area: dishwashing
+        role: dishwasher
+        headcount: 1
+
+  - id: bistro
+    name: "Demo Bistro"
+    type: fixed_hours
+    opening_hours:
+      mon: { open: "10:30", close: "16:00" }
+      tue: { open: "10:30", close: "16:00" }
+      wed: { open: "10:30", close: "16:00" }
+      thu: { open: "10:30", close: "16:00" }
+      fri: { open: "10:30", close: "16:00" }
+    shift_templates:
+      - id: bistro_station
+        weekdays: [mon, tue, wed, thu, fri]
+        start: "10:30"
+        end: "16:00"
+        area: service
+        role: station
+        headcount: 1
+      - id: bistro_cook
+        weekdays: [mon, tue, wed, thu, fri]
+        start: "10:30"
+        end: "16:00"
+        area: kitchen
+        role: cook
+        headcount: 1
+
+  - id: event_venue
+    name: "Demo Event Hall"
+    type: event_only
+    opening_hours: {}
+    shift_templates: []
+
+planning_scopes:
+  - id: service
+    name: "Service"
+    areas: [service]
+  - id: kitchen
+    name: "Kitchen"
+    areas: [kitchen, dishwashing]
+
+event_staffing:
+  guests_per_staff: 25
+  lead_area: service
+  lead_role: service_lead
+  area_shares:
+    kitchen: 0.4 # assumption, A-1
+    service: 0.6 # assumption, A-1
+  latest_end: "02:00" # A-2
+
+labour_law:
+  daily_max_min: 600
+  rest_min: 660
+  shortened_rest: null
+  breaks:
+    - worked_more_than_min: 360
+      break_min: 30
+    - worked_more_than_min: 540
+      break_min: 45
+  split_break_max_min: 180
+  split_span_max_min: 540
+  split_span_includes_break: true # A-4
+  mini_job_monthly_cap_eur: 603 # 2026 value
