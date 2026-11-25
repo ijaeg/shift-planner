@@ -94,8 +94,8 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 | Qualification | Roles a person may fill, plus `bar_strong` (bar on peak evenings). |
 | Demand | Headcount per venue, shift and role; higher on peak days (Thu–Sun evenings). Events: 1 staff per 25–30 guests plus 1 responsible manager. |
 | Event | Venue, date, start, end, guest count, type. Entered via chat. |
-| Employee | Pseudonym, area, qualifications, allowed venues, contract type, contract hours per month, hour balance from the hour account, availability pattern, wishes. |
-| Contract type | `full_time`, `part_time`, `mini_job`; `external` (agency, no hour account, last resort). |
+| Employee | Pseudonym, area, qualifications, allowed venues, contract type, contract hours per month, hour balance from the hour account, availability pattern, wishes, hourly wage (mini-jobbers, for HR-9). |
+| Contract type | `full_time`, `part_time`, `mini_job`; `external` (agency, no hour account, last resort). `external` is never an employee record; agency staff appear only as the HR-1 placeholder (D-15). |
 | Absence | Employee, date range, kind (`holiday`, `unavailable`). Sick notes are stored only as `unavailable`. |
 | Manager rule | Structured constraint from S-5, with the original instruction text and creation date. |
 | Rota | Assignments (employee, venue, date, shift, role) for one week and one planning scope, status `proposed` or `published`, version. |
@@ -204,7 +204,7 @@ Operations manager ──chat──> AI agent (LLM via OpenRouter, LangChain) <�
 - **Venue config:** YAML per configuration; two sample configurations (three venues as in §2.1, plus a smaller variant).
 - **Starting values (from the domain expert, restaurant):** lunch Mon–Fri only, service 3 (starts 10:00, 11:30, 12:00), kitchen 2 (starts 10:00, 11:00). Evening service/kitchen: Mon–Wed 3/3, Thu 4/4, Fri–Sat 6/5, Sun 4/4; bar handled by service; 1 dishwasher daily 14:00–23:00. Bistro Mon–Fri 10:30–16:00: 1 service, 1 cook. Events: 1 staff per 25–30 guests plus 1 manager; about 3 events per week.
 - **Team (guide values):** kitchen 7 full-time; service 6 full-time, 3 part-time, 5 mini-jobs; dishwashing 1 full-time, 1 part-time (A-7); agency staff as last resort. With these values the contract hours roughly match the weekly demand.
-- **Generator:** parametrised by seed, team size, contract mix, availability patterns, absences and wishes; produces development and test datasets separately. Team size is balanced against demand: the contract hours of permanent staff must not exceed the weekly demand by much, otherwise minus hours are structural.
+- **Generator:** parametrised by seed, team size, contract mix, availability patterns, absences and wishes; produces development and test datasets separately. Team size is balanced against demand: the contract hours of permanent staff must not exceed the weekly demand by much, otherwise minus hours are structural. Team profile per configuration (staff groups with contract type, count and qualifications) and fixed seeds for development and test data; the generated files are committed and CI checks that they match the generator.
 - **Privacy:** fictional data only; no real names, venues or agency names in repo, demo or presentation.
 
 ## 10. Evaluation
@@ -258,8 +258,8 @@ Should items start only when all Must items are done and tested. Won't items go 
 | A-5 | Solver time limit 30 s (solver spike: feasible plan in every run, optimality not always proven) | – |
 | A-6 | User-test success target 80 % | before user test |
 | A-7 | Dishwashing team: 1 full-time, 1 part-time (demand about 63 h per week) | expert call (optional) |
-| A-8 | Standard contract hours per month for the sample-data generator: 160 h full-time, 80 h part-time | expert call |
-| A-9 | Sample-data service leads are qualified for service_lead, bar and runner, but not station, matching HR-6 | expert call / demo data only |
+| A-8 | Standard contract hours per month for the sample-data generator: 160 h full-time, 80 h part-time | expert call (optional) |
+| A-9 | Two people per sample team are qualified to lead events | expert call (Q-7) |
 
 ### Open questions (expert call)
 
@@ -294,7 +294,7 @@ Rest periods and breaks (ArbZG, hospitality exceptions), mini-job earnings cap, 
 | D-12 | 25 Nov 2026 | FR-18 Must, PDF only | the published rota must reach staff; a download keeps sending with the manager |
 | D-13 | 25 Nov 2026 | Substitutes within a group ranked by missing contract hours (AC-2.2); conflicts name actual and required values (AC-4.4) | avoiding minus hours has priority over fairness (SG-1 before SG-3); exact numbers help the manager decide |
 | D-14 | 25 Nov 2026 | Areas fixed in code, roles and qualifications in the config; HR-5 via a required qualification on the shift template; planning scopes partition the areas | spec §4 fixes the three areas and HR-4 names them; templates keep HR-5 generic; an area in two scopes would be planned twice |
-| D-15 | 25 Nov 2026 | The `Employee` model rejects `contract_type: external`; agency staff exist only as the HR-1 "book external" placeholder, never as stored employee records | agency staff have no hour account, qualifications or availability data (D-7); modelling them as employees would imply persisted HR data that was never collected |
+| D-15 | 25 Nov 2026 | External staff only as solver placeholder, not as employee records; team composition as staff groups in a generator profile per configuration; service leads hold no station qualification | §4 gives external staff no hour account; explicit profiles keep team size balanced against demand (solver spike: an oversized team caused structural minus hours); HR-6 then holds by construction |
 
 ## 15. UX
 
