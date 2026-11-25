@@ -84,3 +84,23 @@ def test_checker_does_not_import_solver() -> None:
                 assert not module.startswith("shift_planner.solver"), (
                     f"{path} imports from {module!r}"
                 )
+
+
+def test_solver_does_not_import_checker() -> None:
+    solver_dir = REPO_ROOT / "src" / "shift_planner" / "solver"
+    py_files = list(solver_dir.rglob("*.py"))
+    assert py_files, "expected source files under src/shift_planner/solver/"
+
+    for path in py_files:
+        tree = ast.parse(path.read_text(), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert not alias.name.startswith("shift_planner.checker"), (
+                        f"{path} imports {alias.name!r}"
+                    )
+            elif isinstance(node, ast.ImportFrom):
+                module = node.module or ""
+                assert not module.startswith("shift_planner.checker"), (
+                    f"{path} imports from {module!r}"
+                )

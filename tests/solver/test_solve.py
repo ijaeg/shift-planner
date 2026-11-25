@@ -1,0 +1,771 @@
+from __future__ import annotations
+
+import ast
+from collections.abc import Mapping
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from shift_planner.checker import check_rota
+from shift_planner.config.loader import load_config
+from shift_planner.config.schema import PlanningConfig
+from shift_planner.data.adapters.file import FileAbsenceSource, FileEmployeeSource
+from shift_planner.domain.planning import Event, Rota
+from shift_planner.domain.staff import Absence, Employee
+from shift_planner.solver import SolveResult, SolveStatus, solve_week, weekly_target_minutes
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+WEEK_START = date(2026, 12, 7)  # a Monday
+
+
+def _solve(
+    config: PlanningConfig,
+    scope_id: str,
+    *,
+    employees: list[Employee],
+    absences: list[Absence] | None = None,
+    events: list[Event] | None = None,
+    previous_work_end: Mapping[str, datetime] | None = None,
+) -> SolveResult:
+    return solve_week(
+        config,
+        scope_id,
+        WEEK_START,
+        employees=employees,
+        absences=absences or [],
+        events=events or [],
+        previous_work_end=previous_work_end,
+        time_limit_s=10.0,
+        num_workers=1,
+        random_seed=0,
+    )
+
+
+def _employee(**overrides: object) -> Employee:
+    base: dict[str, object] = {
+        "id": "ft1",
+        "pseudonym": "Full T.",
+        "area": "service",
+        "qualifications": ["station"],
+        "allowed_venues": ["v1"],
+        "contract_type": "full_time",
+        "contract_hours_per_month": 160,
+        "hourly_wage_eur": None,
+        "hour_balance_min": 0,
+        "available_weekdays": ["mon"],
+        "wishes": [],
+    }
+    base.update(overrides)
+    return Employee.model_validate(base)
+
+
+def _mini_job(**overrides: object) -> Employee:
+    base: dict[str, object] = {
+        "id": "m1",
+        "pseudonym": "Mini J.",
+        "area": "service",
+        "qualifications": ["station"],
+        "allowed_venues": ["v1"],
+        "contract_type": "mini_job",
+        "contract_hours_per_month": None,
+        "hourly_wage_eur": 13.90,
+        "hour_balance_min": 0,
+        "available_weekdays": ["mon"],
+        "wishes": [],
+    }
+    base.update(overrides)
+    return Employee.model_validate(base)
+
+
+def _config(shift_templates: list[dict[str, object]], **overrides: object) -> PlanningConfig:
+    base: dict[str, object] = {
+        "areas": [
+            {"area": "kitchen", "roles": ["cook"]},
+            {"area": "service", "roles": ["service_lead", "station", "bar", "runner"]},
+            {"area": "dishwashing", "roles": ["dishwasher"]},
+        ],
+        "extra_qualifications": ["bar_strong", "event_lead"],
+        "venues": [
+            {
+                "id": "v1",
+                "name": "Fixture Venue",
+                "type": "fixed_hours",
+                "opening_hours": {
+                    "mon": {"open": "08:00", "close": "23:59"},
+                    "tue": {"open": "08:00", "close": "23:59"},
+                },
+                "shift_templates": shift_templates,
+            }
+        ],
+        "planning_scopes": [
+            {"id": "all", "name": "All", "areas": ["kitchen", "service", "dishwashing"]}
+        ],
+        "event_staffing": {
+            "areas": {
+                "kitchen": {"role": "cook", "fixed_headcount": 1},
+                "service": {"role": "station", "guests_per_staff": 30},
+                "dishwashing": {"role": "dishwasher", "fixed_headcount": 1},
+            },
+            "lead_area": "service",
+            "lead_role": "service_lead",
+            "lead_qualification": "event_lead",
+            "lead_excluded_roles": ["station"],
+            "latest_end": "02:00",
+        },
+        "labour_law": {
+            "daily_max_min": 600,
+            "rest_min": 660,
+            "shortened_rest": None,
+            "breaks": [
+                {"worked_more_than_min": 360, "break_min": 30},
+                {"worked_more_than_min": 540, "break_min": 45},
+            ],
+            "split_break_max_min": 180,
+            "split_span_max_min": 540,
+            "split_span_includes_break": False,
+            "mini_job_monthly_cap_eur": 603,
+        },
+    }
+    base.update(overrides)
+    return PlanningConfig.model_validate(base)
+
+
+def _one_shift_config(start: str = "10:00", end: str = "15:00") -> PlanningConfig:
+    return _config(
+        [
+            {
+                "id": "s1",
+                "weekdays": ["mon"],
+                "start": start,
+                "end": end,
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            }
+        ]
+    )
+
+
+def _assignment_map(rota: Rota) -> dict[str, list[str | None]]:
+    result: dict[str, list[str | None]] = {}
+    for assignment in rota.assignments:
+        result.setdefault(assignment.shift_id, []).append(assignment.employee_id)
+    return result
+
+
+def _assert_checker_passes(
+    rota: Rota,
+    *,
+    config: PlanningConfig,
+    employees: list[Employee],
+    absences: list[Absence] | None = None,
+    events: list[Event] | None = None,
+) -> None:
+    assert (
+        check_rota(
+            rota,
+            config=config,
+            employees=employees,
+            absences=absences or [],
+            events=events or [],
+        )
+        == []
+    )
+
+
+# --- weekly_target_minutes (SG-1) -------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("contract_hours_per_month", "absence_days", "hour_balance_min", "expected"),
+    [
+        (160, 0, 0, 2215),
+        (160, 2, 0, 1582),
+        (160, 2, -480, 2062),
+        (80, 0, 0, 1108),
+        (80, 0, 3000, 0),
+    ],
+)
+def test_weekly_target_minutes(
+    contract_hours_per_month: int, absence_days: int, hour_balance_min: int, expected: int
+) -> None:
+    employee = _employee(
+        id="e1",
+        contract_type="full_time" if contract_hours_per_month == 160 else "part_time",
+        contract_hours_per_month=contract_hours_per_month,
+        hour_balance_min=hour_balance_min,
+    )
+    absences = (
+        [
+            Absence(
+                employee_id="e1",
+                start_date=WEEK_START,
+                end_date=WEEK_START + timedelta(days=absence_days - 1),
+                kind="unavailable",
+            )
+        ]
+        if absence_days > 0
+        else []
+    )
+    assert weekly_target_minutes(employee, absences, WEEK_START) == expected
+
+
+def test_weekly_target_minutes_is_none_for_mini_job() -> None:
+    employee = _mini_job()
+    assert weekly_target_minutes(employee, [], WEEK_START) is None
+
+
+# --- case 2/3/4/5: a single shift, who gets it -------------------------------
+
+
+def test_single_shift_full_time_assigned() -> None:
+    config = _one_shift_config()
+    ft = _employee()
+    result = _solve(config, "all", employees=[ft], absences=[], events=[])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assert _assignment_map(result.rota) == {"v1:s1:2026-12-07": ["ft1"]}
+    assert result.stage_values["sg2_external"] == 0
+    _assert_checker_passes(result.rota, config=config, employees=[ft])
+
+
+def test_single_shift_full_time_absent_goes_external() -> None:
+    config = _one_shift_config()
+    ft = _employee()
+    absence = Absence(
+        employee_id="ft1", start_date=date(2026, 12, 7), end_date=date(2026, 12, 7), kind="holiday"
+    )
+    result = _solve(config, "all", employees=[ft], absences=[absence], events=[])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assert _assignment_map(result.rota) == {"v1:s1:2026-12-07": [None]}
+    assert result.stage_values["sg2_external"] == 300
+    _assert_checker_passes(result.rota, config=config, employees=[ft], absences=[absence])
+
+
+def test_single_shift_full_time_and_mini_job_prefers_full_time() -> None:
+    config = _one_shift_config()
+    ft = _employee()
+    mini = _mini_job()
+    result = _solve(config, "all", employees=[ft, mini], absences=[], events=[])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assert _assignment_map(result.rota) == {"v1:s1:2026-12-07": ["ft1"]}
+    _assert_checker_passes(result.rota, config=config, employees=[ft, mini])
+
+
+def test_single_shift_only_mini_job_available() -> None:
+    config = _one_shift_config()
+    mini = _mini_job()
+    result = _solve(config, "all", employees=[mini], absences=[], events=[])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assert _assignment_map(result.rota) == {"v1:s1:2026-12-07": ["m1"]}
+    assert result.stage_values["sg2_external"] == 0
+    assert result.stage_values["sg2_mini_job"] == 300
+    _assert_checker_passes(result.rota, config=config, employees=[mini])
+
+
+# --- case 6: HR-9 mini-job cap forces one of two shifts external ------------
+
+
+def test_mini_job_two_shifts_one_external() -> None:
+    config = _config(
+        [
+            {
+                "id": "ev_mon",
+                "weekdays": ["mon"],
+                "start": "17:30",
+                "end": "23:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+            {
+                "id": "ev_tue",
+                "weekdays": ["tue"],
+                "start": "17:30",
+                "end": "23:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+        ]
+    )
+    mini = _mini_job(available_weekdays=["mon", "tue"])
+    result = _solve(config, "all", employees=[mini], absences=[], events=[])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assignments = _assignment_map(result.rota)
+    assigned_to_mini = sum(1 for ids in assignments.values() for i in ids if i == "m1")
+    assigned_external = sum(1 for ids in assignments.values() for i in ids if i is None)
+    assert assigned_to_mini == 1
+    assert assigned_external == 1
+    assert result.stage_values["sg2_external"] == 330
+    assert result.stage_values["sg2_mini_job"] == 330
+    _assert_checker_passes(result.rota, config=config, employees=[mini])
+
+
+# --- case 13: HR-6, the service lead takes no station -----------------------
+
+
+def test_hr6_excludes_service_lead_from_station_shift() -> None:
+    config = _one_shift_config()
+    lead = _employee(qualifications=["service_lead", "station", "event_lead"])
+    result = _solve(config, "all", employees=[lead], absences=[], events=[])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assert _assignment_map(result.rota) == {"v1:s1:2026-12-07": [None]}
+    assert result.stage_values["sg2_external"] == 300
+    _assert_checker_passes(result.rota, config=config, employees=[lead])
+
+
+# --- case 7: AC-4.4, event lead plus a Friday runner shift ------------------
+
+
+def _ac44_config() -> PlanningConfig:
+    return PlanningConfig.model_validate(
+        {
+            "areas": [
+                {"area": "kitchen", "roles": ["cook"]},
+                {"area": "service", "roles": ["service_lead", "runner", "station"]},
+                {"area": "dishwashing", "roles": ["dishwasher"]},
+            ],
+            "extra_qualifications": ["event_lead"],
+            "venues": [
+                {
+                    "id": "evhall",
+                    "name": "Fixture Event Hall",
+                    "type": "event_only",
+                    "opening_hours": {},
+                    "shift_templates": [],
+                },
+                {
+                    "id": "venue2",
+                    "name": "Fixture Venue",
+                    "type": "fixed_hours",
+                    "opening_hours": {"fri": {"open": "08:00", "close": "18:00"}},
+                    "shift_templates": [
+                        {
+                            "id": "runner_fri",
+                            "weekdays": ["fri"],
+                            "start": "10:00",
+                            "end": "15:00",
+                            "area": "service",
+                            "role": "runner",
+                            "headcount": 1,
+                        }
+                    ],
+                },
+            ],
+            "planning_scopes": [
+                {"id": "all", "name": "All", "areas": ["kitchen", "service", "dishwashing"]}
+            ],
+            "event_staffing": {
+                "areas": {
+                    "kitchen": {"role": "cook", "fixed_headcount": 1},
+                    "service": {"role": "runner", "guests_per_staff": 30},
+                    "dishwashing": {"role": "dishwasher", "fixed_headcount": 1},
+                },
+                "lead_area": "service",
+                "lead_role": "service_lead",
+                "lead_qualification": "event_lead",
+                "lead_excluded_roles": ["station"],
+                "latest_end": "02:00",
+            },
+            "labour_law": {
+                "daily_max_min": 600,
+                "rest_min": 660,
+                "shortened_rest": None,
+                "breaks": [
+                    {"worked_more_than_min": 360, "break_min": 30},
+                    {"worked_more_than_min": 540, "break_min": 45},
+                ],
+                "split_break_max_min": 180,
+                "split_span_max_min": 540,
+                "split_span_includes_break": False,
+                "mini_job_monthly_cap_eur": 603,
+            },
+        }
+    )
+
+
+def test_ac44_event_lead_and_friday_runner() -> None:
+    config = _ac44_config()
+    event = Event(
+        id="ev1",
+        venue_id="evhall",
+        on_date=date(2026, 12, 10),  # Thursday
+        start="18:00",
+        end="02:00",
+        guests=30,
+        kind="test",
+    )
+    lead = Employee.model_validate(
+        {
+            "id": "lead1",
+            "pseudonym": "Lead One",
+            "area": "service",
+            "qualifications": ["service_lead", "runner", "event_lead"],
+            "allowed_venues": ["evhall", "venue2"],
+            "contract_type": "full_time",
+            "contract_hours_per_month": 160,
+            "hourly_wage_eur": None,
+            "hour_balance_min": 0,
+            "available_weekdays": ["thu", "fri"],
+            "wishes": [],
+        }
+    )
+
+    result = _solve(config, "all", employees=[lead], absences=[], events=[event])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assignments = _assignment_map(result.rota)
+    assert assignments["ev1:lead"] == ["lead1"]
+    assert assignments["venue2:runner_fri:2026-12-11"] == [None]
+    _assert_checker_passes(result.rota, config=config, employees=[lead], events=[event])
+
+
+# --- case 8: split shift, gap decides whether both parts are kept -----------
+
+
+def test_split_shift_long_gap_keeps_evening_only() -> None:
+    config = _config(
+        [
+            {
+                "id": "lunch",
+                "weekdays": ["mon"],
+                "start": "10:00",
+                "end": "15:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+            {
+                "id": "evening",
+                "weekdays": ["mon"],
+                "start": "17:30",
+                "end": "23:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+        ]
+    )
+    ft = _employee()
+    result = _solve(config, "all", employees=[ft], absences=[], events=[])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assignments = _assignment_map(result.rota)
+    assert assignments["v1:lunch:2026-12-07"] == [None]
+    assert assignments["v1:evening:2026-12-07"] == ["ft1"]
+    _assert_checker_passes(result.rota, config=config, employees=[ft])
+
+
+def test_split_shift_short_gap_keeps_both() -> None:
+    config = _config(
+        [
+            {
+                "id": "lunch",
+                "weekdays": ["mon"],
+                "start": "11:30",
+                "end": "15:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+            {
+                "id": "evening",
+                "weekdays": ["mon"],
+                "start": "17:30",
+                "end": "23:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+        ]
+    )
+    ft = _employee()
+    result = _solve(config, "all", employees=[ft], absences=[], events=[])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assignments = _assignment_map(result.rota)
+    assert assignments["v1:lunch:2026-12-07"] == ["ft1"]
+    assert assignments["v1:evening:2026-12-07"] == ["ft1"]
+    _assert_checker_passes(result.rota, config=config, employees=[ft])
+
+
+# --- case 14: HR-7 span including the break (split_span_includes_break) ----
+
+
+def test_hr7_span_includes_break_forbids_wide_split() -> None:
+    config = _config(
+        [
+            {
+                "id": "lunch",
+                "weekdays": ["mon"],
+                "start": "10:00",
+                "end": "14:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+            {
+                "id": "evening",
+                "weekdays": ["mon"],
+                "start": "16:00",
+                "end": "21:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+        ],
+        labour_law={
+            "daily_max_min": 600,
+            "rest_min": 660,
+            "shortened_rest": None,
+            "breaks": [
+                {"worked_more_than_min": 360, "break_min": 30},
+                {"worked_more_than_min": 540, "break_min": 45},
+            ],
+            "split_break_max_min": 180,
+            "split_span_max_min": 540,
+            "split_span_includes_break": True,
+            "mini_job_monthly_cap_eur": 603,
+        },
+    )
+    ft = _employee()
+    result = _solve(config, "all", employees=[ft], absences=[], events=[])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assignments = _assignment_map(result.rota)
+    assert assignments["v1:lunch:2026-12-07"] == [None]
+    assert assignments["v1:evening:2026-12-07"] == ["ft1"]
+    _assert_checker_passes(result.rota, config=config, employees=[ft])
+
+
+# --- case 9: rolling day, rest across midnight decides ----------------------
+
+
+def test_rolling_day_short_rest_keeps_monday_only() -> None:
+    config = _config(
+        [
+            {
+                "id": "mon_evening",
+                "weekdays": ["mon"],
+                "start": "17:30",
+                "end": "23:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+            {
+                "id": "tue_early",
+                "weekdays": ["tue"],
+                "start": "10:00",
+                "end": "15:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+        ]
+    )
+    ft = _employee(available_weekdays=["mon", "tue"])
+    result = _solve(config, "all", employees=[ft], absences=[], events=[])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assignments = _assignment_map(result.rota)
+    assert assignments["v1:mon_evening:2026-12-07"] == ["ft1"]
+    assert assignments["v1:tue_early:2026-12-08"] == [None]
+    _assert_checker_passes(result.rota, config=config, employees=[ft])
+
+
+def test_rolling_day_long_rest_keeps_both() -> None:
+    config = _config(
+        [
+            {
+                "id": "mon_evening",
+                "weekdays": ["mon"],
+                "start": "17:30",
+                "end": "23:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+            {
+                "id": "tue_later",
+                "weekdays": ["tue"],
+                "start": "11:30",
+                "end": "15:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+        ]
+    )
+    ft = _employee(available_weekdays=["mon", "tue"])
+    result = _solve(config, "all", employees=[ft], absences=[], events=[])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assignments = _assignment_map(result.rota)
+    assert assignments["v1:mon_evening:2026-12-07"] == ["ft1"]
+    assert assignments["v1:tue_later:2026-12-08"] == ["ft1"]
+    _assert_checker_passes(result.rota, config=config, employees=[ft])
+
+
+# --- case 10: previous_work_end carries the rest check across weeks --------
+
+
+def test_previous_work_end_forbids_too_short_rest() -> None:
+    config = _one_shift_config()
+    ft = _employee()
+    result = _solve(
+        config,
+        "all",
+        employees=[ft],
+        previous_work_end={"ft1": datetime(2026, 12, 7, 2, 0)},
+    )
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assert _assignment_map(result.rota) == {"v1:s1:2026-12-07": [None]}
+    _assert_checker_passes(result.rota, config=config, employees=[ft])
+
+
+def test_previous_work_end_omitted_allows_assignment() -> None:
+    config = _one_shift_config()
+    ft = _employee()
+    result = _solve(config, "all", employees=[ft], absences=[], events=[])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assert _assignment_map(result.rota) == {"v1:s1:2026-12-07": ["ft1"]}
+    _assert_checker_passes(result.rota, config=config, employees=[ft])
+
+
+# --- case 11: integration with the generated dev data -----------------------
+
+
+def _load_dev_data(stem: str) -> tuple[PlanningConfig, list[Employee], list[Absence]]:
+    config = load_config(REPO_ROOT / "config" / f"{stem}.yaml")
+    base = REPO_ROOT / "data" / "generated" / stem / "dev"
+    employees = FileEmployeeSource(base / "employees.json").list_employees()
+    absences = FileAbsenceSource(base / "absences.json").list_absences(
+        WEEK_START, WEEK_START + (date(2026, 12, 13) - date(2026, 12, 7))
+    )
+    return config, employees, absences
+
+
+@pytest.mark.parametrize(
+    ("stem", "scope_id", "events"),
+    [
+        (
+            "three_venues",
+            "service",
+            [
+                Event(
+                    id="wedding",
+                    venue_id="event_venue",
+                    on_date=date(2026, 12, 12),
+                    start="18:00",
+                    end="02:00",
+                    guests=120,
+                    kind="wedding",
+                ),
+                Event(
+                    id="restaurant_party",
+                    venue_id="restaurant",
+                    on_date=date(2026, 12, 12),
+                    start="18:00",
+                    end="23:00",
+                    guests=60,
+                    kind="party",
+                ),
+            ],
+        ),
+        (
+            "three_venues",
+            "kitchen",
+            [
+                Event(
+                    id="wedding",
+                    venue_id="event_venue",
+                    on_date=date(2026, 12, 12),
+                    start="18:00",
+                    end="02:00",
+                    guests=120,
+                    kind="wedding",
+                ),
+                Event(
+                    id="restaurant_party",
+                    venue_id="restaurant",
+                    on_date=date(2026, 12, 12),
+                    start="18:00",
+                    end="23:00",
+                    guests=60,
+                    kind="party",
+                ),
+            ],
+        ),
+        ("single_venue", "all", []),
+    ],
+)
+def test_integration_generated_dev_data(stem: str, scope_id: str, events: list[Event]) -> None:
+    config, employees, absences = _load_dev_data(stem)
+
+    result = solve_week(
+        config,
+        scope_id,
+        WEEK_START,
+        employees=employees,
+        absences=absences,
+        events=events,
+        time_limit_s=20.0,
+        num_workers=8,
+        random_seed=0,
+    )
+
+    assert result.status in (SolveStatus.optimal, SolveStatus.feasible)
+    assert result.rota is not None
+    assert (
+        check_rota(
+            result.rota, config=config, employees=employees, absences=absences, events=events
+        )
+        == []
+    )
+
+
+# --- case 12: AST invariant, mirrored in tests/test_invariants.py -----------
+
+
+def test_solver_does_not_import_checker() -> None:
+    solver_dir = REPO_ROOT / "src" / "shift_planner" / "solver"
+    py_files = list(solver_dir.rglob("*.py"))
+    assert py_files, "expected source files under src/shift_planner/solver/"
+
+    for path in py_files:
+        tree = ast.parse(path.read_text(), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert not alias.name.startswith("shift_planner.checker"), (
+                        f"{path} imports {alias.name!r}"
+                    )
+            elif isinstance(node, ast.ImportFrom):
+                module = node.module or ""
+                assert not module.startswith("shift_planner.checker"), (
+                    f"{path} imports from {module!r}"
+                )
