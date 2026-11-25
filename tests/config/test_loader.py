@@ -58,6 +58,8 @@ def valid_config() -> dict[str, Any]:
             "lead_area": "service",
             "lead_role": "service_lead",
             "area_shares": {"kitchen": 0.4, "service": 0.6},
+            "staff_roles": {"kitchen": "cook", "service": "station"},
+            "lead_excluded_roles": ["station"],
             "latest_end": "02:00",
         },
         "labour_law": {
@@ -160,6 +162,24 @@ NEGATIVE_CASES: dict[str, Any] = {
     ),
     "event_area_shares_unknown_area_key": lambda d: d["event_staffing"].__setitem__(
         "area_shares", {"unknown_area": 1.0}
+    ),
+    "event_staff_roles_missing_for_positive_share": lambda d: d["event_staffing"][
+        "staff_roles"
+    ].pop("kitchen"),
+    "event_staff_roles_role_not_in_area": lambda d: d["event_staffing"]["staff_roles"].__setitem__(
+        "kitchen", "station"
+    ),
+    "event_lead_excluded_roles_empty": lambda d: d["event_staffing"].__setitem__(
+        "lead_excluded_roles", []
+    ),
+    "event_lead_excluded_roles_duplicate": lambda d: d["event_staffing"].__setitem__(
+        "lead_excluded_roles", ["station", "station"]
+    ),
+    "event_lead_excluded_roles_not_role_of_lead_area": lambda d: d["event_staffing"].__setitem__(
+        "lead_excluded_roles", ["cook"]
+    ),
+    "event_lead_role_in_excluded_roles": lambda d: d["event_staffing"].__setitem__(
+        "lead_excluded_roles", ["service_lead"]
     ),
 }
 

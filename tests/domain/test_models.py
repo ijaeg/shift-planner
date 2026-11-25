@@ -78,6 +78,8 @@ def _event_staffing(**overrides: object) -> dict[str, object]:
         "lead_area": "service",
         "lead_role": "service_lead",
         "area_shares": {"kitchen": 0.4, "service": 0.6},
+        "staff_roles": {"kitchen": "cook", "service": "station"},
+        "lead_excluded_roles": ["station"],
         "latest_end": "02:00",
     }
     base.update(overrides)
@@ -191,6 +193,21 @@ def test_event_staffing_guests_per_staff_below_one_rejected() -> None:
 def test_event_staffing_share_out_of_range_rejected() -> None:
     with pytest.raises(ValidationError, match="within 0..1"):
         EventStaffing.model_validate(_event_staffing(area_shares={"kitchen": 1.4, "service": -0.4}))
+
+
+def test_event_staffing_lead_excluded_roles_empty_rejected() -> None:
+    with pytest.raises(ValidationError, match="non-empty"):
+        EventStaffing.model_validate(_event_staffing(lead_excluded_roles=[]))
+
+
+def test_event_staffing_lead_excluded_roles_duplicate_rejected() -> None:
+    with pytest.raises(ValidationError, match="duplicates"):
+        EventStaffing.model_validate(_event_staffing(lead_excluded_roles=["station", "station"]))
+
+
+def test_event_staffing_lead_role_in_excluded_roles_rejected() -> None:
+    with pytest.raises(ValidationError, match="must not be in lead_excluded_roles"):
+        EventStaffing.model_validate(_event_staffing(lead_excluded_roles=["service_lead"]))
 
 
 def test_shortened_rest_non_positive_rest_min_rejected() -> None:
