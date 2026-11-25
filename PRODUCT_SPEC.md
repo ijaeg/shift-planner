@@ -86,7 +86,7 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 |---|---|
 | Venue | Name, type, opening hours per weekday. Defined in a config file (YAML), validated with Pydantic at start-up. No venue names in code, prompts or tool schemas. |
 | Venue type | `fixed_hours`, `event_only`, or `mixed` (fixed hours plus events). |
-| Shift template | Per venue and weekday: start, end, area, role, headcount. Staggered starts allowed (e.g. service at 10:00, 11:30, 12:00). Shifts may end after midnight. |
+| Shift template | Per venue and weekday: start, end, area, role, headcount, optional required qualification (e.g. `bar_strong` for HR-5). Staggered starts allowed (e.g. service at 10:00, 11:30, 12:00). Shifts may end after midnight. |
 | Split shift | Two shifts of the same person on the same day (typically 12:00–15:00 and 17:30–22:00). |
 | Area | `kitchen`, `service`, `dishwashing`. Substitution only within an area. Each area lists its roles in the config. |
 | Planning scope | Named group of areas planned together as one rota, e.g. service, or kitchen plus dishwashing. Defined in the config. |
@@ -291,6 +291,7 @@ Rest periods and breaks (ArbZG, hospitality exceptions), mini-job earnings cap, 
 | D-11 | 25 Nov 2026 | Planning scope via config (FR-21); login with roles and permissions is Won't | kitchen rotas are often made by the head chef; areas are independent except for events; role management costs days and adds little to the core |
 | D-12 | 25 Nov 2026 | FR-18 Must, PDF only | the published rota must reach staff; a download keeps sending with the manager |
 | D-13 | 25 Nov 2026 | Substitutes within a group ranked by missing contract hours (AC-2.2); conflicts name actual and required values (AC-4.4) | avoiding minus hours has priority over fairness (SG-1 before SG-3); exact numbers help the manager decide |
+| D-14 | 25 Nov 2026 | Areas fixed in code, roles and qualifications in the config; HR-5 via a required qualification on the shift template; planning scopes partition the areas | spec §4 fixes the three areas and HR-4 names them; templates keep HR-5 generic; an area in two scopes would be planned twice |
 
 ## 15. UX
 

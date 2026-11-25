@@ -9,6 +9,8 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "ortools>=9.15.6755",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
     "streamlit>=1.67.0",
 ]
 
@@ -22,6 +24,7 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.3",
+    "types-pyyaml>=6.0.12.20261122",
 ]
 
 [tool.ruff]
@@ -35,6 +38,7 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 python_version = "3.13"
 ignore_missing_imports = true
 check_untyped_defs = true
+plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
