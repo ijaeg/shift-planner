@@ -1,10 +1,14 @@
-"""AGENTS.md rule 3: no venue names in code, prompts or tool schemas."""
+"""AGENTS.md rules 3 and 5: no venue names in code; sample data is never hand-edited."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import yaml
+
+from shift_planner.config.loader import load_config
+from shift_planner.data.generator import GeneratorProfile, Split, generate
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -29,3 +33,33 @@ def test_no_venue_name_appears_under_src() -> None:
         text = path.read_text().lower()
         for name in names:
             assert name.lower() not in text, f"venue name {name!r} found in {path}"
+
+
+def test_generated_data_is_byte_identical_to_a_fresh_generation() -> None:
+    profile_paths = sorted((REPO_ROOT / "data" / "profiles").glob("*.yaml"))
+    assert profile_paths, "expected at least one generator profile"
+
+    for profile_path in profile_paths:
+        stem = profile_path.stem
+        profile = GeneratorProfile.model_validate(yaml.safe_load(profile_path.read_text()))
+        config = load_config(REPO_ROOT / "config" / f"{stem}.yaml")
+
+        for split in Split:
+            employees, absences = generate(profile, config, split)
+            committed_dir = REPO_ROOT / "data" / "generated" / stem / split.value
+
+            expected_employees = (
+                json.dumps([e.model_dump(mode="json") for e in employees], indent=2) + "\n"
+            )
+            expected_absences = (
+                json.dumps([a.model_dump(mode="json") for a in absences], indent=2) + "\n"
+            )
+
+            assert (committed_dir / "employees.json").read_text() == expected_employees, (
+                f"{committed_dir}/employees.json is stale, regenerate with "
+                "`uv run python -m shift_planner.data.generator`"
+            )
+            assert (committed_dir / "absences.json").read_text() == expected_absences, (
+                f"{committed_dir}/absences.json is stale, regenerate with "
+                "`uv run python -m shift_planner.data.generator`"
+            )

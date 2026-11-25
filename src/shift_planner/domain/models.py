@@ -1,7 +1,7 @@
 """Domain model: venues, shift templates, areas and the labour-law profile (spec §4).
 
-Employees, absences, events, rotas and contract types are added in later work
-packages; this module only covers the planning configuration's domain types.
+Events and rotas are added in later work packages; employees, absences and
+contract types live in shift_planner.domain.staff.
 """
 
 from __future__ import annotations

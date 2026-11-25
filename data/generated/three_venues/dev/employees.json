@@ -1,0 +1,681 @@
+[
+  {
+    "id": "dishwashing-01",
+    "pseudonym": "Lena F.",
+    "area": "dishwashing",
+    "qualifications": [
+      "dishwasher"
+    ],
+    "allowed_venues": [
+      "restaurant"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": -300,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "dishwashing-02",
+    "pseudonym": "Paul X.",
+    "area": "dishwashing",
+    "qualifications": [
+      "dishwasher"
+    ],
+    "allowed_venues": [
+      "restaurant"
+    ],
+    "contract_type": "part_time",
+    "contract_hours_per_month": 80,
+    "hourly_wage_eur": null,
+    "hour_balance_min": 300,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "kitchen-01",
+    "pseudonym": "Lea J.",
+    "area": "kitchen",
+    "qualifications": [
+      "head_chef",
+      "cook"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": -300,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-17",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "kitchen-02",
+    "pseudonym": "Clara Z.",
+    "area": "kitchen",
+    "qualifications": [
+      "cook"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": 120,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-29",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "kitchen-03",
+    "pseudonym": "Emma J.",
+    "area": "kitchen",
+    "qualifications": [
+      "cook"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": -480,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "kitchen-04",
+    "pseudonym": "Mia W.",
+    "area": "kitchen",
+    "qualifications": [
+      "cook"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": -60,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "kitchen-05",
+    "pseudonym": "Nina W.",
+    "area": "kitchen",
+    "qualifications": [
+      "cook"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": -60,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "kitchen-06",
+    "pseudonym": "Max H.",
+    "area": "kitchen",
+    "qualifications": [
+      "cook"
+    ],
+    "allowed_venues": [
+      "restaurant"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": 240,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "kitchen-07",
+    "pseudonym": "Paul L.",
+    "area": "kitchen",
+    "qualifications": [
+      "cook"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": 300,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "service-01",
+    "pseudonym": "Noah Q.",
+    "area": "service",
+    "qualifications": [
+      "service_lead",
+      "bar",
+      "runner"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": -180,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-21",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "service-02",
+    "pseudonym": "Felix X.",
+    "area": "service",
+    "qualifications": [
+      "service_lead",
+      "bar",
+      "runner"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": -360,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "service-03",
+    "pseudonym": "Emma Q.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "bar",
+      "runner",
+      "bar_strong"
+    ],
+    "allowed_venues": [
+      "restaurant"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": 480,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "service-04",
+    "pseudonym": "Noah V.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "bar",
+      "runner",
+      "bar_strong"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": -180,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-20",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "service-05",
+    "pseudonym": "Lena P.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "bar",
+      "runner"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": 300,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "service-06",
+    "pseudonym": "Felix S.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "bar",
+      "runner"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": -420,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-19",
+        "kind": "day_off"
+      },
+      {
+        "on_date": "2026-12-27",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "service-07",
+    "pseudonym": "Anna E.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "bar",
+      "runner",
+      "bar_strong"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "part_time",
+    "contract_hours_per_month": 80,
+    "hourly_wage_eur": null,
+    "hour_balance_min": 180,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-23",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "service-08",
+    "pseudonym": "Tom M.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "bar",
+      "runner"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "part_time",
+    "contract_hours_per_month": 80,
+    "hourly_wage_eur": null,
+    "hour_balance_min": 240,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "service-09",
+    "pseudonym": "Hanna O.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "bar",
+      "runner"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "part_time",
+    "contract_hours_per_month": 80,
+    "hourly_wage_eur": null,
+    "hour_balance_min": 120,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-11",
+        "kind": "day_off"
+      },
+      {
+        "on_date": "2026-12-15",
+        "kind": "day_off"
+      },
+      {
+        "on_date": "2026-12-30",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "service-10",
+    "pseudonym": "Tom L.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "runner"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "mini_job",
+    "contract_hours_per_month": null,
+    "hourly_wage_eur": 13.9,
+    "hour_balance_min": 0,
+    "available_weekdays": [
+      "tue",
+      "wed",
+      "fri",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-30",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "service-11",
+    "pseudonym": "Nina I.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "runner"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "mini_job",
+    "contract_hours_per_month": null,
+    "hourly_wage_eur": 13.9,
+    "hour_balance_min": 0,
+    "available_weekdays": [
+      "wed",
+      "thu",
+      "sat",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-10",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "service-12",
+    "pseudonym": "Nina D.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "runner"
+    ],
+    "allowed_venues": [
+      "bistro"
+    ],
+    "contract_type": "mini_job",
+    "contract_hours_per_month": null,
+    "hourly_wage_eur": 13.9,
+    "hour_balance_min": 0,
+    "available_weekdays": [
+      "tue",
+      "thu",
+      "sat"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "service-13",
+    "pseudonym": "Emma Z.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "runner"
+    ],
+    "allowed_venues": [
+      "restaurant",
+      "bistro",
+      "event_venue"
+    ],
+    "contract_type": "mini_job",
+    "contract_hours_per_month": null,
+    "hourly_wage_eur": 13.9,
+    "hour_balance_min": 0,
+    "available_weekdays": [
+      "mon",
+      "wed",
+      "thu",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "service-14",
+    "pseudonym": "Hanna N.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "runner"
+    ],
+    "allowed_venues": [
+      "restaurant"
+    ],
+    "contract_type": "mini_job",
+    "contract_hours_per_month": null,
+    "hourly_wage_eur": 13.9,
+    "hour_balance_min": 0,
+    "available_weekdays": [
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  }
+]

@@ -1,0 +1,260 @@
+[
+  {
+    "id": "dishwashing-01",
+    "pseudonym": "Anna F.",
+    "area": "dishwashing",
+    "qualifications": [
+      "dishwasher"
+    ],
+    "allowed_venues": [
+      "brasserie"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": 360,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-11",
+        "kind": "day_off"
+      },
+      {
+        "on_date": "2026-12-14",
+        "kind": "day_off"
+      },
+      {
+        "on_date": "2027-01-03",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "kitchen-01",
+    "pseudonym": "Tom C.",
+    "area": "kitchen",
+    "qualifications": [
+      "head_chef",
+      "cook"
+    ],
+    "allowed_venues": [
+      "brasserie"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": -480,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-07",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "kitchen-02",
+    "pseudonym": "Lena F.",
+    "area": "kitchen",
+    "qualifications": [
+      "cook"
+    ],
+    "allowed_venues": [
+      "brasserie"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": -420,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-22",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "service-01",
+    "pseudonym": "Jonas A.",
+    "area": "service",
+    "qualifications": [
+      "service_lead",
+      "bar",
+      "runner"
+    ],
+    "allowed_venues": [
+      "brasserie"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": 0,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-28",
+        "kind": "day_off"
+      },
+      {
+        "on_date": "2026-12-30",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "service-02",
+    "pseudonym": "Lena R.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "bar",
+      "runner",
+      "bar_strong"
+    ],
+    "allowed_venues": [
+      "brasserie"
+    ],
+    "contract_type": "full_time",
+    "contract_hours_per_month": 160,
+    "hourly_wage_eur": null,
+    "hour_balance_min": 480,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-20",
+        "kind": "day_off"
+      },
+      {
+        "on_date": "2026-12-21",
+        "kind": "day_off"
+      },
+      {
+        "on_date": "2026-12-27",
+        "kind": "day_off"
+      }
+    ]
+  },
+  {
+    "id": "service-03",
+    "pseudonym": "Jonas X.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "bar",
+      "runner",
+      "bar_strong"
+    ],
+    "allowed_venues": [
+      "brasserie"
+    ],
+    "contract_type": "part_time",
+    "contract_hours_per_month": 80,
+    "hourly_wage_eur": null,
+    "hour_balance_min": -60,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "service-04",
+    "pseudonym": "Emma Z.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "runner"
+    ],
+    "allowed_venues": [
+      "brasserie"
+    ],
+    "contract_type": "mini_job",
+    "contract_hours_per_month": null,
+    "hourly_wage_eur": 13.9,
+    "hour_balance_min": 0,
+    "available_weekdays": [
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "wishes": []
+  },
+  {
+    "id": "service-05",
+    "pseudonym": "Tom W.",
+    "area": "service",
+    "qualifications": [
+      "station",
+      "runner"
+    ],
+    "allowed_venues": [
+      "brasserie"
+    ],
+    "contract_type": "mini_job",
+    "contract_hours_per_month": null,
+    "hourly_wage_eur": 13.9,
+    "hour_balance_min": 0,
+    "available_weekdays": [
+      "mon",
+      "tue",
+      "fri",
+      "sun"
+    ],
+    "wishes": [
+      {
+        "on_date": "2026-12-07",
+        "kind": "day_off"
+      },
+      {
+        "on_date": "2026-12-14",
+        "kind": "day_off"
+      }
+    ]
+  }
+]

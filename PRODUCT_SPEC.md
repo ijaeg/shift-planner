@@ -258,6 +258,8 @@ Should items start only when all Must items are done and tested. Won't items go 
 | A-5 | Solver time limit 30 s (solver spike: feasible plan in every run, optimality not always proven) | – |
 | A-6 | User-test success target 80 % | before user test |
 | A-7 | Dishwashing team: 1 full-time, 1 part-time (demand about 63 h per week) | expert call (optional) |
+| A-8 | Standard contract hours per month for the sample-data generator: 160 h full-time, 80 h part-time | expert call |
+| A-9 | Sample-data service leads are qualified for service_lead, bar and runner, but not station, matching HR-6 | expert call / demo data only |
 
 ### Open questions (expert call)
 
@@ -292,6 +294,7 @@ Rest periods and breaks (ArbZG, hospitality exceptions), mini-job earnings cap, 
 | D-12 | 25 Nov 2026 | FR-18 Must, PDF only | the published rota must reach staff; a download keeps sending with the manager |
 | D-13 | 25 Nov 2026 | Substitutes within a group ranked by missing contract hours (AC-2.2); conflicts name actual and required values (AC-4.4) | avoiding minus hours has priority over fairness (SG-1 before SG-3); exact numbers help the manager decide |
 | D-14 | 25 Nov 2026 | Areas fixed in code, roles and qualifications in the config; HR-5 via a required qualification on the shift template; planning scopes partition the areas | spec §4 fixes the three areas and HR-4 names them; templates keep HR-5 generic; an area in two scopes would be planned twice |
+| D-15 | 25 Nov 2026 | The `Employee` model rejects `contract_type: external`; agency staff exist only as the HR-1 "book external" placeholder, never as stored employee records | agency staff have no hour account, qualifications or availability data (D-7); modelling them as employees would imply persisted HR data that was never collected |
 
 ## 15. UX
 
