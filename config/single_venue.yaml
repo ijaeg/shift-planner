@@ -69,6 +69,8 @@ event_staffing:
   area_shares:
     kitchen: 0.4 # assumption, A-1
     service: 0.6 # assumption, A-1
+  staff_roles: {kitchen: cook, service: station}
+  lead_excluded_roles: [station] # HR-6
   latest_end: "02:00" # A-2
 
 labour_law:

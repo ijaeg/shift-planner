@@ -92,13 +92,13 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 | Planning scope | Named group of areas planned together as one rota, e.g. service, or kitchen plus dishwashing. Defined in the config. |
 | Role | Kitchen: head chef, cook. Service: service lead, station, bar/counter, runner. Dishwashing: dishwasher. |
 | Qualification | Roles a person may fill, plus `bar_strong` (bar on peak evenings). |
-| Demand | Headcount per venue, shift and role; higher on peak days (Thu–Sun evenings). Events: 1 staff per 25–30 guests plus 1 responsible manager. |
+| Demand | Headcount per venue, shift and role; higher on peak days (Thu–Sun evenings). Events: 1 staff per 25–30 guests plus 1 responsible manager. Event staff: total = guests / guests per staff, rounded up, split between areas by the configured shares (largest remainder), each area in its configured event role, plus 1 lead (D-16). |
 | Event | Venue, date, start, end, guest count, type. Entered via chat. |
 | Employee | Pseudonym, area, qualifications, allowed venues, contract type, contract hours per month, hour balance from the hour account, availability pattern, wishes, hourly wage (mini-jobbers, for HR-9). |
 | Contract type | `full_time`, `part_time`, `mini_job`; `external` (agency, no hour account, last resort). `external` is never an employee record; agency staff appear only as the HR-1 placeholder (D-15). |
 | Absence | Employee, date range, kind (`holiday`, `unavailable`). Sick notes are stored only as `unavailable`. |
 | Manager rule | Structured constraint from S-5, with the original instruction text and creation date. |
-| Rota | Assignments (employee, venue, date, shift, role) for one week and one planning scope, status `proposed` or `published`, version. |
+| Rota | Assignments (employee, venue, date, shift, role) for one week and one planning scope, status `proposed` or `published`, version. Each assignment fills one slot of a shift; an empty slot is assigned to the external placeholder (HR-1). |
 | Labour-law profile | Config section with the legal limits used by HR-7 to HR-9: daily maximum, rest period, breaks, mini-job cap, and deviations permitted by the hospitality collective agreement (e.g. shortened rest with compensation, longer daily hours with a balancing period). **(verify)** |
 
 ## 5. Rules
@@ -259,7 +259,8 @@ Should items start only when all Must items are done and tested. Won't items go 
 | A-6 | User-test success target 80 % | before user test |
 | A-7 | Dishwashing team: 1 full-time, 1 part-time (demand about 63 h per week) | expert call (optional) |
 | A-8 | Standard contract hours per month for the sample-data generator: 160 h full-time, 80 h part-time | expert call (optional) |
-| A-9 | Two people per sample team are qualified to lead events | expert call (Q-7) |
+| A-9 | Sample teams: two people qualified to lead events in the three-venue team, one in the single-venue team | expert call (Q-7) |
+| A-10 | Event staff work from event start to event end (no set-up or tear-down time) | expert call (Q-5) |
 
 ### Open questions (expert call)
 
@@ -295,6 +296,7 @@ Rest periods and breaks (ArbZG, hospitality exceptions), mini-job earnings cap, 
 | D-13 | 25 Nov 2026 | Substitutes within a group ranked by missing contract hours (AC-2.2); conflicts name actual and required values (AC-4.4) | avoiding minus hours has priority over fairness (SG-1 before SG-3); exact numbers help the manager decide |
 | D-14 | 25 Nov 2026 | Areas fixed in code, roles and qualifications in the config; HR-5 via a required qualification on the shift template; planning scopes partition the areas | spec §4 fixes the three areas and HR-4 names them; templates keep HR-5 generic; an area in two scopes would be planned twice |
 | D-15 | 25 Nov 2026 | External staff only as solver placeholder, not as employee records; team composition as staff groups in a generator profile per configuration; service leads hold no station qualification | §4 gives external staff no hour account; explicit profiles keep team size balanced against demand (solver spike: an oversized team caused structural minus hours); HR-6 then holds by construction |
+| D-16 | 25 Nov 2026 | Event staff roles and the roles the event lead never takes are config values; event staff split by largest remainder; the external placeholder satisfies a required qualification (HR-5) | no role names in code (D-14); the split always adds up to the total; agency staff are booked for the specific role, otherwise 'book external' (AC-4.3) could not resolve a missing bar_strong person |
 
 ## 15. UX
 

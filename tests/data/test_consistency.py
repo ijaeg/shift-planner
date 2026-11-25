@@ -51,6 +51,8 @@ def _config() -> PlanningConfig:
                 "lead_area": "service",
                 "lead_role": "service_lead",
                 "area_shares": {"kitchen": 0.4, "service": 0.6},
+                "staff_roles": {"kitchen": "cook", "service": "station"},
+                "lead_excluded_roles": ["station"],
                 "latest_end": "02:00",
             },
             "labour_law": {

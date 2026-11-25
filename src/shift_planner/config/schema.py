@@ -134,14 +134,36 @@ class PlanningConfig(BaseModel):
 
     @model_validator(mode="after")
     def _check_event_staffing(self) -> PlanningConfig:
-        area_config = next((a for a in self.areas if a.area == self.event_staffing.lead_area), None)
-        if area_config is None or self.event_staffing.lead_role not in area_config.roles:
+        area_roles = {area_config.area: set(area_config.roles) for area_config in self.areas}
+
+        lead_area_roles = area_roles.get(self.event_staffing.lead_area)
+        if lead_area_roles is None or self.event_staffing.lead_role not in lead_area_roles:
             raise ValueError(
                 f"event_staffing.lead_role {self.event_staffing.lead_role!r} does not "
                 f"belong to lead_area {self.event_staffing.lead_area!r}"
             )
-        known_areas = {a.area for a in self.areas}
+        known_areas = set(area_roles)
         for area in self.event_staffing.area_shares:
             if area not in known_areas:
                 raise ValueError(f"event_staffing.area_shares key {area!r} is not a known area")
+
+        for area, share in self.event_staffing.area_shares.items():
+            if share > 0 and area not in self.event_staffing.staff_roles:
+                raise ValueError(
+                    f"event_staffing.area_shares[{area!r}] > 0 but staff_roles has no entry "
+                    f"for {area!r}"
+                )
+        for area, role in self.event_staffing.staff_roles.items():
+            if area not in area_roles or role not in area_roles[area]:
+                raise ValueError(
+                    f"event_staffing.staff_roles[{area!r}] role {role!r} does not belong "
+                    f"to area {area!r}"
+                )
+
+        for role in self.event_staffing.lead_excluded_roles:
+            if lead_area_roles is None or role not in lead_area_roles:
+                raise ValueError(
+                    f"event_staffing.lead_excluded_roles entry {role!r} is not a role of "
+                    f"lead_area {self.event_staffing.lead_area!r}"
+                )
         return self

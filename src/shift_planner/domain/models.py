@@ -1,7 +1,8 @@
 """Domain model: venues, shift templates, areas and the labour-law profile (spec §4).
 
-Events and rotas are added in later work packages; employees, absences and
-contract types live in shift_planner.domain.staff.
+Events, shift instances, assignments and rotas live in
+shift_planner.domain.planning; employees, absences and contract types live
+in shift_planner.domain.staff.
 """
 
 from __future__ import annotations
@@ -169,6 +170,8 @@ class EventStaffing(BaseModel):
     lead_area: Area
     lead_role: str
     area_shares: dict[Area, float]
+    staff_roles: dict[Area, str]
+    lead_excluded_roles: list[str]
     latest_end: time
 
     @model_validator(mode="before")
@@ -188,6 +191,12 @@ class EventStaffing(BaseModel):
         total = sum(self.area_shares.values())
         if abs(total - 1.0) > 1e-9:
             raise ValueError(f"event_staffing.area_shares must sum to 1.0, got {total}")
+        if not self.lead_excluded_roles:
+            raise ValueError("event_staffing.lead_excluded_roles must be non-empty")
+        if len(set(self.lead_excluded_roles)) != len(self.lead_excluded_roles):
+            raise ValueError("event_staffing.lead_excluded_roles must not contain duplicates")
+        if self.lead_role in self.lead_excluded_roles:
+            raise ValueError("event_staffing.lead_role must not be in lead_excluded_roles")
         return self
 
 
