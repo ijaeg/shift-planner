@@ -6,7 +6,7 @@ areas:
     roles: [service_lead, station, bar, runner]
   - area: dishwashing
     roles: [dishwasher]
-extra_qualifications: [bar_strong]
+extra_qualifications: [bar_strong, event_lead]
 
 venues:
   - id: brasserie
@@ -63,13 +63,13 @@ planning_scopes:
     areas: [kitchen, service, dishwashing]
 
 event_staffing:
-  guests_per_staff: 25
+  areas:
+    service:     {role: station,    guests_per_staff: 30} # expert, A-1
+    kitchen:     {role: cook,       guests_per_staff: 40} # expert, A-1
+    dishwashing: {role: dishwasher, fixed_headcount: 1}   # assumption, A-1
   lead_area: service
   lead_role: service_lead
-  area_shares:
-    kitchen: 0.4 # assumption, A-1
-    service: 0.6 # assumption, A-1
-  staff_roles: {kitchen: cook, service: station}
+  lead_qualification: event_lead
   lead_excluded_roles: [station] # HR-6
   latest_end: "02:00" # A-2
 
@@ -86,5 +86,5 @@ labour_law:
       break_min: 45
   split_break_max_min: 180
   split_span_max_min: 540
-  split_span_includes_break: true # A-4
+  split_span_includes_break: false # A-4
   mini_job_monthly_cap_eur: 603 # 2026 value

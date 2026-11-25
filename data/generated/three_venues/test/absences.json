@@ -1,44 +1,44 @@
 [
   {
-    "employee_id": "dishwashing-01",
-    "start_date": "2026-12-13",
-    "end_date": "2026-12-15",
+    "employee_id": "kitchen-02",
+    "start_date": "2026-12-08",
+    "end_date": "2026-12-08",
+    "kind": "unavailable"
+  },
+  {
+    "employee_id": "service-02",
+    "start_date": "2026-12-09",
+    "end_date": "2026-12-11",
     "kind": "holiday"
   },
   {
-    "employee_id": "service-12",
+    "employee_id": "service-06",
+    "start_date": "2026-12-11",
+    "end_date": "2026-12-12",
+    "kind": "unavailable"
+  },
+  {
+    "employee_id": "kitchen-01",
     "start_date": "2026-12-15",
-    "end_date": "2026-12-17",
-    "kind": "unavailable"
-  },
-  {
-    "employee_id": "kitchen-03",
-    "start_date": "2026-12-16",
-    "end_date": "2026-12-21",
+    "end_date": "2026-12-18",
     "kind": "holiday"
   },
   {
-    "employee_id": "service-11",
-    "start_date": "2026-12-18",
-    "end_date": "2026-12-19",
+    "employee_id": "kitchen-02",
+    "start_date": "2026-12-28",
+    "end_date": "2026-12-30",
     "kind": "unavailable"
   },
   {
-    "employee_id": "kitchen-05",
-    "start_date": "2026-12-26",
-    "end_date": "2026-12-28",
-    "kind": "holiday"
-  },
-  {
-    "employee_id": "service-13",
-    "start_date": "2026-12-31",
+    "employee_id": "service-04",
+    "start_date": "2026-12-30",
     "end_date": "2027-01-01",
     "kind": "unavailable"
   },
   {
-    "employee_id": "kitchen-02",
-    "start_date": "2027-01-01",
-    "end_date": "2027-01-02",
-    "kind": "unavailable"
+    "employee_id": "dishwashing-01",
+    "start_date": "2026-12-31",
+    "end_date": "2027-01-03",
+    "kind": "holiday"
   }
 ]

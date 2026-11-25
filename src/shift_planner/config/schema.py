@@ -142,23 +142,19 @@ class PlanningConfig(BaseModel):
                 f"event_staffing.lead_role {self.event_staffing.lead_role!r} does not "
                 f"belong to lead_area {self.event_staffing.lead_area!r}"
             )
-        known_areas = set(area_roles)
-        for area in self.event_staffing.area_shares:
-            if area not in known_areas:
-                raise ValueError(f"event_staffing.area_shares key {area!r} is not a known area")
 
-        for area, share in self.event_staffing.area_shares.items():
-            if share > 0 and area not in self.event_staffing.staff_roles:
+        for area, entry in self.event_staffing.areas.items():
+            if area not in area_roles or entry.role not in area_roles[area]:
                 raise ValueError(
-                    f"event_staffing.area_shares[{area!r}] > 0 but staff_roles has no entry "
-                    f"for {area!r}"
-                )
-        for area, role in self.event_staffing.staff_roles.items():
-            if area not in area_roles or role not in area_roles[area]:
-                raise ValueError(
-                    f"event_staffing.staff_roles[{area!r}] role {role!r} does not belong "
+                    f"event_staffing.areas[{area!r}] role {entry.role!r} does not belong "
                     f"to area {area!r}"
                 )
+
+        if self.event_staffing.lead_qualification not in self.extra_qualifications:
+            raise ValueError(
+                f"event_staffing.lead_qualification {self.event_staffing.lead_qualification!r} "
+                "is not listed in extra_qualifications"
+            )
 
         for role in self.event_staffing.lead_excluded_roles:
             if lead_area_roles is None or role not in lead_area_roles:

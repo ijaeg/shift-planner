@@ -85,7 +85,7 @@ def _event_staffing_config(**overrides: object) -> PlanningConfig:
             {"area": "service", "roles": ["service_lead", "station"]},
             {"area": "dishwashing", "roles": ["dishwasher"]},
         ],
-        "extra_qualifications": ["bar_strong"],
+        "extra_qualifications": ["bar_strong", "event_lead"],
         "venues": [
             {
                 "id": "v1",
@@ -109,11 +109,14 @@ def _event_staffing_config(**overrides: object) -> PlanningConfig:
             {"id": "all", "name": "All", "areas": ["kitchen", "service", "dishwashing"]},
         ],
         "event_staffing": {
-            "guests_per_staff": 25,
+            "areas": {
+                "kitchen": {"role": "cook", "guests_per_staff": 40},
+                "service": {"role": "station", "guests_per_staff": 30},
+                "dishwashing": {"role": "dishwasher", "fixed_headcount": 1},
+            },
             "lead_area": "service",
             "lead_role": "service_lead",
-            "area_shares": {"kitchen": 0.4, "service": 0.6},
-            "staff_roles": {"kitchen": "cook", "service": "station"},
+            "lead_qualification": "event_lead",
             "lead_excluded_roles": ["station"],
             "latest_end": "02:00",
         },

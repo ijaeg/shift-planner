@@ -163,14 +163,35 @@ class PlanningScope(BaseModel):
         return self
 
 
+class EventAreaStaffing(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    role: str
+    guests_per_staff: int | None = None
+    fixed_headcount: int | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> EventAreaStaffing:
+        values_set = [v for v in (self.guests_per_staff, self.fixed_headcount) if v is not None]
+        if len(values_set) != 1:
+            raise ValueError(
+                "event_staffing area entry: exactly one of guests_per_staff or "
+                "fixed_headcount must be set"
+            )
+        if values_set[0] < 1:
+            raise ValueError(
+                "event_staffing area entry: guests_per_staff/fixed_headcount must be >= 1"
+            )
+        return self
+
+
 class EventStaffing(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    guests_per_staff: int
+    areas: dict[Area, EventAreaStaffing]
     lead_area: Area
     lead_role: str
-    area_shares: dict[Area, float]
-    staff_roles: dict[Area, str]
+    lead_qualification: str
     lead_excluded_roles: list[str]
     latest_end: time
 
@@ -183,14 +204,8 @@ class EventStaffing(BaseModel):
 
     @model_validator(mode="after")
     def _check(self) -> EventStaffing:
-        if self.guests_per_staff < 1:
-            raise ValueError("event_staffing.guests_per_staff must be >= 1")
-        for area, share in self.area_shares.items():
-            if not (0.0 <= share <= 1.0):
-                raise ValueError(f"event_staffing.area_shares[{area!r}] must be within 0..1")
-        total = sum(self.area_shares.values())
-        if abs(total - 1.0) > 1e-9:
-            raise ValueError(f"event_staffing.area_shares must sum to 1.0, got {total}")
+        if not self.areas:
+            raise ValueError("event_staffing.areas must be non-empty")
         if not self.lead_excluded_roles:
             raise ValueError("event_staffing.lead_excluded_roles must be non-empty")
         if len(set(self.lead_excluded_roles)) != len(self.lead_excluded_roles):

@@ -6,7 +6,7 @@ import math
 from datetime import date, datetime, time, timedelta
 
 from shift_planner.config.schema import PlanningConfig
-from shift_planner.domain.models import Area, VenueType, Weekday
+from shift_planner.domain.models import EventAreaStaffing, VenueType, Weekday
 from shift_planner.domain.planning import Event, ShiftInstance, ShiftSource
 
 _WEEKDAYS_BY_INDEX = list(Weekday)
@@ -16,21 +16,11 @@ class PlanningDataError(Exception):
     """Raised when the scope, week or events given to the demand builder are invalid."""
 
 
-def _largest_remainder_split(total: int, shares: dict[Area, float]) -> dict[Area, int]:
-    exact = {area: total * share for area, share in shares.items()}
-    floors = {area: math.floor(value) for area, value in exact.items()}
-    remainder = total - sum(floors.values())
-
-    area_order = {area: index for index, area in enumerate(Area)}
-    ranked = sorted(
-        exact,
-        key=lambda area: (-(exact[area] - floors[area]), area_order[area]),
-    )
-
-    result = dict(floors)
-    for area in ranked[:remainder]:
-        result[area] += 1
-    return result
+def _event_area_headcount(entry: EventAreaStaffing, guests: int) -> int:
+    if entry.guests_per_staff is not None:
+        return math.ceil(guests / entry.guests_per_staff)
+    assert entry.fixed_headcount is not None
+    return entry.fixed_headcount
 
 
 def _combine_with_overnight(on_date: date, start: time, end: time) -> tuple[datetime, datetime]:
@@ -114,12 +104,10 @@ def build_shift_instances(
 
     for event in events:
         starts_at, ends_at = _combine_with_overnight(event.on_date, event.start, event.end)
-        total_staff = math.ceil(event.guests / config.event_staffing.guests_per_staff)
-        staff_by_area = _largest_remainder_split(total_staff, config.event_staffing.area_shares)
 
         for area in scope.areas:
-            staff = staff_by_area.get(area, 0)
-            if staff <= 0:
+            entry = config.event_staffing.areas.get(area)
+            if entry is None:
                 continue
             instances.append(
                 ShiftInstance(
@@ -129,8 +117,8 @@ def build_shift_instances(
                     starts_at=starts_at,
                     ends_at=ends_at,
                     area=area,
-                    role=config.event_staffing.staff_roles[area],
-                    headcount=staff,
+                    role=entry.role,
+                    headcount=_event_area_headcount(entry, event.guests),
                     requires_qualification=None,
                     source=ShiftSource.event,
                     event_id=event.id,
@@ -148,7 +136,7 @@ def build_shift_instances(
                     area=config.event_staffing.lead_area,
                     role=config.event_staffing.lead_role,
                     headcount=1,
-                    requires_qualification=None,
+                    requires_qualification=config.event_staffing.lead_qualification,
                     source=ShiftSource.event,
                     event_id=event.id,
                 )

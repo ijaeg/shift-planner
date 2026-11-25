@@ -6,9 +6,9 @@ import pytest
 from pydantic import ValidationError
 
 from shift_planner.domain.models import (
-    Area,
     AreaConfig,
     BreakRule,
+    EventAreaStaffing,
     EventStaffing,
     LabourLawProfile,
     PlanningScope,
@@ -74,11 +74,14 @@ def test_headcount_below_one_rejected() -> None:
 
 def _event_staffing(**overrides: object) -> dict[str, object]:
     base: dict[str, object] = {
-        "guests_per_staff": 25,
+        "areas": {
+            "kitchen": {"role": "cook", "guests_per_staff": 40},
+            "service": {"role": "station", "guests_per_staff": 30},
+            "dishwashing": {"role": "dishwasher", "fixed_headcount": 1},
+        },
         "lead_area": "service",
         "lead_role": "service_lead",
-        "area_shares": {"kitchen": 0.4, "service": 0.6},
-        "staff_roles": {"kitchen": "cook", "service": "station"},
+        "lead_qualification": "event_lead",
         "lead_excluded_roles": ["station"],
         "latest_end": "02:00",
     }
@@ -86,16 +89,31 @@ def _event_staffing(**overrides: object) -> dict[str, object]:
     return base
 
 
-def test_area_shares_must_sum_to_one() -> None:
-    with pytest.raises(ValidationError, match="sum to 1.0"):
-        EventStaffing.model_validate(_event_staffing(area_shares={"kitchen": 0.4, "service": 0.5}))
+def test_event_area_staffing_neither_number_set_rejected() -> None:
+    with pytest.raises(ValidationError, match="exactly one of"):
+        EventAreaStaffing.model_validate({"role": "cook"})
 
 
-def test_area_shares_sum_within_tolerance_is_accepted() -> None:
-    staffing = EventStaffing.model_validate(
-        _event_staffing(area_shares={"kitchen": 0.4 + 1e-10, "service": 0.6})
-    )
-    assert staffing.area_shares[Area.kitchen] == pytest.approx(0.4, abs=1e-9)
+def test_event_area_staffing_both_numbers_set_rejected() -> None:
+    with pytest.raises(ValidationError, match="exactly one of"):
+        EventAreaStaffing.model_validate(
+            {"role": "cook", "guests_per_staff": 40, "fixed_headcount": 1}
+        )
+
+
+def test_event_area_staffing_guests_per_staff_below_one_rejected() -> None:
+    with pytest.raises(ValidationError, match="must be >= 1"):
+        EventAreaStaffing.model_validate({"role": "cook", "guests_per_staff": 0})
+
+
+def test_event_area_staffing_fixed_headcount_below_one_rejected() -> None:
+    with pytest.raises(ValidationError, match="must be >= 1"):
+        EventAreaStaffing.model_validate({"role": "cook", "fixed_headcount": 0})
+
+
+def test_event_staffing_areas_empty_rejected() -> None:
+    with pytest.raises(ValidationError, match="non-empty"):
+        EventStaffing.model_validate(_event_staffing(areas={}))
 
 
 def _labour_law(**overrides: object) -> dict[str, object]:
@@ -183,16 +201,6 @@ def test_area_config_duplicate_roles_rejected() -> None:
 def test_planning_scope_empty_areas_rejected() -> None:
     with pytest.raises(ValidationError, match="non-empty"):
         PlanningScope.model_validate({"id": "s1", "name": "Scope", "areas": []})
-
-
-def test_event_staffing_guests_per_staff_below_one_rejected() -> None:
-    with pytest.raises(ValidationError, match="guests_per_staff"):
-        EventStaffing.model_validate(_event_staffing(guests_per_staff=0))
-
-
-def test_event_staffing_share_out_of_range_rejected() -> None:
-    with pytest.raises(ValidationError, match="within 0..1"):
-        EventStaffing.model_validate(_event_staffing(area_shares={"kitchen": 1.4, "service": -0.4}))
 
 
 def test_event_staffing_lead_excluded_roles_empty_rejected() -> None:
