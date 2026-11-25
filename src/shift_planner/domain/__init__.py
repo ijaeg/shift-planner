@@ -1,4 +1,4 @@
-"""Domain model: venues, shift templates, areas and the labour-law profile (spec §4)."""
+"""Domain model: venues, shift templates, areas, employees and absences (spec §4)."""
 
 from shift_planner.domain.models import (
     Area,
@@ -14,11 +14,23 @@ from shift_planner.domain.models import (
     VenueType,
     Weekday,
 )
+from shift_planner.domain.staff import (
+    Absence,
+    AbsenceKind,
+    ContractType,
+    Employee,
+    Wish,
+    WishKind,
+)
 
 __all__ = [
+    "Absence",
+    "AbsenceKind",
     "Area",
     "AreaConfig",
     "BreakRule",
+    "ContractType",
+    "Employee",
     "EventStaffing",
     "LabourLawProfile",
     "OpeningHours",
@@ -28,4 +40,6 @@ __all__ = [
     "Venue",
     "VenueType",
     "Weekday",
+    "Wish",
+    "WishKind",
 ]
