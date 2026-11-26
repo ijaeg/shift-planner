@@ -1,18 +1,21 @@
-"""Staged CP-SAT solve: SG-1, SG-2 external, SG-2 mini-job (FR-6, D-9, D-19)."""
+"""Staged CP-SAT solve: SG-1 to SG-5 and the FR-7 infeasibility core (D-9, D-19, D-20)."""
 
 from __future__ import annotations
 
 import time
+from collections import defaultdict
 from collections.abc import Mapping
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from datetime import time as time_of_day
 from enum import StrEnum
 
 from ortools.sat.python import cp_model
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from shift_planner.config.schema import PlanningConfig
-from shift_planner.domain.planning import Assignment, Event, Rota, RotaStatus
-from shift_planner.domain.staff import Absence, ContractType, Employee
+from shift_planner.domain.models import Area
+from shift_planner.domain.planning import Assignment, Event, Rota, RotaStatus, ShiftInstance
+from shift_planner.domain.staff import Absence, ContractType, Employee, WishKind
 from shift_planner.solver.model import (
     MINUTES_PER_WEEK,
     BuiltModel,
@@ -37,10 +40,31 @@ class SolveResult(BaseModel):
     rota: Rota | None
     stage_values: dict[str, int]
     runtime_s: float
+    conflict_rule_ids: list[str] = Field(default_factory=list)
+    conflict_assignments: list[Assignment] = Field(default_factory=list)
 
 
 _OK_STATUSES = (cp_model.OPTIMAL, cp_model.FEASIBLE)
-_STAGE_NAMES = ("sg1", "sg2_external", "sg2_mini_job")
+_STAGE_NAMES = ("sg1", "sg2_external", "sg2_mini_job", "sg3", "sg4", "sg5")
+
+_SG3_EVENING_THRESHOLD = time_of_day(20, 0)  # SG-3: a shift is unpopular if it ends after 20:00
+
+
+def _is_unpopular_shift(shift: ShiftInstance) -> bool:
+    """SG-3: a weekend shift, or one ending after 20:00 (including past midnight)."""
+    if shift.on_date.weekday() >= 5:
+        return True
+    if shift.ends_at.date() > shift.on_date:
+        return True
+    return shift.ends_at.time() > _SG3_EVENING_THRESHOLD
+
+
+def _shifts_overlap(a: ShiftInstance, b: ShiftInstance) -> bool:
+    return a.starts_at < b.ends_at and b.starts_at < a.ends_at
+
+
+def _sorted_rule_ids(rule_ids: set[str]) -> list[str]:
+    return sorted(rule_ids, key=lambda r: int(r.split("-")[1]))
 
 
 def _build_rota(
@@ -70,6 +94,56 @@ def _build_rota(
     )
 
 
+def _infeasibility_core(
+    config: PlanningConfig,
+    scope_id: str,
+    week_start: date,
+    *,
+    employees: list[Employee],
+    absences: list[Absence],
+    events: list[Event],
+    previous_work_end: Mapping[str, datetime] | None,
+    fixed_assignments: list[Assignment] | None,
+    time_limit_s: float,
+    random_seed: int,
+) -> tuple[list[str], list[Assignment]]:
+    """FR-7 phase 2: a pure feasibility model with one assumption literal per
+    rule group and per fixed assignment, mapped back from the CP-SAT core.
+
+    Only reached once phase 1 (sg1) is infeasible with structurally valid
+    fixed assignments (D-20); num_workers = 1 because CP-SAT computes
+    assumption cores single-threaded only.
+    """
+    built = build_model(
+        config,
+        scope_id,
+        week_start,
+        employees=employees,
+        absences=absences,
+        events=events,
+        previous_work_end=previous_work_end,
+        fixed_assignments=fixed_assignments,
+        assumption_mode=True,
+    )
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = max(0.0, time_limit_s)
+    solver.parameters.num_search_workers = 1
+    solver.parameters.random_seed = random_seed
+    status = solver.solve(built.model)
+
+    if status != cp_model.INFEASIBLE:
+        return [], []
+
+    core_indices = set(solver.sufficient_assumptions_for_infeasibility())
+    rule_ids = {
+        name for name, literal in built.rule_literals.items() if literal.index in core_indices
+    }
+    conflict_assignments = [
+        assignment for assignment, literal in built.fixed_literals if literal.index in core_indices
+    ]
+    return _sorted_rule_ids(rule_ids), conflict_assignments
+
+
 def solve_week(
     config: PlanningConfig,
     scope_id: str,
@@ -79,6 +153,7 @@ def solve_week(
     absences: list[Absence],
     events: list[Event],
     previous_work_end: Mapping[str, datetime] | None = None,
+    fixed_assignments: list[Assignment] | None = None,
     time_limit_s: float = 30.0,
     num_workers: int = 8,
     random_seed: int = 0,
@@ -92,7 +167,21 @@ def solve_week(
         absences=absences,
         events=events,
         previous_work_end=previous_work_end,
+        fixed_assignments=fixed_assignments,
     )
+
+    if built.fixed_assignment_conflicts:
+        conflict_rule_ids = _sorted_rule_ids({rule for _, rule in built.fixed_assignment_conflicts})
+        conflict_assignments = [a for a, _ in built.fixed_assignment_conflicts]
+        return SolveResult(
+            status=SolveStatus.infeasible,
+            rota=None,
+            stage_values={},
+            runtime_s=time.monotonic() - start_time,
+            conflict_rule_ids=conflict_rule_ids,
+            conflict_assignments=conflict_assignments,
+        )
+
     model = built.model
     labour_law = config.labour_law
 
@@ -135,10 +224,95 @@ def solve_week(
     ]
     sg2_mini_job_expr = sum_or_zero(model, sg2_mini_job_terms)
 
+    # SG-3: fair spread of unpopular (weekend/evening) shifts per (area, contract_type) group.
+    sg3_groups: dict[tuple[Area, ContractType], list[Employee]] = defaultdict(list)
+    sg3_unpopular_by_employee: dict[str, list[ShiftInstance]] = {}
+    for employee in built.employees:
+        unpopular = [
+            s
+            for s in built.eligible_shifts_by_employee.get(employee.id, [])
+            if _is_unpopular_shift(s)
+        ]
+        if not unpopular:
+            continue
+        sg3_unpopular_by_employee[employee.id] = unpopular
+        sg3_groups[(employee.area, employee.contract_type)].append(employee)
+
+    sg3_terms = []
+    for group_index, members in enumerate(sg3_groups.values()):
+        counts = [
+            sum_or_zero(
+                model,
+                [built.x[(employee.id, s.id)] for s in sg3_unpopular_by_employee[employee.id]],
+            )
+            for employee in members
+        ]
+        max_count = max(len(sg3_unpopular_by_employee[employee.id]) for employee in members)
+        upper = model.new_int_var(0, max_count, f"sg3_upper[{group_index}]")
+        lower = model.new_int_var(0, max_count, f"sg3_lower[{group_index}]")
+        for count in counts:
+            model.add(upper >= count)
+            model.add(lower <= count)
+        sg3_terms.append(upper - lower)
+    sg3_expr = sum_or_zero(model, sg3_terms)
+
+    # SG-4: unmet day-off wishes in the week.
+    week_end = week_start + timedelta(days=6)
+    sg4_terms = []
+    for employee in built.employees:
+        eligible_by_date: dict[date, list[ShiftInstance]] = defaultdict(list)
+        for s in built.eligible_shifts_by_employee.get(employee.id, []):
+            eligible_by_date[s.on_date].append(s)
+        for wish in employee.wishes:
+            if wish.kind != WishKind.day_off or not (week_start <= wish.on_date <= week_end):
+                continue
+            day_shifts = eligible_by_date.get(wish.on_date, [])
+            if not day_shifts:
+                continue
+            not_met = model.new_bool_var(f"sg4_not_met[{employee.id},{wish.on_date}]")
+            for s in day_shifts:
+                model.add(not_met >= built.x[(employee.id, s.id)])
+            sg4_terms.append(not_met)
+    sg4_expr = sum_or_zero(model, sg4_terms)
+
+    # SG-5: minutes a split shift's later part ends after the earliest-ending overlapping shift.
+    shifts_by_venue_area_date: dict[tuple[str, Area, date], list[ShiftInstance]] = defaultdict(list)
+    for s in built.shifts:
+        shifts_by_venue_area_date[(s.venue_id, s.area, s.on_date)].append(s)
+
+    sg5_terms = []
+    for employee in built.employees:
+        by_date: dict[date, list[ShiftInstance]] = defaultdict(list)
+        for s in built.eligible_shifts_by_employee.get(employee.id, []):
+            by_date[s.on_date].append(s)
+        for day_shifts in by_date.values():
+            for i, s1 in enumerate(day_shifts):
+                for s2 in day_shifts[i + 1 :]:
+                    earlier, later = (s1, s2) if s1.starts_at <= s2.starts_at else (s2, s1)
+                    if later.starts_at < earlier.ends_at:
+                        continue
+                    candidates = shifts_by_venue_area_date[
+                        (later.venue_id, later.area, later.on_date)
+                    ]
+                    reference_end = min(t.ends_at for t in candidates if _shifts_overlap(t, later))
+                    penalty_min = round((later.ends_at - reference_end).total_seconds() / 60)
+                    if penalty_min == 0:
+                        continue
+                    y = model.new_bool_var(f"sg5[{employee.id},{earlier.id},{later.id}]")
+                    model.add(
+                        y
+                        >= built.x[(employee.id, earlier.id)] + built.x[(employee.id, later.id)] - 1
+                    )
+                    sg5_terms.append(penalty_min * y)
+    sg5_expr = sum_or_zero(model, sg5_terms)
+
     stage_exprs = {
         "sg1": sg1_expr,
         "sg2_external": sg2_external_expr,
         "sg2_mini_job": sg2_mini_job_expr,
+        "sg3": sg3_expr,
+        "sg4": sg4_expr,
+        "sg5": sg5_expr,
     }
 
     all_vars = list(built.x.values()) + list(built.ext.values())
@@ -166,11 +340,26 @@ def solve_week(
 
         if status == cp_model.INFEASIBLE:
             if name == "sg1":
+                remaining_budget = max(0.0, time_limit_s - (time.monotonic() - start_time))
+                conflict_rule_ids, conflict_assignments = _infeasibility_core(
+                    config,
+                    scope_id,
+                    week_start,
+                    employees=employees,
+                    absences=absences,
+                    events=events,
+                    previous_work_end=previous_work_end,
+                    fixed_assignments=fixed_assignments,
+                    time_limit_s=remaining_budget,
+                    random_seed=random_seed,
+                )
                 return SolveResult(
                     status=SolveStatus.infeasible,
                     rota=None,
                     stage_values={},
                     runtime_s=time.monotonic() - start_time,
+                    conflict_rule_ids=conflict_rule_ids,
+                    conflict_assignments=conflict_assignments,
                 )
             break
 

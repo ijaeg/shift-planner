@@ -1,6 +1,6 @@
 # Product Spec: Shift Planner Agent
 
-**Status:** Draft 0.7 · 25 Nov 2026 · Owner: Ingo Jäger
+**Status:** Draft 0.8 · 26 Nov 2026 · Owner: Ingo Jäger
 **Course:** Turing College AI Engineering, Capstone, Case 2 "AI agent for task automation"
 
 This spec is the single source of truth for scope and behaviour. README, NOTES and code must match it. Requirement IDs (`S-`, `HR-`, `SG-`, `FR-`, `NFR-`, `EV-`, `UX-`) are referenced in commits, tests and evaluation reports. Values marked **(verify)** must be checked against the primary source before implementation. Values marked **(assumption)** are listed in §13 and replaced once confirmed.
@@ -125,9 +125,9 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 |---|---|---|
 | SG-1 | Avoid minus hours for permanent staff. Weekly target = monthly contract hours × 12/52, reduced pro rata for absence days in the week (× (7 − days)/7), minus the current hour balance, at least 0. Stage value: 10 × minus minutes + plus minutes, so under-scheduling weighs much more than over-scheduling (employer bears the cost, § 615 BGB **(verify)**). | 1 |
 | SG-2 | Fill order: permanent staff, then mini-jobbers, external staff last; optimised as two stages, external minutes first, then mini-job minutes. | 2 |
-| SG-3 | Fair spread of weekend and evening shifts among comparable staff. | 3 |
-| SG-4 | Staff wishes collected by the manager before planning. | 4 |
-| SG-5 | A person on a split shift finishes first in the evening. | 5 |
+| SG-3 | Fair spread of weekend and evening shifts among comparable staff. A shift counts if it starts on a Saturday or Sunday or ends after 20:00 (also after midnight). Comparable staff share area and contract type; only people eligible for at least one such shift count. Stage value: sum over the groups of the largest minus the smallest number of such shifts per person. | 3 |
+| SG-4 | Staff wishes collected by the manager before planning. Stage value: number of day-off wishes in the week that are not met; a wish is not met if the person starts a shift on that date. | 4 |
+| SG-5 | A person on a split shift finishes first in the evening. Stage value: for each split shift, the minutes by which its later part ends after the earliest end among the shifts of the same venue, area and date that overlap that part. | 5 |
 | SG-6 | Few changes compared with the existing rota when re-planning (Should). | 6 |
 
 ## 6. Functional requirements
@@ -143,7 +143,7 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 ### 6.2 Solver and checker
 
 - FR-6 (Must) Solver with OR-Tools CP-SAT for one week, all venues and one planning scope; hard rules as constraints; soft goals optimised in stages by priority (§5.2): each stage keeps the optimum reached for the higher-priority goals and then optimises the next goal.
-- FR-7 (Must) Two phases: phase 1 optimises. Only if phase 1 is infeasible, phase 2 re-solves a pure feasibility model (no objective) with one assumption literal per rule group and reports the rule groups in the infeasibility core, as input for S-4.
+- FR-7 (Must) Two phases: phase 1 optimises. Only if phase 1 is infeasible, phase 2 re-solves a pure feasibility model (no objective) with one assumption literal per rule group (HR-1, HR-5, HR-7, HR-8, HR-9, HR-11) and one per fixed assignment, and reports the rule groups and fixed assignments in the infeasibility core, as input for S-4. A fixed assignment that HR-2, HR-3, HR-4 or HR-6 rules out is reported with that rule without solving. Without fixed assignments or stored manager rules the model is always feasible, because the external placeholder can cover every shift (HR-1).
 - FR-8 (Must) Independent checker in plain Python that verifies every rota and swap against all hard rules without using solver code. It returns a list of violations with rule ID.
 - FR-9 (Must) Greedy baseline planner (simple sequential assignment) for evaluation (EV-2).
 - FR-21 (Must) Planning scope from the config (§4): solver, checker, rota grid and rota versions work per planning scope. Event demand is computed per area (D-17), so each scope gets the event shifts of its areas.
@@ -301,6 +301,7 @@ Answered by the expert on 25 Nov 2026: Q-2, Q-3, Q-4, Q-6 (statutory values appl
 | D-17 | 25 Nov 2026 | Event demand per area from the config (guests per staff, rounded up, or a fixed headcount); the event lead shift requires the `event_lead` qualification; restaurant and bistro can host events; split-shift limit without the break | expert answers: 120 guests need 3 kitchen and 4 service staff; only management and deputies lead events; events take place in all venues, also in parallel; the break does not count; replaces the largest-remainder split of D-16 |
 | D-18 | 25 Nov 2026 | Working time = shift duration minus the statutory minimum break; daily maximum per individual working day (24 h from each shift start); mini-job cap as weekly share of the annual cap and a hard rule; shortened rest compensated within the same week; rest across the week boundary via the previous end of work | ArbZG §§ 2–5 and the mini-job annual average verified at the source; week-internal checks need no history and are stricter than the law, so every stored rota stays legal |
 | D-19 | 25 Nov 2026 | The solver models HR-1 to HR-9 and HR-11 with its own working-time calculation and never uses the shortened rest; stages SG-1, SG-2 external, SG-2 mini-job come first, SG-3 to SG-5 follow | the checker stays the independent authority (FR-8, FR-20); the week-compensated shortened rest would need sequence modelling, and planning with the full rest is stricter; staged solving per D-9 |
+| D-20 | 26 Nov 2026 | SG-3 as spread (largest minus smallest count of weekend and evening shifts) per group of area and contract type; SG-4 as count of unmet day-off wishes; SG-5 as minutes the later part of a split shift ends after the earliest-ending overlapping shift; the solver accepts fixed assignments, and phase 2 uses one assumption literal per rule group and per fixed assignment | the spread is the fairness measure of EV-2 and easy to explain; grouping by contract type keeps part-time staff from being measured against full-time staff; without manager input the external placeholder makes every model feasible, so infeasibility needs fixed assignments (also the basis of FR-22) or manager rules (HR-10), and a literal per fixed assignment names the affected person and shift (AC-4.1) |
 
 ## 15. UX
 
