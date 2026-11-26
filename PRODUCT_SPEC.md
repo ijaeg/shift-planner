@@ -1,6 +1,6 @@
 # Product Spec: Shift Planner Agent
 
-**Status:** Draft 0.8 · 26 Nov 2026 · Owner: Ingo Jäger
+**Status:** Draft 0.9 · 26 Nov 2026 · Owner: Ingo Jäger
 **Course:** Turing College AI Engineering, Capstone, Case 2 "AI agent for task automation"
 
 This spec is the single source of truth for scope and behaviour. README, NOTES and code must match it. Requirement IDs (`S-`, `HR-`, `SG-`, `FR-`, `NFR-`, `EV-`, `UX-`) are referenced in commits, tests and evaluation reports. Values marked **(verify)** must be checked against the primary source before implementation. Values marked **(assumption)** are listed in §13 and replaced once confirmed.
@@ -147,7 +147,7 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 - FR-8 (Must) Independent checker in plain Python that verifies every rota and swap against all hard rules without using solver code. It returns a list of violations with rule ID.
 - FR-9 (Must) Greedy baseline planner (simple sequential assignment) for evaluation (EV-2).
 - FR-21 (Must) Planning scope from the config (§4): solver, checker, rota grid and rota versions work per planning scope. Event demand is computed per area (D-17), so each scope gets the event shifts of its areas.
-- FR-22 (Must) Re-planning (S-2, S-4) starts from the published rota: unaffected assignments stay fixed and only the affected shifts are solved again.
+- FR-22 (Must) Re-planning (S-2, S-4) starts from the published rota of a week and planning scope and returns a proposed rota with the next version number. A shift is affected if it is new, if its headcount differs from its number of published assignments, if one of its published assignments is now ruled out by HR-2, HR-3, HR-4 or HR-6 (e.g. after a new absence), if it receives an accepted substitute (AC-2.4), or if the caller releases it explicitly. Unaffected shifts stay exactly as published, including their external slots. In an affected shift the remaining valid assignments stay fixed; only a shift whose headcount went down or that the caller releases is solved again as a whole. Assignments of shifts that no longer exist are dropped. The result lists the affected shifts, the changes per shift and every person whose assignments changed. If the fixed assignments make the week infeasible, the result reports the infeasibility core (FR-7); no further assignments are released automatically.
 
 ### 6.3 Memory and data
 
@@ -302,6 +302,7 @@ Answered by the expert on 25 Nov 2026: Q-2, Q-3, Q-4, Q-6 (statutory values appl
 | D-18 | 25 Nov 2026 | Working time = shift duration minus the statutory minimum break; daily maximum per individual working day (24 h from each shift start); mini-job cap as weekly share of the annual cap and a hard rule; shortened rest compensated within the same week; rest across the week boundary via the previous end of work | ArbZG §§ 2–5 and the mini-job annual average verified at the source; week-internal checks need no history and are stricter than the law, so every stored rota stays legal |
 | D-19 | 25 Nov 2026 | The solver models HR-1 to HR-9 and HR-11 with its own working-time calculation and never uses the shortened rest; stages SG-1, SG-2 external, SG-2 mini-job come first, SG-3 to SG-5 follow | the checker stays the independent authority (FR-8, FR-20); the week-compensated shortened rest would need sequence modelling, and planning with the full rest is stricter; staged solving per D-9 |
 | D-20 | 26 Nov 2026 | SG-3 as spread (largest minus smallest count of weekend and evening shifts) per group of area and contract type; SG-4 as count of unmet day-off wishes; SG-5 as minutes the later part of a split shift ends after the earliest-ending overlapping shift; the solver accepts fixed assignments, and phase 2 uses one assumption literal per rule group and per fixed assignment | the spread is the fairness measure of EV-2 and easy to explain; grouping by contract type keeps part-time staff from being measured against full-time staff; without manager input the external placeholder makes every model feasible, so infeasibility needs fixed assignments (also the basis of FR-22) or manager rules (HR-10), and a literal per fixed assignment names the affected person and shift (AC-4.1) |
+| D-21 | 26 Nov 2026 | Re-planning frees only the slots of assignments that are no longer valid, a whole shift only when its headcount went down or on request; unaffected shifts including their external slots stay frozen; a conflicting accepted substitute is reported as infeasible instead of releasing more assignments; SG-6 is not modelled | fewest changes for AC-2.4 without an extra objective; whether a substitute may push out another assignment is the manager's decision (S-4); prototype: one sick day changes 2 assignments, a free re-solve 32 of 57 |
 
 ## 15. UX
 

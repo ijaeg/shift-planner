@@ -13,6 +13,12 @@ rule group (HR-1, HR-5, HR-7, HR-8, HR-9, HR-11) also carries that group's
 assumption literal, and every fixed pair carries its own literal, so a
 CP-SAT infeasibility core can be mapped back to rule groups and fixed
 assignments.
+
+Locked shifts (re-planning input, FR-22, D-21) forbid every assignment
+variable of that shift except the fixed pairs on it; the external
+placeholder is left free so HR-1 alone keeps the model feasible. These
+constraints carry no assumption literal: on their own they can never cause
+infeasibility.
 """
 
 from __future__ import annotations
@@ -113,6 +119,18 @@ def _fixed_assignment_rule(
     raise AssertionError(f"fixed pair ({employee.id!r}, {shift.id!r}) has no ruling-out rule")
 
 
+def _validate_locked_shift_ids(locked_shift_ids: set[str], shifts: list[ShiftInstance]) -> None:
+    shift_ids = {s.id for s in shifts}
+    unknown = sorted(locked_shift_ids - shift_ids)
+    if unknown:
+        raise PlanningDataError(
+            "\n".join(
+                f"locked shift id {shift_id!r} is not a shift of this week/scope"
+                for shift_id in unknown
+            )
+        )
+
+
 def _validate_fixed_assignments(
     fixed_assignments: list[Assignment],
     shifts: list[ShiftInstance],
@@ -166,6 +184,7 @@ def build_model(
     events: list[Event],
     previous_work_end: Mapping[str, datetime] | None = None,
     fixed_assignments: list[Assignment] | None = None,
+    locked_shift_ids: set[str] | None = None,
     assumption_mode: bool = False,
 ) -> BuiltModel:
     scope = next(s for s in config.planning_scopes if s.id == scope_id)
@@ -173,6 +192,8 @@ def build_model(
     labour_law = config.labour_law
     fixed = fixed_assignments or []
     _validate_fixed_assignments(fixed, shifts, employees)
+    locked = locked_shift_ids or set()
+    _validate_locked_shift_ids(locked, shifts)
 
     scoped_employees = [e for e in employees if e.area in scope.areas]
     employees_by_id = {e.id: e for e in employees}
@@ -207,6 +228,16 @@ def build_model(
             var = model.new_bool_var(f"x[{employee.id},{shift.id}]")
             x[(employee.id, shift.id)] = var
             eligible_shifts_by_employee[employee.id].append(shift)
+
+    # Locked shifts (re-planning input, FR-22, D-21): forbid every assignment
+    # that is not a fixed pair, without an assumption literal (HR-1 alone
+    # never fails because the external placeholder is left free).
+    fixed_pairs = {(assignment.employee_id, assignment.shift_id) for assignment in fixed}
+    for shift_id in locked:
+        for employee in scoped_employees:
+            key = (employee.id, shift_id)
+            if key in x and key not in fixed_pairs:
+                model.add(x[key] == 0)
 
     ext: dict[str, cp_model.IntVar] = {
         shift.id: model.new_int_var(0, shift.headcount, f"ext[{shift.id}]") for shift in shifts
