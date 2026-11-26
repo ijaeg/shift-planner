@@ -4,6 +4,15 @@ Own implementation of working time, eligibility and weekly targets; must
 not import anything from shift_planner.checker (AGENTS.md rule 2, FR-20),
 verified by tests/test_invariants.py. All limits come from
 config.labour_law (LabourLawProfile); no hard-coded values here.
+
+Fixed assignments (solver input, FR-7, D-20) pin one employee to one slot
+of a shift. A fixed pair with no assignment variable is reported with the
+hard rule that rules it out (HR-2, HR-3, HR-4 or HR-6) instead of being
+solved. In assumption mode (FR-7 phase 2), every constraint of a modelled
+rule group (HR-1, HR-5, HR-7, HR-8, HR-9, HR-11) also carries that group's
+assumption literal, and every fixed pair carries its own literal, so a
+CP-SAT infeasibility core can be mapped back to rule groups and fixed
+assignments.
 """
 
 from __future__ import annotations
@@ -17,13 +26,15 @@ from fractions import Fraction
 from ortools.sat.python import cp_model
 
 from shift_planner.config.schema import PlanningConfig
-from shift_planner.domain.demand import build_shift_instances
-from shift_planner.domain.models import LabourLawProfile, Weekday
-from shift_planner.domain.planning import Event, ShiftInstance
+from shift_planner.domain.demand import PlanningDataError, build_shift_instances
+from shift_planner.domain.models import Area, LabourLawProfile, Weekday
+from shift_planner.domain.planning import Assignment, Event, ShiftInstance
 from shift_planner.domain.staff import Absence, ContractType, Employee
 
 _WEEKDAYS_BY_INDEX = list(Weekday)
 MINUTES_PER_WEEK = 7 * 24 * 60
+
+RULE_GROUPS = ("HR-1", "HR-5", "HR-7", "HR-8", "HR-9", "HR-11")
 
 
 def working_minutes(shift: ShiftInstance, labour_law: LabourLawProfile) -> int:
@@ -73,6 +84,59 @@ def _weekday(on_date: date) -> Weekday:
     return _WEEKDAYS_BY_INDEX[on_date.weekday()]
 
 
+def _fixed_assignment_rule(
+    employee: Employee,
+    shift: ShiftInstance,
+    employee_absences: list[Absence],
+    lead_role: str,
+    excluded_roles: set[str],
+) -> str:
+    """The hard rule that rules out a fixed pair with no assignment variable.
+
+    Mirrors the eligibility filter order in build_model exactly (step 3,
+    FR-7): area, qualification, venue, weekday, absence, lead exclusion.
+    """
+    if employee.area != shift.area:
+        if employee.area == Area.service and shift.area == Area.dishwashing:
+            return "HR-4"
+        return "HR-2"
+    if shift.role not in employee.qualifications:
+        return "HR-2"
+    if shift.venue_id not in employee.allowed_venues:
+        return "HR-2"
+    if _weekday(shift.on_date) not in employee.available_weekdays:
+        return "HR-3"
+    if any(a.start_date <= shift.on_date <= a.end_date for a in employee_absences):
+        return "HR-3"
+    if lead_role in employee.qualifications and shift.role in excluded_roles:
+        return "HR-6"
+    raise AssertionError(f"fixed pair ({employee.id!r}, {shift.id!r}) has no ruling-out rule")
+
+
+def _validate_fixed_assignments(
+    fixed_assignments: list[Assignment],
+    shifts: list[ShiftInstance],
+    employees: list[Employee],
+) -> None:
+    shift_ids = {s.id for s in shifts}
+    employee_ids = {e.id for e in employees}
+    seen: set[tuple[str, str | None]] = set()
+    problems: list[str] = []
+    for assignment in fixed_assignments:
+        if assignment.shift_id not in shift_ids:
+            problems.append(f"fixed assignment: unknown shift id {assignment.shift_id!r}")
+        if assignment.employee_id is None:
+            problems.append("fixed assignment: employee_id must not be None")
+        elif assignment.employee_id not in employee_ids:
+            problems.append(f"fixed assignment: unknown employee id {assignment.employee_id!r}")
+        pair = (assignment.shift_id, assignment.employee_id)
+        if pair in seen:
+            problems.append(f"fixed assignment: duplicate pair {pair!r}")
+        seen.add(pair)
+    if problems:
+        raise PlanningDataError("\n".join(problems))
+
+
 @dataclass(frozen=True)
 class BuiltModel:
     model: cp_model.CpModel
@@ -81,6 +145,9 @@ class BuiltModel:
     x: dict[tuple[str, str], cp_model.IntVar]
     ext: dict[str, cp_model.IntVar]
     eligible_shifts_by_employee: dict[str, list[ShiftInstance]]
+    fixed_assignment_conflicts: list[tuple[Assignment, str]]
+    rule_literals: dict[str, cp_model.IntVar]
+    fixed_literals: list[tuple[Assignment, cp_model.IntVar]]
 
 
 def sum_or_zero(model: cp_model.CpModel, terms: list) -> cp_model.LinearExprT:
@@ -98,12 +165,18 @@ def build_model(
     absences: list[Absence],
     events: list[Event],
     previous_work_end: Mapping[str, datetime] | None = None,
+    fixed_assignments: list[Assignment] | None = None,
+    assumption_mode: bool = False,
 ) -> BuiltModel:
     scope = next(s for s in config.planning_scopes if s.id == scope_id)
     shifts = build_shift_instances(config, scope_id, week_start, events)
     labour_law = config.labour_law
+    fixed = fixed_assignments or []
+    _validate_fixed_assignments(fixed, shifts, employees)
 
     scoped_employees = [e for e in employees if e.area in scope.areas]
+    employees_by_id = {e.id: e for e in employees}
+    shifts_by_id = {s.id: s for s in shifts}
 
     absences_by_employee: dict[str, list[Absence]] = defaultdict(list)
     for absence in absences:
@@ -139,10 +212,52 @@ def build_model(
         shift.id: model.new_int_var(0, shift.headcount, f"ext[{shift.id}]") for shift in shifts
     }
 
+    rule_literals: dict[str, cp_model.IntVar] = {}
+    if assumption_mode:
+        rule_literals = {name: model.new_bool_var(f"rule[{name}]") for name in RULE_GROUPS}
+
+    def _guard(ct: cp_model.Constraint, rule_id: str) -> cp_model.Constraint:
+        literal = rule_literals.get(rule_id)
+        if literal is not None:
+            ct.only_enforce_if(literal)
+        return ct
+
+    # Fixed assignments (FR-7, D-20): structural conflicts (step 3) rule out
+    # solving entirely; otherwise x == 1, guarded by its own literal in
+    # assumption mode.
+    fixed_assignment_conflicts: list[tuple[Assignment, str]] = []
+    for assignment in fixed:
+        if (assignment.employee_id, assignment.shift_id) in x:
+            continue
+        assert assignment.employee_id is not None
+        employee = employees_by_id[assignment.employee_id]
+        shift = shifts_by_id[assignment.shift_id]
+        rule = _fixed_assignment_rule(
+            employee,
+            shift,
+            absences_by_employee.get(employee.id, []),
+            lead_role,
+            excluded_roles,
+        )
+        fixed_assignment_conflicts.append((assignment, rule))
+
+    fixed_literals: list[tuple[Assignment, cp_model.IntVar]] = []
+    if not fixed_assignment_conflicts:
+        for assignment in fixed:
+            assert assignment.employee_id is not None
+            key = (assignment.employee_id, assignment.shift_id)
+            ct = model.add(x[key] == 1)
+            if assumption_mode:
+                literal = model.new_bool_var(
+                    f"fixed[{assignment.employee_id},{assignment.shift_id}]"
+                )
+                ct.only_enforce_if(literal)
+                fixed_literals.append((assignment, literal))
+
     # HR-1: demand per shift exactly covered by employees plus external.
     for shift in shifts:
         assigned = [x[(e.id, shift.id)] for e in scoped_employees if (e.id, shift.id) in x]
-        model.add(sum(assigned) + ext[shift.id] == shift.headcount)
+        _guard(model.add(sum(assigned) + ext[shift.id] == shift.headcount), "HR-1")
 
     # HR-5: a required qualification is held by at least one assignee (or external, D-16).
     for shift in shifts:
@@ -153,7 +268,7 @@ def build_model(
             for e in scoped_employees
             if (e.id, shift.id) in x and shift.requires_qualification in e.qualifications
         ]
-        model.add(sum(holders) + ext[shift.id] >= 1)
+        _guard(model.add(sum(holders) + ext[shift.id] >= 1), "HR-5")
 
     for employee in scoped_employees:
         eligible = eligible_shifts_by_employee.get(employee.id, [])
@@ -162,7 +277,10 @@ def build_model(
         for i, s1 in enumerate(eligible):
             for s2 in eligible[i + 1 :]:
                 if s1.starts_at < s2.ends_at and s2.starts_at < s1.ends_at:
-                    model.add(x[(employee.id, s1.id)] + x[(employee.id, s2.id)] <= 1)
+                    _guard(
+                        model.add(x[(employee.id, s1.id)] + x[(employee.id, s2.id)] <= 1),
+                        "HR-11",
+                    )
 
         # HR-7: split-shift gap and span limits, same on_date pairs.
         by_date: dict[date, list[ShiftInstance]] = defaultdict(list)
@@ -174,12 +292,20 @@ def build_model(
                     earlier, later = (s1, s2) if s1.starts_at <= s2.starts_at else (s2, s1)
                     gap_min = round((later.starts_at - earlier.ends_at).total_seconds() / 60)
                     if gap_min > labour_law.split_break_max_min:
-                        model.add(x[(employee.id, earlier.id)] + x[(employee.id, later.id)] <= 1)
+                        _guard(
+                            model.add(
+                                x[(employee.id, earlier.id)] + x[(employee.id, later.id)] <= 1
+                            ),
+                            "HR-7",
+                        )
                     if labour_law.split_span_includes_break:
                         span_min = round((later.ends_at - earlier.starts_at).total_seconds() / 60)
                         if span_min > labour_law.split_span_max_min:
-                            model.add(
-                                x[(employee.id, earlier.id)] + x[(employee.id, later.id)] <= 1
+                            _guard(
+                                model.add(
+                                    x[(employee.id, earlier.id)] + x[(employee.id, later.id)] <= 1
+                                ),
+                                "HR-7",
                             )
 
             if not labour_law.split_span_includes_break and len(day_shifts) >= 2:
@@ -187,10 +313,12 @@ def build_model(
                 day_vars = [x[(employee.id, s.id)] for s in day_shifts]
                 model.add(sum(day_vars) <= 1).only_enforce_if(multi.Not())
                 model.add(sum(day_vars) >= 2).only_enforce_if(multi)
-                model.add(
+                span_ct = model.add(
                     sum(working_minutes(s, labour_law) * x[(employee.id, s.id)] for s in day_shifts)
                     <= labour_law.split_span_max_min
-                ).only_enforce_if(multi)
+                )
+                span_ct.only_enforce_if(multi)
+                _guard(span_ct, "HR-7")
 
         # HR-8 daily maximum: rolling 24h window from each eligible shift's start.
         for shift in eligible:
@@ -200,9 +328,9 @@ def build_model(
                 for t in eligible
                 if shift.starts_at <= t.starts_at < window_end
             ]
-            model.add(sum(window_terms) <= labour_law.daily_max_min).only_enforce_if(
-                x[(employee.id, shift.id)]
-            )
+            window_ct = model.add(sum(window_terms) <= labour_law.daily_max_min)
+            window_ct.only_enforce_if(x[(employee.id, shift.id)])
+            _guard(window_ct, "HR-8")
 
         # HR-8 rest: full rest_min only, never shortened_rest (D-19).
         for i, s1 in enumerate(eligible):
@@ -214,14 +342,17 @@ def build_model(
                     continue
                 gap_min = round((later.starts_at - earlier.ends_at).total_seconds() / 60)
                 if gap_min < labour_law.rest_min:
-                    model.add(x[(employee.id, earlier.id)] + x[(employee.id, later.id)] <= 1)
+                    _guard(
+                        model.add(x[(employee.id, earlier.id)] + x[(employee.id, later.id)] <= 1),
+                        "HR-8",
+                    )
 
         prev_end = previous_work_end.get(employee.id) if previous_work_end is not None else None
         if prev_end is not None:
             for shift in eligible:
                 gap_min = round((shift.starts_at - prev_end).total_seconds() / 60)
                 if 0 <= gap_min < labour_law.rest_min:
-                    model.add(x[(employee.id, shift.id)] == 0)
+                    _guard(model.add(x[(employee.id, shift.id)] == 0), "HR-8")
 
     # HR-9: mini-job weekly earnings as the weekly share of the annual cap.
     cap_cents_min = labour_law.mini_job_monthly_cap_eur * 100 * 12 * 60
@@ -235,7 +366,11 @@ def build_model(
             working_minutes(s, labour_law) * wage_cents * 52 * x[(employee.id, s.id)]
             for s in eligible
         ]
-        model.add(sum_or_zero(model, terms) <= cap_cents_min)
+        _guard(model.add(sum_or_zero(model, terms) <= cap_cents_min), "HR-9")
+
+    if assumption_mode:
+        assumptions = list(rule_literals.values()) + [literal for _, literal in fixed_literals]
+        model.add_assumptions(assumptions)
 
     return BuiltModel(
         model=model,
@@ -244,4 +379,7 @@ def build_model(
         x=x,
         ext=ext,
         eligible_shifts_by_employee=dict(eligible_shifts_by_employee),
+        fixed_assignment_conflicts=fixed_assignment_conflicts,
+        rule_literals=rule_literals,
+        fixed_literals=fixed_literals,
     )

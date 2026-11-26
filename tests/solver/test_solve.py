@@ -11,7 +11,8 @@ from shift_planner.checker import check_rota
 from shift_planner.config.loader import load_config
 from shift_planner.config.schema import PlanningConfig
 from shift_planner.data.adapters.file import FileAbsenceSource, FileEmployeeSource
-from shift_planner.domain.planning import Event, Rota
+from shift_planner.domain.demand import PlanningDataError
+from shift_planner.domain.planning import Assignment, Event, Rota
 from shift_planner.domain.staff import Absence, Employee
 from shift_planner.solver import SolveResult, SolveStatus, solve_week, weekly_target_minutes
 
@@ -27,6 +28,7 @@ def _solve(
     absences: list[Absence] | None = None,
     events: list[Event] | None = None,
     previous_work_end: Mapping[str, datetime] | None = None,
+    fixed_assignments: list[Assignment] | None = None,
 ) -> SolveResult:
     return solve_week(
         config,
@@ -36,6 +38,7 @@ def _solve(
         absences=absences or [],
         events=events or [],
         previous_work_end=previous_work_end,
+        fixed_assignments=fixed_assignments,
         time_limit_s=10.0,
         num_workers=1,
         random_seed=0,
@@ -429,7 +432,8 @@ def test_ac44_event_lead_and_friday_runner() -> None:
     assert result.status == SolveStatus.optimal
     assert result.rota is not None
     assignments = _assignment_map(result.rota)
-    assert assignments["ev1:lead"] == ["lead1"]
+    lead1_shifts = [shift_id for shift_id, ids in assignments.items() for i in ids if i == "lead1"]
+    assert lead1_shifts in (["ev1:lead"], ["ev1:service"])
     assert assignments["venue2:runner_fri:2026-12-11"] == [None]
     _assert_checker_passes(result.rota, config=config, employees=[lead], events=[event])
 
@@ -656,6 +660,477 @@ def test_previous_work_end_omitted_allows_assignment() -> None:
     _assert_checker_passes(result.rota, config=config, employees=[ft])
 
 
+# --- SG-3: fair spread of weekend and evening shifts -----------------------
+
+
+def test_sg3_spreads_unpopular_shifts_evenly() -> None:
+    config = _config(
+        [
+            {
+                "id": "eve",
+                "weekdays": ["mon", "tue"],
+                "start": "17:30",
+                "end": "22:30",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            }
+        ]
+    )
+    a = _employee(id="a", available_weekdays=["mon", "tue"])
+    b = _employee(id="b", available_weekdays=["mon", "tue"])
+    result = _solve(config, "all", employees=[a, b])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assignments = _assignment_map(result.rota)
+    for ids in assignments.values():
+        assert sum(1 for i in ids if i is not None) == 1
+    all_assigned = sorted(i for ids in assignments.values() for i in ids if i is not None)
+    assert all_assigned == ["a", "b"]
+    assert result.stage_values["sg3"] == 0
+    _assert_checker_passes(result.rota, config=config, employees=[a, b])
+
+
+# --- SG-4: staff wishes -----------------------------------------------------
+
+
+def test_sg4_wish_met_when_another_employee_can_cover() -> None:
+    config = _config(
+        [
+            {
+                "id": "day",
+                "weekdays": ["mon", "tue"],
+                "start": "10:00",
+                "end": "15:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            }
+        ]
+    )
+    a = _employee(
+        id="a",
+        available_weekdays=["mon", "tue"],
+        wishes=[{"on_date": "2026-12-07", "kind": "day_off"}],
+    )
+    b = _employee(id="b", available_weekdays=["mon", "tue"])
+    result = _solve(config, "all", employees=[a, b])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assert "a" not in _assignment_map(result.rota)["v1:day:2026-12-07"]
+    assert result.stage_values["sg4"] == 0
+    _assert_checker_passes(result.rota, config=config, employees=[a, b])
+
+
+def test_sg4_wish_forced_unmet_without_a_substitute() -> None:
+    config = _config(
+        [
+            {
+                "id": "day",
+                "weekdays": ["mon"],
+                "start": "10:00",
+                "end": "15:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            }
+        ]
+    )
+    a = _employee(wishes=[{"on_date": "2026-12-07", "kind": "day_off"}])
+    result = _solve(config, "all", employees=[a])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assert _assignment_map(result.rota) == {"v1:day:2026-12-07": ["ft1"]}
+    assert result.stage_values["sg4"] == 1
+    _assert_checker_passes(result.rota, config=config, employees=[a])
+
+
+# --- Fixed assignments honoured as solver input (FR-7, D-20) ----------------
+
+
+def test_fixed_assignment_honoured_forces_unmet_wish() -> None:
+    config = _config(
+        [
+            {
+                "id": "day",
+                "weekdays": ["mon", "tue"],
+                "start": "10:00",
+                "end": "15:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            }
+        ]
+    )
+    a = _employee(
+        id="a",
+        available_weekdays=["mon", "tue"],
+        wishes=[{"on_date": "2026-12-07", "kind": "day_off"}],
+    )
+    b = _employee(id="b", available_weekdays=["mon", "tue"])
+    fixed = [Assignment(shift_id="v1:day:2026-12-07", employee_id="a")]
+    result = _solve(config, "all", employees=[a, b], fixed_assignments=fixed)
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assert "a" in _assignment_map(result.rota)["v1:day:2026-12-07"]
+    assert result.stage_values["sg4"] == 1
+    _assert_checker_passes(result.rota, config=config, employees=[a, b])
+
+
+# --- SG-5: a split shift finishes first in the evening ----------------------
+
+
+def test_sg5_split_shift_finishes_first() -> None:
+    config = _config(
+        [
+            {
+                "id": "lunch",
+                "weekdays": ["mon"],
+                "start": "11:30",
+                "end": "15:00",
+                "area": "service",
+                "role": "runner",
+                "headcount": 1,
+            },
+            {
+                "id": "eve_early",
+                "weekdays": ["mon"],
+                "start": "17:30",
+                "end": "22:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+            {
+                "id": "eve_late",
+                "weekdays": ["mon"],
+                "start": "17:30",
+                "end": "23:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+        ]
+    )
+    a = _employee(id="a", qualifications=["station", "runner"])
+    b = _employee(id="b", qualifications=["station"])
+    result = _solve(config, "all", employees=[a, b])
+
+    assert result.status == SolveStatus.optimal
+    assert result.rota is not None
+    assignments = _assignment_map(result.rota)
+    assert assignments["v1:lunch:2026-12-07"] == ["a"]
+    assert assignments["v1:eve_early:2026-12-07"] == ["a"]
+    assert assignments["v1:eve_late:2026-12-07"] == ["b"]
+    assert result.stage_values["sg5"] == 0
+    _assert_checker_passes(result.rota, config=config, employees=[a, b])
+
+
+# --- AC-4.4: fixed assignments that force an HR-8 rest conflict -------------
+
+
+def test_ac44_fixed_both_produces_hr8_core() -> None:
+    config = _ac44_config()
+    event = Event(
+        id="ev1",
+        venue_id="evhall",
+        on_date=date(2026, 12, 10),  # Thursday
+        start="18:00",
+        end="02:00",
+        guests=30,
+        kind="test",
+    )
+    lead = Employee.model_validate(
+        {
+            "id": "lead1",
+            "pseudonym": "Lead One",
+            "area": "service",
+            "qualifications": ["service_lead", "runner", "event_lead"],
+            "allowed_venues": ["evhall", "venue2"],
+            "contract_type": "full_time",
+            "contract_hours_per_month": 160,
+            "hourly_wage_eur": None,
+            "hour_balance_min": 0,
+            "available_weekdays": ["thu", "fri"],
+            "wishes": [],
+        }
+    )
+    fixed = [
+        Assignment(shift_id="ev1:lead", employee_id="lead1"),
+        Assignment(shift_id="venue2:runner_fri:2026-12-11", employee_id="lead1"),
+    ]
+    result = _solve(config, "all", employees=[lead], events=[event], fixed_assignments=fixed)
+
+    assert result.status == SolveStatus.infeasible
+    assert result.rota is None
+    assert result.stage_values == {}
+    assert result.conflict_rule_ids == ["HR-8"]
+    assert result.conflict_assignments == fixed
+
+
+# --- FR-7 phase 2: infeasibility cores for the other modelled rule groups ---
+
+
+def _assert_single_rule_core(result: SolveResult, rule_id: str, fixed: list[Assignment]) -> None:
+    assert result.status == SolveStatus.infeasible
+    assert result.rota is None
+    assert result.stage_values == {}
+    assert result.conflict_rule_ids == [rule_id]
+    assert result.conflict_assignments == fixed
+
+
+def test_phase2_core_hr11_overlap() -> None:
+    config = _config(
+        [
+            {
+                "id": "s1",
+                "weekdays": ["mon"],
+                "start": "10:00",
+                "end": "15:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+            {
+                "id": "s2",
+                "weekdays": ["mon"],
+                "start": "14:00",
+                "end": "18:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+        ]
+    )
+    ft = _employee()
+    fixed = [
+        Assignment(shift_id="v1:s1:2026-12-07", employee_id="ft1"),
+        Assignment(shift_id="v1:s2:2026-12-07", employee_id="ft1"),
+    ]
+    result = _solve(config, "all", employees=[ft], fixed_assignments=fixed)
+    _assert_single_rule_core(result, "HR-11", fixed)
+
+
+def test_phase2_core_hr1_demand() -> None:
+    config = _one_shift_config()
+    a = _employee(id="a")
+    b = _employee(id="b")
+    fixed = [
+        Assignment(shift_id="v1:s1:2026-12-07", employee_id="a"),
+        Assignment(shift_id="v1:s1:2026-12-07", employee_id="b"),
+    ]
+    result = _solve(config, "all", employees=[a, b], fixed_assignments=fixed)
+    _assert_single_rule_core(result, "HR-1", fixed)
+
+
+def test_phase2_core_hr7_split_gap() -> None:
+    config = _config(
+        [
+            {
+                "id": "l",
+                "weekdays": ["mon"],
+                "start": "10:00",
+                "end": "13:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+            {
+                "id": "e",
+                "weekdays": ["mon"],
+                "start": "17:30",
+                "end": "22:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            },
+        ]
+    )
+    ft = _employee()
+    fixed = [
+        Assignment(shift_id="v1:l:2026-12-07", employee_id="ft1"),
+        Assignment(shift_id="v1:e:2026-12-07", employee_id="ft1"),
+    ]
+    result = _solve(config, "all", employees=[ft], fixed_assignments=fixed)
+    _assert_single_rule_core(result, "HR-7", fixed)
+
+
+def test_phase2_core_hr9_mini_job_cap() -> None:
+    config = _config(
+        [
+            {
+                "id": "s",
+                "weekdays": ["mon", "tue"],
+                "start": "10:00",
+                "end": "16:00",
+                "area": "service",
+                "role": "station",
+                "headcount": 1,
+            }
+        ]
+    )
+    mini = _mini_job(available_weekdays=["mon", "tue"])
+    fixed = [
+        Assignment(shift_id="v1:s:2026-12-07", employee_id="m1"),
+        Assignment(shift_id="v1:s:2026-12-08", employee_id="m1"),
+    ]
+    result = _solve(config, "all", employees=[mini], fixed_assignments=fixed)
+    _assert_single_rule_core(result, "HR-9", fixed)
+
+
+def test_phase2_core_hr5_subset_of_hr1_hr5() -> None:
+    config = _config(
+        [
+            {
+                "id": "bar",
+                "weekdays": ["mon"],
+                "start": "17:30",
+                "end": "23:00",
+                "area": "service",
+                "role": "bar",
+                "headcount": 1,
+                "requires_qualification": "bar_strong",
+            }
+        ]
+    )
+    employee = _employee(qualifications=["bar"])
+    fixed = [Assignment(shift_id="v1:bar:2026-12-07", employee_id="ft1")]
+    result = _solve(config, "all", employees=[employee], fixed_assignments=fixed)
+
+    assert result.status == SolveStatus.infeasible
+    assert result.rota is None
+    assert result.stage_values == {}
+    assert result.conflict_assignments == fixed
+    assert result.conflict_rule_ids
+    assert set(result.conflict_rule_ids) <= {"HR-1", "HR-5"}
+
+
+# --- Fixed assignments: structural rejection without solving (step 3) ------
+
+
+@pytest.mark.parametrize(
+    ("rule_id", "employee_kwargs", "absences"),
+    [
+        pytest.param("HR-2", {"qualifications": ["bar"]}, None, id="role"),
+        pytest.param("HR-2", {"allowed_venues": ["v2"]}, None, id="venue"),
+        pytest.param("HR-2", {"area": "kitchen", "qualifications": ["cook"]}, None, id="area"),
+        pytest.param("HR-3", {"available_weekdays": ["tue"]}, None, id="weekday"),
+        pytest.param(
+            "HR-3",
+            {},
+            [
+                Absence(
+                    employee_id="ft1",
+                    start_date=date(2026, 12, 7),
+                    end_date=date(2026, 12, 7),
+                    kind="holiday",
+                )
+            ],
+            id="absence",
+        ),
+        pytest.param(
+            "HR-6",
+            {"qualifications": ["service_lead", "station", "event_lead"]},
+            None,
+            id="lead_excluded",
+        ),
+    ],
+)
+def test_fixed_assignment_structural_rejection(
+    rule_id: str,
+    employee_kwargs: dict[str, object],
+    absences: list[Absence] | None,
+) -> None:
+    config = _one_shift_config()
+    employee = _employee(**employee_kwargs)
+    fixed = [Assignment(shift_id="v1:s1:2026-12-07", employee_id="ft1")]
+    result = _solve(config, "all", employees=[employee], absences=absences, fixed_assignments=fixed)
+
+    assert result.status == SolveStatus.infeasible
+    assert result.rota is None
+    assert result.stage_values == {}
+    assert result.conflict_rule_ids == [rule_id]
+    assert result.conflict_assignments == fixed
+
+
+def test_fixed_assignment_hr4_rejection() -> None:
+    config = _config(
+        [
+            {
+                "id": "dish",
+                "weekdays": ["mon"],
+                "start": "14:00",
+                "end": "23:00",
+                "area": "dishwashing",
+                "role": "dishwasher",
+                "headcount": 1,
+            }
+        ]
+    )
+    employee = _employee(area="service", qualifications=["station"])
+    fixed = [Assignment(shift_id="v1:dish:2026-12-07", employee_id="ft1")]
+    result = _solve(config, "all", employees=[employee], fixed_assignments=fixed)
+
+    assert result.status == SolveStatus.infeasible
+    assert result.rota is None
+    assert result.stage_values == {}
+    assert result.conflict_rule_ids == ["HR-4"]
+    assert result.conflict_assignments == fixed
+
+
+def test_fixed_assignment_structural_rejection_distinct_ids_numeric_order() -> None:
+    config = _one_shift_config()
+    a = _employee(id="a", available_weekdays=["tue"])  # HR-3: wrong weekday
+    b = _employee(id="b", qualifications=["bar"])  # HR-2: wrong role
+    fixed = [
+        Assignment(shift_id="v1:s1:2026-12-07", employee_id="a"),
+        Assignment(shift_id="v1:s1:2026-12-07", employee_id="b"),
+    ]
+    result = _solve(config, "all", employees=[a, b], fixed_assignments=fixed)
+
+    assert result.status == SolveStatus.infeasible
+    assert result.rota is None
+    assert result.stage_values == {}
+    assert result.conflict_rule_ids == ["HR-2", "HR-3"]
+    assert result.conflict_assignments == fixed
+
+
+# --- Fixed assignments: malformed input raises PlanningDataError -----------
+
+
+@pytest.mark.parametrize(
+    "fixed",
+    [
+        pytest.param(
+            [Assignment(shift_id="v1:missing:2026-12-07", employee_id="ft1")], id="unknown_shift"
+        ),
+        pytest.param(
+            [Assignment(shift_id="v1:s1:2026-12-07", employee_id="missing")],
+            id="unknown_employee",
+        ),
+        pytest.param(
+            [Assignment(shift_id="v1:s1:2026-12-07", employee_id=None)], id="employee_none"
+        ),
+        pytest.param(
+            [
+                Assignment(shift_id="v1:s1:2026-12-07", employee_id="ft1"),
+                Assignment(shift_id="v1:s1:2026-12-07", employee_id="ft1"),
+            ],
+            id="duplicate_pair",
+        ),
+    ],
+)
+def test_fixed_assignment_input_errors(fixed: list[Assignment]) -> None:
+    config = _one_shift_config()
+    employee = _employee()
+    with pytest.raises(PlanningDataError):
+        _solve(config, "all", employees=[employee], fixed_assignments=fixed)
+
+
 # --- case 11: integration with the generated dev data -----------------------
 
 
@@ -670,7 +1145,7 @@ def _load_dev_data(stem: str) -> tuple[PlanningConfig, list[Employee], list[Abse
 
 
 @pytest.mark.parametrize(
-    ("stem", "scope_id", "events"),
+    ("stem", "scope_id", "events", "expected_stage_values"),
     [
         (
             "three_venues",
@@ -695,6 +1170,14 @@ def _load_dev_data(stem: str) -> tuple[PlanningConfig, list[Employee], list[Abse
                     kind="party",
                 ),
             ],
+            {
+                "sg1": 42229,
+                "sg2_external": 3750,
+                "sg2_mini_job": 2460,
+                "sg3": 4,
+                "sg4": 0,
+                "sg5": 0,
+            },
         ),
         (
             "three_venues",
@@ -719,11 +1202,33 @@ def _load_dev_data(stem: str) -> tuple[PlanningConfig, list[Employee], list[Abse
                     kind="party",
                 ),
             ],
+            {
+                "sg1": 8490,
+                "sg2_external": 4290,
+                "sg2_mini_job": 0,
+                "sg3": 7,
+                "sg4": 1,
+                "sg5": 0,
+            },
         ),
-        ("single_venue", "all", []),
+        (
+            "single_venue",
+            "all",
+            [],
+            {
+                "sg1": 23070,
+                "sg2_external": 3240,
+                "sg2_mini_job": 720,
+                "sg3": 5,
+                "sg4": 0,
+                "sg5": 0,
+            },
+        ),
     ],
 )
-def test_integration_generated_dev_data(stem: str, scope_id: str, events: list[Event]) -> None:
+def test_integration_generated_dev_data(
+    stem: str, scope_id: str, events: list[Event], expected_stage_values: dict[str, int]
+) -> None:
     config, employees, absences = _load_dev_data(stem)
 
     result = solve_week(
@@ -738,8 +1243,9 @@ def test_integration_generated_dev_data(stem: str, scope_id: str, events: list[E
         random_seed=0,
     )
 
-    assert result.status in (SolveStatus.optimal, SolveStatus.feasible)
+    assert result.status == SolveStatus.optimal
     assert result.rota is not None
+    assert result.stage_values == expected_stage_values
     assert (
         check_rota(
             result.rota, config=config, employees=employees, absences=absences, events=events

@@ -1,4 +1,5 @@
-"""CP-SAT solver: hard rules HR-1 to HR-9, HR-11, staged SG-1/SG-2 (FR-6, D-19)."""
+"""CP-SAT solver: hard rules HR-1 to HR-9, HR-11, staged SG-1 to SG-5, fixed
+assignments and the FR-7 infeasibility core (FR-6, FR-7, D-19, D-20)."""
 
 from __future__ import annotations
 
