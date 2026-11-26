@@ -1,15 +1,15 @@
 """Streamlit app: rota grid, plan status, pending-change confirmation, warnings and a
-developer plan/replan action (FR-3, FR-15-FR-17, FR-22, NFR-4, NFR-6, NFR-7, §15
-UX-1-UX-6, SG-4, HR-9, D-22, D-23, D-24, D-25).
+developer plan/replan action (FR-3, FR-4, FR-15-FR-17, FR-22, NFR-4, NFR-6, NFR-7, §15
+UX-1-UX-6, SG-4, HR-9, D-22, D-23, D-24, D-25, D-26).
 
 Run with: uv run streamlit run src/shift_planner/ui/app.py
 
-Logic lives in shift_planner.ui.grid and shift_planner.agent.pending; this module only
-wires data sources to the solver/re-planner and renders. No tool-calling agent yet: the
-developer actions call the solver directly, for a demo and test path that does not
-depend on the model (D-24). A proposed rota is held as a pending change in the session
-until the manager confirms (publishes, after re-reading the week's inputs) or rejects it
-(FR-3, D-25).
+Logic lives in shift_planner.ui.grid and shift_planner.agent; this module only wires
+data sources to the proposal function and renders. The developer actions and the
+agent's solve_week tool share one proposal function (shift_planner.agent.propose_week),
+so the developer actions keep a demo and test path that does not depend on the model
+(D-24). A proposed rota is held as a pending change in the session until the manager
+confirms (publishes, after re-reading the week's inputs) or rejects it (FR-3, D-25).
 """
 
 from __future__ import annotations
@@ -21,17 +21,22 @@ from pathlib import Path
 
 import streamlit as st
 
-from shift_planner.agent.pending import PendingChange, PendingChangeKind
+from shift_planner.agent import (
+    AgentConfigError,
+    AgentSettings,
+    PendingChange,
+    load_agent_settings,
+    propose_week,
+)
 from shift_planner.config.loader import ConfigError, load_config
 from shift_planner.config.schema import PlanningConfig
 from shift_planner.data.adapters.file import FileAbsenceSource, FileEmployeeSource
 from shift_planner.data.sources import DataSourceError
 from shift_planner.data.week_inputs import WeekInputs, load_week_inputs
-from shift_planner.domain.demand import PlanningDataError, build_shift_instances
+from shift_planner.domain.demand import PlanningDataError
 from shift_planner.domain.planning import Rota
 from shift_planner.domain.staff import Employee
-from shift_planner.solver.replan import replan_week
-from shift_planner.solver.solve import SolveStatus, solve_week
+from shift_planner.solver.solve import SolveStatus
 from shift_planner.store import (
     AbsenceStore,
     EventStore,
@@ -56,7 +61,14 @@ CONFIG_DIR = REPO_ROOT / "config"
 DATA_DIR = REPO_ROOT / "data" / "generated"
 
 _DAY_ABBR = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-_ERROR_TYPES = (ConfigError, DataSourceError, PlanningDataError, InputStoreError, RotaStoreError)
+_ERROR_TYPES = (
+    AgentConfigError,
+    ConfigError,
+    DataSourceError,
+    PlanningDataError,
+    InputStoreError,
+    RotaStoreError,
+)
 
 PendingKey = tuple[str, str, date]
 
@@ -195,76 +207,35 @@ def _load_inputs(stem: str, scope_id: str, week_start: date, rota_store: RotaSto
     )
 
 
-def _plan_week(config: PlanningConfig, stem: str, scope_id: str, week_start: date) -> None:
+def _propose_week(
+    config: PlanningConfig,
+    stem: str,
+    scope_id: str,
+    week_start: date,
+    settings: AgentSettings,
+) -> None:
     rota_store = RotaStore(_db_path(stem))
     inputs = _load_inputs(stem, scope_id, week_start, rota_store)
     with st.spinner("Planning..."):
-        result = solve_week(
+        result = propose_week(
             config,
             scope_id,
             week_start,
-            employees=inputs.employees,
-            absences=inputs.absences,
-            events=inputs.events,
-            previous_work_end=inputs.previous_work_end or None,
-            time_limit_s=30,
-            num_workers=8,
-            random_seed=0,
+            inputs=inputs,
+            rota_store=rota_store,
+            time_limit_s=settings.solver_time_limit_s,
+            num_workers=settings.solver_num_workers,
+            random_seed=settings.solver_random_seed,
         )
 
-    if result.rota is None:
-        st.session_state["errors"].append(_no_plan_message(result.status, result.conflict_rule_ids))
-        return
-
-    key: PendingKey = (stem, scope_id, week_start)
-    version = rota_store.next_version(scope_id, week_start)
-    rota = result.rota.model_copy(update={"version": version})
-    shifts = build_shift_instances(config, scope_id, week_start, inputs.events)
-    st.session_state["pending"][key] = PendingChange(
-        kind=PendingChangeKind.rota_proposal,
-        rota=rota,
-        solve_status=result.status,
-        shifts=shifts,
-        base_version=None,
-        changes=[],
-    )
-
-
-def _replan_week(config: PlanningConfig, stem: str, scope_id: str, week_start: date) -> None:
-    rota_store = RotaStore(_db_path(stem))
-    inputs = _load_inputs(stem, scope_id, week_start, rota_store)
-    published = rota_store.latest(scope_id, week_start)
-    assert published is not None, "replan_week button is disabled without a published version"
-
-    with st.spinner("Planning..."):
-        result = replan_week(
-            config,
-            published,
-            employees=inputs.employees,
-            absences=inputs.absences,
-            events=inputs.events,
-            previous_work_end=inputs.previous_work_end or None,
-            time_limit_s=30,
-            num_workers=8,
-            random_seed=0,
-        )
-
-    if result.solve_result.rota is None:
+    if result.pending is None:
         st.session_state["errors"].append(
             _no_plan_message(result.solve_result.status, result.solve_result.conflict_rule_ids)
         )
         return
 
     key: PendingKey = (stem, scope_id, week_start)
-    shifts = build_shift_instances(config, scope_id, week_start, inputs.events)
-    st.session_state["pending"][key] = PendingChange(
-        kind=PendingChangeKind.rota_proposal,
-        rota=result.solve_result.rota,
-        solve_status=result.solve_result.status,
-        shifts=shifts,
-        base_version=published.version,
-        changes=result.changes,
-    )
+    st.session_state["pending"][key] = result.pending
 
 
 def _render_pending_panel(
@@ -376,6 +347,16 @@ def _render_rota(config: PlanningConfig, stem: str, scope_id: str, week_start: d
     _render_warnings(build_warnings(rota, shifts, employees, config), config)
 
 
+def _limits_caption(settings: AgentSettings) -> str:
+    return (
+        f"Agent limits: {settings.max_tool_calls_per_turn} tool calls and "
+        f"{settings.max_model_calls_per_turn} model calls per message · "
+        f"{settings.model_max_retries} model retries · model timeout "
+        f"{settings.model_timeout_s:g} s · solver time limit "
+        f"{settings.solver_time_limit_s:g} s · model {settings.chat_model}"
+    )
+
+
 def main() -> None:
     st.set_page_config(page_title="Shift Planner", layout="wide")
     st.session_state.setdefault("errors", [])
@@ -383,6 +364,7 @@ def main() -> None:
 
     config: PlanningConfig | None = None
     scope_id: str | None = None
+    settings: AgentSettings | None = None
     week_start = _default_week()
     plan_clicked = False
     replan_clicked = False
@@ -410,6 +392,13 @@ def main() -> None:
         )
 
         with st.expander("Developer"):
+            try:
+                settings = load_agent_settings()
+            except AgentConfigError as exc:
+                st.error(str(exc))
+            else:
+                st.caption(_limits_caption(settings))
+
             published_versions: list[int] = []
             if scope_id is not None:
                 published_versions = RotaStore(_db_path(stem)).versions(scope_id, week_start)
@@ -424,15 +413,15 @@ def main() -> None:
                 disabled=not published_versions,
             )
 
-    if plan_clicked and config is not None and scope_id is not None:
+    if plan_clicked and config is not None and scope_id is not None and settings is not None:
         try:
-            _plan_week(config, stem, scope_id, week_start)
+            _propose_week(config, stem, scope_id, week_start, settings)
         except _ERROR_TYPES as exc:
             st.session_state["errors"].append(str(exc))
 
-    if replan_clicked and config is not None and scope_id is not None:
+    if replan_clicked and config is not None and scope_id is not None and settings is not None:
         try:
-            _replan_week(config, stem, scope_id, week_start)
+            _propose_week(config, stem, scope_id, week_start, settings)
         except _ERROR_TYPES as exc:
             st.session_state["errors"].append(str(exc))
 

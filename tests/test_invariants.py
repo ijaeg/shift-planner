@@ -30,6 +30,10 @@ def test_no_venue_name_appears_under_src() -> None:
     src_files = list((REPO_ROOT / "src").rglob("*.py"))
     assert src_files, "expected source files under src/"
 
+    md_files = list((REPO_ROOT / "src").rglob("*.md"))
+    assert md_files, "expected at least one .md file under src/ (e.g. the system prompt)"
+    src_files += md_files
+
     for path in src_files:
         text = path.read_text().lower()
         for name in names:
