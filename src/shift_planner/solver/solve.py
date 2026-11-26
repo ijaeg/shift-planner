@@ -1,4 +1,5 @@
-"""Staged CP-SAT solve: SG-1 to SG-5 and the FR-7 infeasibility core (D-9, D-19, D-20)."""
+"""Staged CP-SAT solve: SG-1 to SG-5, the FR-7 infeasibility core and
+locked shifts for re-planning (D-9, D-19, D-20, D-21)."""
 
 from __future__ import annotations
 
@@ -104,6 +105,7 @@ def _infeasibility_core(
     events: list[Event],
     previous_work_end: Mapping[str, datetime] | None,
     fixed_assignments: list[Assignment] | None,
+    locked_shift_ids: set[str] | None,
     time_limit_s: float,
     random_seed: int,
 ) -> tuple[list[str], list[Assignment]]:
@@ -112,7 +114,8 @@ def _infeasibility_core(
 
     Only reached once phase 1 (sg1) is infeasible with structurally valid
     fixed assignments (D-20); num_workers = 1 because CP-SAT computes
-    assumption cores single-threaded only.
+    assumption cores single-threaded only. Locked shifts (FR-22, D-21) are
+    passed through unchanged so phase 2 sees the same locks as phase 1.
     """
     built = build_model(
         config,
@@ -123,6 +126,7 @@ def _infeasibility_core(
         events=events,
         previous_work_end=previous_work_end,
         fixed_assignments=fixed_assignments,
+        locked_shift_ids=locked_shift_ids,
         assumption_mode=True,
     )
     solver = cp_model.CpSolver()
@@ -154,6 +158,7 @@ def solve_week(
     events: list[Event],
     previous_work_end: Mapping[str, datetime] | None = None,
     fixed_assignments: list[Assignment] | None = None,
+    locked_shift_ids: set[str] | None = None,
     time_limit_s: float = 30.0,
     num_workers: int = 8,
     random_seed: int = 0,
@@ -168,6 +173,7 @@ def solve_week(
         events=events,
         previous_work_end=previous_work_end,
         fixed_assignments=fixed_assignments,
+        locked_shift_ids=locked_shift_ids,
     )
 
     if built.fixed_assignment_conflicts:
@@ -350,6 +356,7 @@ def solve_week(
                     events=events,
                     previous_work_end=previous_work_end,
                     fixed_assignments=fixed_assignments,
+                    locked_shift_ids=locked_shift_ids,
                     time_limit_s=remaining_budget,
                     random_seed=random_seed,
                 )
