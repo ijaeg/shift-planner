@@ -1,6 +1,6 @@
 # Product Spec: Shift Planner Agent
 
-**Status:** Draft 0.10 · 26 Nov 2026 · Owner: Ingo Jäger
+**Status:** Draft 0.11 · 26 Nov 2026 · Owner: Ingo Jäger
 **Course:** Turing College AI Engineering, Capstone, Case 2 "AI agent for task automation"
 
 This spec is the single source of truth for scope and behaviour. README, NOTES and code must match it. Requirement IDs (`S-`, `HR-`, `SG-`, `FR-`, `NFR-`, `EV-`, `UX-`) are referenced in commits, tests and evaluation reports. Values marked **(verify)** must be checked against the primary source before implementation. Values marked **(assumption)** are listed in §13 and replaced once confirmed.
@@ -152,7 +152,7 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 ### 6.3 Memory and data
 
 - FR-10 (Must) Manager rules persist across sessions (SQLite).
-- FR-11 (Must) Data sources behind interfaces (`EmployeeSource`, `AbsenceSource`; ports and adapters). Default: file adapter reading generated data.
+- FR-11 (Must) Data sources behind interfaces (`EmployeeSource`, `AbsenceSource`, `EventSource`; ports and adapters). Default: file adapter reading generated data; events and absences entered via chat are kept in the SQLite store and merged with the file data per week.
 - FR-12 (Should) Mock HR adapter: small mock server delivering employees and absences in the format of the Personio API v1; tests use mocked HTTP.
 - FR-13 (Must) Parametrised generator script for sample data; sample data is never edited by hand.
 - FR-14 (Must) Two sample venue configurations to show that nothing depends on fixed venues.
@@ -304,6 +304,7 @@ Answered by the expert on 25 Nov 2026: Q-2, Q-3, Q-4, Q-6 (statutory values appl
 | D-20 | 26 Nov 2026 | SG-3 as spread (largest minus smallest count of weekend and evening shifts) per group of area and contract type; SG-4 as count of unmet day-off wishes; SG-5 as minutes the later part of a split shift ends after the earliest-ending overlapping shift; the solver accepts fixed assignments, and phase 2 uses one assumption literal per rule group and per fixed assignment | the spread is the fairness measure of EV-2 and easy to explain; grouping by contract type keeps part-time staff from being measured against full-time staff; without manager input the external placeholder makes every model feasible, so infeasibility needs fixed assignments (also the basis of FR-22) or manager rules (HR-10), and a literal per fixed assignment names the affected person and shift (AC-4.1) |
 | D-21 | 26 Nov 2026 | Re-planning frees only the slots of assignments that are no longer valid, a whole shift only when its headcount went down or on request; unaffected shifts including their external slots stay frozen; a conflicting accepted substitute is reported as infeasible instead of releasing more assignments; SG-6 is not modelled | fewest changes for AC-2.4 without an extra objective; whether a substitute may push out another assignment is the manager's decision (S-4); prototype: one sick day changes 2 assignments, a free re-solve 32 of 57 |
 | D-22 | 26 Nov 2026 | The rota store (SQLite) keeps only confirmed rotas, as `published` versions per planning scope and week; a proposed rota stays a pending change in the session. It accepts only the next version number, re-checks every rota with the checker including the end of work in the previous published week, stores a snapshot of the week's shift instances with each version, and refuses a rota for a week whose following week is already published if a person who works in the following week would end work later than in the stored version or did not work in the stored version | AC-1.5 and FR-3 store nothing before confirmation; NFR-10 needs the checker as gate; the snapshot keeps the end of work, the grid and the PDF of a published rota independent of later config or event changes; a later end of work can only shorten the rest before the following week, so the refusal keeps that week legal without repeating the checker's rules |
+| D-23 | 26 Nov 2026 | Events and absences entered via chat are stored in the same SQLite database as the rotas; a new event is validated with the demand builder before it is stored, the generated absence file stays read-only, stored absences can be deleted by their number, and one function merges employees, absences, events and the previous end of work for a planning scope and week | sample data is never edited by hand (FR-13); the demand builder already holds the event rules, so they are not repeated; solver, checker, rota store and agent tools read the same inputs from one place |
 
 ## 15. UX
 
