@@ -64,6 +64,42 @@ def test_app_starts_with_defaults(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert any("No rota for this week yet" in info.value for info in at.info)
 
 
+# --- FR-4, D-26: developer section shows the agent's execution limits ----------
+
+
+def test_app_shows_agent_limits_caption(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    monkeypatch.setenv("SHIFT_PLANNER_MAX_TOOL_CALLS_PER_TURN", "4")
+    at = AppTest.from_file(str(APP_PATH))
+    at.run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any(
+        caption.value
+        == (
+            "Agent limits: 4 tool calls and 10 model calls per message · "
+            "2 model retries · model timeout 60 s · solver time limit 30 s · "
+            "model openai/gpt-5-mini"
+        )
+        for caption in at.caption
+    )
+
+
+def test_app_shows_invalid_agent_settings_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    monkeypatch.setenv("SHIFT_PLANNER_MAX_MODEL_CALLS_PER_TURN", "0")
+    at = AppTest.from_file(str(APP_PATH))
+    at.run(timeout=60)
+
+    assert not at.exception
+    assert [error.value for error in at.error] == [
+        "invalid agent settings: SHIFT_PLANNER_MAX_MODEL_CALLS_PER_TURN"
+    ]
+
+
 # --- 9: plan a week via the developer action -----------------------------------
 
 

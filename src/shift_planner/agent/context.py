@@ -1,0 +1,28 @@
+"""Run context the agent's tools read from: the planning scope, data access and the
+pending-change sink, all supplied by the app, never by the model (FR-3, FR-21, D-26)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
+
+from shift_planner.agent.pending import PendingChange
+from shift_planner.agent.settings import AgentSettings
+from shift_planner.config.schema import PlanningConfig
+from shift_planner.data.week_inputs import WeekInputs
+from shift_planner.store import RotaStore
+
+
+@dataclass(frozen=True)
+class AgentContext:
+    config: PlanningConfig
+    scope_id: str
+    rota_store: RotaStore
+    load_inputs: Callable[[date], WeekInputs]
+    on_pending: Callable[[PendingChange], None]
+    settings: AgentSettings
+    today: date
+
+
+__all__ = ["AgentContext"]
