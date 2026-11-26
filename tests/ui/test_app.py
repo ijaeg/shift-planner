@@ -9,8 +9,9 @@ from streamlit.testing.v1 import AppTest
 from shift_planner.config.loader import load_config
 from shift_planner.data.adapters.file import FileAbsenceSource, FileEmployeeSource
 from shift_planner.domain.planning import Event
+from shift_planner.domain.staff import Absence
 from shift_planner.solver.solve import SolveStatus, solve_week
-from shift_planner.store import EventStore, RotaStore
+from shift_planner.store import AbsenceStore, EventStore, RotaStore
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 APP_PATH = REPO_ROOT / "src" / "shift_planner" / "ui" / "app.py"
@@ -131,3 +132,250 @@ def test_app_shows_published_rota(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert not at.error
     assert any("Published v1" in md.value for md in at.markdown)
     assert len(at.tabs) == 3
+
+
+def _run_to_service_week(tmp_path: Path) -> AppTest:
+    at = AppTest.from_file(str(APP_PATH))
+    at.run(timeout=60)
+    at.get_by_key("config").select("three_venues").run(timeout=60)
+    at.get_by_key("scope").select("Service").run(timeout=60)
+    at.get_by_key("week").set_value(WEEK_START).run(timeout=60)
+    return at
+
+
+# --- A1: confirm a first proposal -----------------------------------------------
+
+
+def test_app_confirm_pending_plan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    config = load_config(REPO_ROOT / "config" / "three_venues.yaml")
+    event_store = EventStore(tmp_path / "three_venues.db")
+    for event in _three_venues_events():
+        event_store.add_event(event, config=config)
+
+    at = _run_to_service_week(tmp_path)
+    at.get_by_key("plan_week").click().run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any("New rota v1: 57 slots: 46 internal, 11 external" in md.value for md in at.markdown)
+
+    at.get_by_key("confirm_pending").click().run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any("Published v1" in md.value for md in at.markdown)
+    assert not any("Pending change" in md.value for md in at.markdown)
+    store = RotaStore(tmp_path / "three_venues.db")
+    assert store.versions("service", WEEK_START) == [1]
+    assert at.get_by_key("plan_week").disabled is True
+    assert at.get_by_key("replan_week").disabled is False
+
+
+# --- A2: reject a first proposal -------------------------------------------------
+
+
+def test_app_reject_pending_plan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    config = load_config(REPO_ROOT / "config" / "three_venues.yaml")
+    event_store = EventStore(tmp_path / "three_venues.db")
+    for event in _three_venues_events():
+        event_store.add_event(event, config=config)
+
+    at = _run_to_service_week(tmp_path)
+    at.get_by_key("plan_week").click().run(timeout=60)
+
+    at.get_by_key("reject_pending").click().run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any("No rota for this week yet" in info.value for info in at.info)
+    store = RotaStore(tmp_path / "three_venues.db")
+    assert store.versions("service", WEEK_START) == []
+
+
+# --- A3: re-plan after a new absence, inspect the change table, then confirm ----
+
+
+def test_app_replan_after_absence_then_confirm(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    config, employees, absences = _load_three_venues()
+    events = _three_venues_events()
+    event_store = EventStore(tmp_path / "three_venues.db")
+    for event in events:
+        event_store.add_event(event, config=config)
+
+    solved = solve_week(
+        config,
+        "service",
+        WEEK_START,
+        employees=employees,
+        absences=absences,
+        events=events,
+        time_limit_s=20.0,
+        num_workers=1,
+        random_seed=0,
+    )
+    assert solved.status == SolveStatus.optimal
+    assert solved.rota is not None
+
+    store = RotaStore(tmp_path / "three_venues.db")
+    rota_v1 = solved.rota.model_copy(update={"version": 1})
+    store.publish(rota_v1, config=config, employees=employees, absences=absences, events=events)
+
+    AbsenceStore(tmp_path / "three_venues.db").add_absence(
+        Absence(
+            employee_id="service-04",
+            start_date=date(2026, 12, 11),
+            end_date=date(2026, 12, 11),
+            kind="unavailable",
+        ),
+        employees=employees,
+    )
+
+    at = _run_to_service_week(tmp_path)
+    at.get_by_key("replan_week").click().run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any("Optimal plan · proposed v2" in md.value for md in at.markdown)
+
+    df = at.dataframe[0].value
+    assert len(df) == 2
+    assert set(df["day"]) == {"Fri 11.12."}
+    assert set(df["venue"]) == {"Demo Restaurant"}
+    assert set(df["role"]) == {"station"}
+    assert set(df["before"]) == {"Noah V."}
+    assert set(df["after"]) == {"External – book"}
+    assert set(df["time_range"]) == {"11:30–15:00", "17:30–23:00"}
+
+    at.get_by_key("confirm_pending").click().run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any("Published v2" in md.value for md in at.markdown)
+    assert store.versions("service", WEEK_START) == [1, 2]
+
+
+# --- A4: re-plan with no changes -------------------------------------------------
+
+
+def test_app_replan_without_changes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    config, employees, absences = _load_three_venues()
+    events = _three_venues_events()
+    event_store = EventStore(tmp_path / "three_venues.db")
+    for event in events:
+        event_store.add_event(event, config=config)
+
+    solved = solve_week(
+        config,
+        "service",
+        WEEK_START,
+        employees=employees,
+        absences=absences,
+        events=events,
+        time_limit_s=20.0,
+        num_workers=1,
+        random_seed=0,
+    )
+    assert solved.rota is not None
+    store = RotaStore(tmp_path / "three_venues.db")
+    rota_v1 = solved.rota.model_copy(update={"version": 1})
+    store.publish(rota_v1, config=config, employees=employees, absences=absences, events=events)
+
+    at = _run_to_service_week(tmp_path)
+    at.get_by_key("replan_week").click().run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any("No changes compared to published v1" in info.value for info in at.info)
+    assert at.get_by_key("confirm_pending").disabled is True
+
+
+# --- A5: stale proposal, confirm fails after a conflicting new absence ---------
+
+
+def test_app_confirm_fails_after_new_absence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    config = load_config(REPO_ROOT / "config" / "three_venues.yaml")
+    employees = FileEmployeeSource(
+        REPO_ROOT / "data" / "generated" / "three_venues" / "dev" / "employees.json"
+    ).list_employees()
+    event_store = EventStore(tmp_path / "three_venues.db")
+    for event in _three_venues_events():
+        event_store.add_event(event, config=config)
+
+    at = _run_to_service_week(tmp_path)
+    at.get_by_key("plan_week").click().run(timeout=60)
+
+    pending = at.session_state["pending"][("three_venues", "service", WEEK_START)]
+    shifts_by_id = {shift.id: shift for shift in pending.shifts}
+    target_date = date(2026, 12, 11)
+    employee_id = next(
+        assignment.employee_id
+        for assignment in pending.rota.assignments
+        if assignment.employee_id is not None
+        and shifts_by_id[assignment.shift_id].on_date == target_date
+    )
+
+    AbsenceStore(tmp_path / "three_venues.db").add_absence(
+        Absence(
+            employee_id=employee_id,
+            start_date=target_date,
+            end_date=target_date,
+            kind="unavailable",
+        ),
+        employees=employees,
+    )
+
+    at.get_by_key("confirm_pending").click().run(timeout=60)
+
+    assert not at.exception
+    assert any("HR-3" in error.value for error in at.error)
+    assert any("Pending change" in md.value for md in at.markdown)
+    store = RotaStore(tmp_path / "three_venues.db")
+    assert store.versions("service", WEEK_START) == []
+
+
+# --- A6: version conflict, a v1 was published behind the app's back ------------
+
+
+def test_app_confirm_fails_on_version_conflict(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    config, employees, absences = _load_three_venues()
+    events = _three_venues_events()
+    event_store = EventStore(tmp_path / "three_venues.db")
+    for event in events:
+        event_store.add_event(event, config=config)
+
+    at = _run_to_service_week(tmp_path)
+    at.get_by_key("plan_week").click().run(timeout=60)
+
+    solved = solve_week(
+        config,
+        "service",
+        WEEK_START,
+        employees=employees,
+        absences=absences,
+        events=events,
+        time_limit_s=20.0,
+        num_workers=1,
+        random_seed=0,
+    )
+    assert solved.rota is not None
+    store = RotaStore(tmp_path / "three_venues.db")
+    rota_v1 = solved.rota.model_copy(update={"version": 1})
+    store.publish(rota_v1, config=config, employees=employees, absences=absences, events=events)
+
+    at.get_by_key("confirm_pending").click().run(timeout=60)
+
+    assert not at.exception
+    assert any("must be 2" in error.value for error in at.error)
+    assert store.versions("service", WEEK_START) == [1]

@@ -1,23 +1,35 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 
 from shift_planner.config.schema import PlanningConfig
-from shift_planner.domain.demand import build_shift_instances
-from shift_planner.domain.planning import Assignment, Rota, RotaStatus
+from shift_planner.domain.demand import PlanningDataError, build_shift_instances
+from shift_planner.domain.models import Area
+from shift_planner.domain.planning import (
+    Assignment,
+    Rota,
+    RotaStatus,
+    ShiftInstance,
+    ShiftSource,
+)
 from shift_planner.domain.staff import Employee
+from shift_planner.solver.replan import ShiftChange
 from shift_planner.solver.solve import SolveStatus
 from shift_planner.ui.grid import (
+    ChangeRow,
     ExternalSlotWarning,
     GridRow,
     GridRowKind,
     MiniJobWarning,
+    RotaSummary,
     UnmetWishWarning,
+    build_change_rows,
     build_venue_grid,
     build_warnings,
     plan_status_label,
+    summarize_rota,
 )
 
 SCOPE = "all"
@@ -213,6 +225,26 @@ def _empty_week() -> list[list[str]]:
     return [[] for _ in range(7)]
 
 
+def _change_shift(
+    shift_id: str = "v1:lead:2026-12-11",
+    *,
+    venue_id: str = "v1",
+    on_date: date = date(2026, 12, 11),
+    role: str = "service_lead",
+) -> ShiftInstance:
+    return ShiftInstance(
+        id=shift_id,
+        venue_id=venue_id,
+        on_date=on_date,
+        starts_at=datetime.combine(on_date, datetime.min.time().replace(hour=18)),
+        ends_at=datetime.combine(on_date, datetime.min.time().replace(hour=23)),
+        area=Area.service,
+        role=role,
+        headcount=1,
+        source=ShiftSource.template,
+    )
+
+
 # --- 1: v1 grid rows ---------------------------------------------------------
 
 
@@ -383,3 +415,127 @@ def test_plan_status_label_published_without_solve_status() -> None:
 def test_plan_status_label_proposed_without_solve_status_raises() -> None:
     with pytest.raises(ValueError, match="no plan status label"):
         plan_status_label(RotaStatus.proposed, 1)
+
+
+# --- G1: removed [employee], added [None] ---------------------------------------
+
+
+def test_build_change_rows_removed_employee_added_external() -> None:
+    config = _config()
+    employees = _fixture_employees()
+    shift = _change_shift()
+    change = ShiftChange(shift_id=shift.id, removed=["ft1"], added=[None])
+
+    rows = build_change_rows(
+        [change], shifts=[shift], previous_shifts=[], employees=employees, config=config
+    )
+
+    assert rows == [
+        ChangeRow(
+            day="Fri 11.12.",
+            venue="Fixture Venue",
+            time_range="18:00–23:00",
+            role="service lead",
+            before="Full T.",
+            after="External – book",
+        )
+    ]
+
+
+# --- G2: removed [], added [two employees] --------------------------------------
+
+
+def test_build_change_rows_empty_removed_and_multiple_added() -> None:
+    config = _config()
+    employee_a = _employee(id="a", pseudonym="A", allowed_venues=["v1"])
+    employee_b = _employee(id="b", pseudonym="B", allowed_venues=["v1"])
+    shift = _change_shift()
+    change = ShiftChange(shift_id=shift.id, removed=[], added=["a", "b"])
+
+    rows = build_change_rows(
+        [change],
+        shifts=[shift],
+        previous_shifts=[],
+        employees=[employee_a, employee_b],
+        config=config,
+    )
+
+    assert rows[0].before == "–"
+    assert rows[0].after == "A, B"
+
+
+# --- G3: shift only in previous_shifts -------------------------------------------
+
+
+def test_build_change_rows_shift_only_in_previous_shifts() -> None:
+    config = _config()
+    employees = _fixture_employees()
+    shift = _change_shift()
+    change = ShiftChange(shift_id=shift.id, removed=["ft1"], added=[None])
+
+    rows = build_change_rows(
+        [change], shifts=[], previous_shifts=[shift], employees=employees, config=config
+    )
+
+    assert rows == [
+        ChangeRow(
+            day="Fri 11.12.",
+            venue="Fixture Venue",
+            time_range="18:00–23:00",
+            role="service lead",
+            before="Full T.",
+            after="External – book",
+        )
+    ]
+
+
+# --- G4: shift in neither ---------------------------------------------------------
+
+
+def test_build_change_rows_unknown_shift_raises() -> None:
+    config = _config()
+    employees = _fixture_employees()
+    change = ShiftChange(shift_id="v1:missing:2026-12-11", removed=["ft1"], added=[None])
+
+    with pytest.raises(PlanningDataError, match="v1:missing:2026-12-11"):
+        build_change_rows(
+            [change], shifts=[], previous_shifts=[], employees=employees, config=config
+        )
+
+
+# --- G5: unknown employee id -------------------------------------------------------
+
+
+def test_build_change_rows_unknown_employee_id() -> None:
+    config = _config()
+    employees = _fixture_employees()
+    shift = _change_shift()
+    change = ShiftChange(shift_id=shift.id, removed=["ghost-99"], added=[])
+
+    rows = build_change_rows(
+        [change], shifts=[shift], previous_shifts=[], employees=employees, config=config
+    )
+
+    assert rows[0].before == "ghost-99"
+    assert rows[0].after == "–"
+
+
+# --- G6: summarize_rota -------------------------------------------------------------
+
+
+def test_summarize_rota_counts_internal_and_external() -> None:
+    rota = Rota(
+        scope_id=SCOPE,
+        week_start=WEEK_START,
+        assignments=[
+            Assignment(shift_id="s1", employee_id="ft1"),
+            Assignment(shift_id="s2", employee_id="ft2"),
+            Assignment(shift_id="s3", employee_id="mj1"),
+            Assignment(shift_id="s4", employee_id=None),
+            Assignment(shift_id="s5", employee_id=None),
+        ],
+        status=RotaStatus.proposed,
+        version=1,
+    )
+
+    assert summarize_rota(rota) == RotaSummary(slots=5, internal=3, external=2)

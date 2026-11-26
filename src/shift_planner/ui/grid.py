@@ -14,9 +14,11 @@ from pydantic import BaseModel, ConfigDict
 
 from shift_planner.checker.working_time import working_minutes
 from shift_planner.config.schema import PlanningConfig
+from shift_planner.domain.demand import PlanningDataError
 from shift_planner.domain.models import Area
 from shift_planner.domain.planning import Rota, RotaStatus, ShiftInstance
 from shift_planner.domain.staff import ContractType, Employee
+from shift_planner.solver.replan import ShiftChange
 from shift_planner.solver.solve import SolveStatus
 
 #: SG-4/HR-9 warning share: a mini-jobber is flagged once earnings reach this
@@ -24,6 +26,7 @@ from shift_planner.solver.solve import SolveStatus
 MINI_JOB_WARNING_SHARE = 0.9
 
 _AREA_ORDER = (Area.service, Area.kitchen, Area.dishwashing)
+_DAY_ABBR = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
 class GridRowKind(StrEnum):
@@ -74,6 +77,25 @@ class RotaWarnings(BaseModel):
     external: list[ExternalSlotWarning]
     unmet_wishes: list[UnmetWishWarning]
     mini_job: list[MiniJobWarning]
+
+
+class ChangeRow(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    day: str
+    venue: str
+    time_range: str
+    role: str
+    before: str
+    after: str
+
+
+class RotaSummary(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    slots: int
+    internal: int
+    external: int
 
 
 def _day_index(on_date: date, week_start: date) -> int:
@@ -249,15 +271,69 @@ def plan_status_label(
     )
 
 
+def _pseudonym(employee_id: str | None, employees_by_id: dict[str, Employee]) -> str:
+    if employee_id is None:
+        return "External – book"
+    employee = employees_by_id.get(employee_id)
+    return employee.pseudonym if employee is not None else employee_id
+
+
+def _join_pseudonyms(employee_ids: list[str | None], employees_by_id: dict[str, Employee]) -> str:
+    if not employee_ids:
+        return "–"
+    return ", ".join(_pseudonym(employee_id, employees_by_id) for employee_id in employee_ids)
+
+
+def build_change_rows(
+    changes: list[ShiftChange],
+    shifts: list[ShiftInstance],
+    previous_shifts: list[ShiftInstance],
+    employees: list[Employee],
+    config: PlanningConfig,
+) -> list[ChangeRow]:
+    shifts_by_id = {shift.id: shift for shift in shifts}
+    previous_shifts_by_id = {shift.id: shift for shift in previous_shifts}
+    venue_names_by_id = {venue.id: venue.name for venue in config.venues}
+    employees_by_id = {employee.id: employee for employee in employees}
+
+    rows: list[ChangeRow] = []
+    for change in changes:
+        shift = shifts_by_id.get(change.shift_id) or previous_shifts_by_id.get(change.shift_id)
+        if shift is None:
+            raise PlanningDataError(f"unknown shift id {change.shift_id!r}")
+
+        rows.append(
+            ChangeRow(
+                day=f"{_DAY_ABBR[shift.on_date.weekday()]} {shift.on_date.strftime('%d.%m.')}",
+                venue=venue_names_by_id[shift.venue_id],
+                time_range=_time_range(shift),
+                role=shift.role.replace("_", " "),
+                before=_join_pseudonyms(change.removed, employees_by_id),
+                after=_join_pseudonyms(change.added, employees_by_id),
+            )
+        )
+    return rows
+
+
+def summarize_rota(rota: Rota) -> RotaSummary:
+    external = sum(1 for assignment in rota.assignments if assignment.employee_id is None)
+    slots = len(rota.assignments)
+    return RotaSummary(slots=slots, internal=slots - external, external=external)
+
+
 __all__ = [
     "MINI_JOB_WARNING_SHARE",
+    "ChangeRow",
     "ExternalSlotWarning",
     "GridRow",
     "GridRowKind",
     "MiniJobWarning",
+    "RotaSummary",
     "RotaWarnings",
     "UnmetWishWarning",
+    "build_change_rows",
     "build_venue_grid",
     "build_warnings",
     "plan_status_label",
+    "summarize_rota",
 ]
