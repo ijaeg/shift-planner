@@ -155,3 +155,25 @@ def test_model_call_limit_ends_the_run(make_context: Callable[..., AgentContext]
 
     assert result["messages"][-1].content == "Model call limits exceeded: run limit (2/2)"
     assert model._call_count == 2
+
+
+# --- STEP 3: system prompt names next week with that number (D-27) --------------
+
+
+def test_system_prompt_contains_week_number_rule(make_context: Callable[..., AgentContext]) -> None:
+    context = make_context("service")
+    model = ScriptedModel(["ok"])
+    agent = build_agent(model, context.settings)
+    agent.invoke(
+        {"messages": [HumanMessage("hi")]},
+        config={"configurable": {"thread_id": "prompt-rule"}},
+        context=context,
+    )
+
+    first_message = model.received[0][0]
+    assert isinstance(first_message, SystemMessage)
+    assert (
+        "If the manager names a week number without a year, use the next week with "
+        "that number from today on (the current week counts); do not ask for the "
+        "year." in first_message.content
+    )
