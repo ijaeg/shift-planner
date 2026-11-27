@@ -1,0 +1,15 @@
+# EV-1 rule compliance (spec §10, D-30): test split, four weeks planned in order,
+# per week a first rota with the fixed events below and a re-plan after one absence.
+split: test
+first_week: {iso_year: 2026, iso_week: 50}
+week_count: 4
+scopes:
+  - {config: three_venues, scope_id: service}
+  - {config: three_venues, scope_id: kitchen}
+  - {config: single_venue, scope_id: all}
+events:
+  three_venues:
+    - {venue_id: event_venue, iso_weekday: 6, start: "18:00", end: "02:00", guests: 120, kind: wedding}
+    - {venue_id: restaurant, iso_weekday: 5, start: "18:00", end: "23:00", guests: 40, kind: restaurant_party}
+  single_venue:
+    - {venue_id: brasserie, iso_weekday: 6, start: "18:00", end: "23:00", guests: 40, kind: birthday}
