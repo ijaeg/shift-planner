@@ -1,6 +1,6 @@
 # Product Spec: Shift Planner Agent
 
-**Status:** Draft 0.17 · 27 Nov 2026 · Owner: Ingo Jäger
+**Status:** Draft 0.18 · 27 Nov 2026 · Owner: Ingo Jäger
 **Course:** Turing College AI Engineering, Capstone, Case 2 "AI agent for task automation"
 
 This spec is the single source of truth for scope and behaviour. README, NOTES and code must match it. Requirement IDs (`S-`, `HR-`, `SG-`, `FR-`, `NFR-`, `EV-`, `UX-`) are referenced in commits, tests and evaluation reports. Values marked **(verify)** must be checked against the primary source before implementation. Values marked **(assumption)** are listed in §13 and replaced once confirmed.
@@ -213,7 +213,7 @@ Development and test sets are kept apart; the test set is never used for tuning.
 
 | ID | What | Metric | Target |
 |---|---|---|---|
-| EV-1 | Rule compliance | Hard-rule violations found by the checker in all generated rotas and swap checks, two configurations | 0 |
+| EV-1 | Rule compliance | Hard-rule violations found by the checker in all generated rotas (first rotas and re-plans of the test weeks, every planning scope of both configurations) and swap checks; share of deliberately broken rotas the checker detects (D-30) | 0 violations; 100 % detected |
 | EV-2 | Plan quality | Minus hours of permanent staff and fairness spread vs. greedy baseline (FR-9), per test week | better than baseline |
 | EV-3 | Instruction understanding | Share of plain-language instructions correctly translated into planning data (test set of 30–40) | set after spike |
 | EV-4 | Tool use | Correct tool with correct arguments; no write without confirmation | set after spike; 0 unconfirmed writes |
@@ -223,7 +223,7 @@ Development and test sets are kept apart; the test set is never used for tuning.
 
 Fixed test case for EV-1 and S-4: an event until 02:00 with the service lead on the early shift the next day. Expected: the agent reports the conflict with person and rule and proposes legal ways out; no rota with a violation is produced.
 
-Regression check: EV-1, EV-3 and EV-4 run in CI on a fixed subset with a scripted or recorded model where possible.
+Regression check: EV-1 runs in full in CI as part of the test suite; EV-3 and EV-4 run in CI on a fixed subset with a scripted or recorded model where possible.
 
 ## 11. Ethics and privacy
 
@@ -311,6 +311,7 @@ Answered by the expert on 25 Nov 2026: Q-2, Q-3, Q-4, Q-6 (statutory values appl
 | D-27 | 27 Nov 2026 | The chat runs the agent inside the app with one conversation (checkpointer thread) per config and planning scope; proposals from tools are collected during a run and stored in the session afterwards; the environment variable `SHIFT_PLANNER_SCRIPTED_MODEL` points to a JSON script that replaces the OpenRouter model; a week number without a year means the next week with that number from today on | tools run in a worker thread without access to the Streamlit session (prototype); separate conversations keep the model from mixing planning scopes; a scripted model makes tests, end-to-end tests in CI (NFR-8) and a demo work without an API key; in the WP-16 smoke run the real model asked for the year although the date made it clear |
 | D-28 | 27 Nov 2026 | `add_event` and `add_absence` validate their arguments, then pause the agent run (LangGraph interrupt) until the manager confirms or rejects the change in the chat; only a confirmed change is stored, then the run continues; days are given as ISO year, week and weekday, and an absence entered in the chat lies within one week; code generates event ids as `<venue id>-<date>-<n>`; after a confirmed change the agent plans or re-plans its week with `solve_week`; this replaces the last part of D-25 (write tools return a pending change) | S-1 needs the event before the solve, so an event held as a pending change would need a second message; validating before the pause means the manager never confirms invalid data; on resume the tool runs again from the start, so it writes nothing before the pause; a new chat message while a confirmation is open would drop it (prototype), so the chat input is blocked; weekdays leave the date arithmetic to code (D-26); generated ids never contain the shift id separator `:` |
 | D-29 | 27 Nov 2026 | The PDF uses the grid rows of the app (UX-2, UX-3) from the shift snapshot of the published version, without the rows for external slots; a venue without shifts in the planning scope gets no page; a cell shows time and role of each shift on separate lines, and a table longer than one page continues on the next page with its heading repeated; the app offers the download only when it shows a published rota without a pending change; the built-in Helvetica font is used, so all text is reduced to Latin-1 (the en dash becomes a hyphen, other characters outside Latin-1 become "?") | the PDF goes to staff, while booking external staff is the manager's task and stays in the app's warnings; the snapshot keeps the PDF equal to what was published (D-22); prototype: the largest sample page (restaurant, service, two events) ends about 30 mm above the bottom margin, so the page break is only a safeguard; offering only the rota on screen avoids exporting a different version than the one shown; all sample names and venue names are Latin-1, and a font file would add a binary and a licence to the repo |
+| D-30 | 27 Nov 2026 | EV-1 plans the four test weeks of every planning scope in order through a temporary rota store: per week a first rota with the fixed events from `evals/cases/ev1.yaml`, then a re-plan after one extra absence on Wednesday (the person of the first internal assignment that day); the checker checks every rota, and two deliberately broken rotas per week (the first rota with one slot dropped, expected HR-1; the published rota checked against the new absence, expected HR-3) measure that it finds violations; the run writes `evals/results/ev1.json` and `evals/results/ev1.md` | planning the weeks in order also checks the rest period across week boundaries (HR-8); 0 violations only mean something if the checker demonstrably finds violations; no model is involved, so the full run is fast enough for CI (prototype: 24 rotas in about 25 s with 8 workers, all optimal or feasible, 0 violations, 24 of 24 broken rotas detected) |
 
 ## 15. UX
 

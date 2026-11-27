@@ -1,0 +1,609 @@
+{
+  "cases": [
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 50,
+      "kind": "plan",
+      "status": "optimal",
+      "slots": 57,
+      "external_slots": 10,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": null,
+      "changed_shifts": null,
+      "runtime_s": 0.59
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 50,
+      "kind": "replan",
+      "status": "optimal",
+      "slots": 57,
+      "external_slots": 11,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": "service-13",
+      "changed_shifts": 1,
+      "runtime_s": 0.04
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 51,
+      "kind": "plan",
+      "status": "optimal",
+      "slots": 57,
+      "external_slots": 8,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": null,
+      "changed_shifts": null,
+      "runtime_s": 0.93
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 51,
+      "kind": "replan",
+      "status": "optimal",
+      "slots": 57,
+      "external_slots": 9,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": "service-04",
+      "changed_shifts": 1,
+      "runtime_s": 0.04
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 52,
+      "kind": "plan",
+      "status": "optimal",
+      "slots": 57,
+      "external_slots": 8,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": null,
+      "changed_shifts": null,
+      "runtime_s": 1.07
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 52,
+      "kind": "replan",
+      "status": "optimal",
+      "slots": 57,
+      "external_slots": 9,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": "service-04",
+      "changed_shifts": 1,
+      "runtime_s": 0.04
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 53,
+      "kind": "plan",
+      "status": "optimal",
+      "slots": 57,
+      "external_slots": 10,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": null,
+      "changed_shifts": null,
+      "runtime_s": 2.92
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 53,
+      "kind": "replan",
+      "status": "optimal",
+      "slots": 57,
+      "external_slots": 11,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": "service-08",
+      "changed_shifts": 1,
+      "runtime_s": 0.04
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 50,
+      "kind": "plan",
+      "status": "optimal",
+      "slots": 55,
+      "external_slots": 7,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": null,
+      "changed_shifts": null,
+      "runtime_s": 0.23
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 50,
+      "kind": "replan",
+      "status": "optimal",
+      "slots": 55,
+      "external_slots": 8,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": "kitchen-01",
+      "changed_shifts": 1,
+      "runtime_s": 0.02
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 51,
+      "kind": "plan",
+      "status": "optimal",
+      "slots": 55,
+      "external_slots": 9,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": null,
+      "changed_shifts": null,
+      "runtime_s": 0.37
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 51,
+      "kind": "replan",
+      "status": "optimal",
+      "slots": 55,
+      "external_slots": 10,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": "kitchen-04",
+      "changed_shifts": 1,
+      "runtime_s": 0.02
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 52,
+      "kind": "plan",
+      "status": "optimal",
+      "slots": 55,
+      "external_slots": 7,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": null,
+      "changed_shifts": null,
+      "runtime_s": 0.26
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 52,
+      "kind": "replan",
+      "status": "optimal",
+      "slots": 55,
+      "external_slots": 8,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": "kitchen-01",
+      "changed_shifts": 1,
+      "runtime_s": 0.02
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 53,
+      "kind": "plan",
+      "status": "optimal",
+      "slots": 55,
+      "external_slots": 10,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": null,
+      "changed_shifts": null,
+      "runtime_s": 0.24
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 53,
+      "kind": "replan",
+      "status": "optimal",
+      "slots": 55,
+      "external_slots": 11,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": "kitchen-01",
+      "changed_shifts": 1,
+      "runtime_s": 0.02
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 50,
+      "kind": "plan",
+      "status": "optimal",
+      "slots": 39,
+      "external_slots": 10,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": null,
+      "changed_shifts": null,
+      "runtime_s": 0.04
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 50,
+      "kind": "replan",
+      "status": "optimal",
+      "slots": 39,
+      "external_slots": 11,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": "kitchen-01",
+      "changed_shifts": 1,
+      "runtime_s": 0.02
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 51,
+      "kind": "plan",
+      "status": "optimal",
+      "slots": 39,
+      "external_slots": 8,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": null,
+      "changed_shifts": null,
+      "runtime_s": 0.04
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 51,
+      "kind": "replan",
+      "status": "optimal",
+      "slots": 39,
+      "external_slots": 9,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": "dishwashing-01",
+      "changed_shifts": 1,
+      "runtime_s": 0.02
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 52,
+      "kind": "plan",
+      "status": "optimal",
+      "slots": 39,
+      "external_slots": 8,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": null,
+      "changed_shifts": null,
+      "runtime_s": 0.04
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 52,
+      "kind": "replan",
+      "status": "optimal",
+      "slots": 39,
+      "external_slots": 9,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": "dishwashing-01",
+      "changed_shifts": 1,
+      "runtime_s": 0.02
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 53,
+      "kind": "plan",
+      "status": "optimal",
+      "slots": 39,
+      "external_slots": 13,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": null,
+      "changed_shifts": null,
+      "runtime_s": 0.03
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 53,
+      "kind": "replan",
+      "status": "optimal",
+      "slots": 39,
+      "external_slots": 14,
+      "violations": 0,
+      "violation_rule_ids": [],
+      "absent_employee_id": "dishwashing-01",
+      "changed_shifts": 1,
+      "runtime_s": 0.02
+    }
+  ],
+  "controls": [
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 50,
+      "control": "dropped_slot",
+      "expected_rule_id": "HR-1",
+      "found_rule_ids": [
+        "HR-1"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 50,
+      "control": "stale_after_absence",
+      "expected_rule_id": "HR-3",
+      "found_rule_ids": [
+        "HR-3"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 51,
+      "control": "dropped_slot",
+      "expected_rule_id": "HR-1",
+      "found_rule_ids": [
+        "HR-1"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 51,
+      "control": "stale_after_absence",
+      "expected_rule_id": "HR-3",
+      "found_rule_ids": [
+        "HR-3"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 52,
+      "control": "dropped_slot",
+      "expected_rule_id": "HR-1",
+      "found_rule_ids": [
+        "HR-1"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 52,
+      "control": "stale_after_absence",
+      "expected_rule_id": "HR-3",
+      "found_rule_ids": [
+        "HR-3"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 53,
+      "control": "dropped_slot",
+      "expected_rule_id": "HR-1",
+      "found_rule_ids": [
+        "HR-1"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "service",
+      "iso_week": 53,
+      "control": "stale_after_absence",
+      "expected_rule_id": "HR-3",
+      "found_rule_ids": [
+        "HR-3"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 50,
+      "control": "dropped_slot",
+      "expected_rule_id": "HR-1",
+      "found_rule_ids": [
+        "HR-1"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 50,
+      "control": "stale_after_absence",
+      "expected_rule_id": "HR-3",
+      "found_rule_ids": [
+        "HR-3"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 51,
+      "control": "dropped_slot",
+      "expected_rule_id": "HR-1",
+      "found_rule_ids": [
+        "HR-1"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 51,
+      "control": "stale_after_absence",
+      "expected_rule_id": "HR-3",
+      "found_rule_ids": [
+        "HR-3"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 52,
+      "control": "dropped_slot",
+      "expected_rule_id": "HR-1",
+      "found_rule_ids": [
+        "HR-1"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 52,
+      "control": "stale_after_absence",
+      "expected_rule_id": "HR-3",
+      "found_rule_ids": [
+        "HR-3"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 53,
+      "control": "dropped_slot",
+      "expected_rule_id": "HR-1",
+      "found_rule_ids": [
+        "HR-1"
+      ],
+      "detected": true
+    },
+    {
+      "config": "three_venues",
+      "scope_id": "kitchen",
+      "iso_week": 53,
+      "control": "stale_after_absence",
+      "expected_rule_id": "HR-3",
+      "found_rule_ids": [
+        "HR-3"
+      ],
+      "detected": true
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 50,
+      "control": "dropped_slot",
+      "expected_rule_id": "HR-1",
+      "found_rule_ids": [
+        "HR-1"
+      ],
+      "detected": true
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 50,
+      "control": "stale_after_absence",
+      "expected_rule_id": "HR-3",
+      "found_rule_ids": [
+        "HR-3"
+      ],
+      "detected": true
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 51,
+      "control": "dropped_slot",
+      "expected_rule_id": "HR-1",
+      "found_rule_ids": [
+        "HR-1"
+      ],
+      "detected": true
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 51,
+      "control": "stale_after_absence",
+      "expected_rule_id": "HR-3",
+      "found_rule_ids": [
+        "HR-3"
+      ],
+      "detected": true
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 52,
+      "control": "dropped_slot",
+      "expected_rule_id": "HR-1",
+      "found_rule_ids": [
+        "HR-1"
+      ],
+      "detected": true
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 52,
+      "control": "stale_after_absence",
+      "expected_rule_id": "HR-3",
+      "found_rule_ids": [
+        "HR-3"
+      ],
+      "detected": true
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 53,
+      "control": "dropped_slot",
+      "expected_rule_id": "HR-1",
+      "found_rule_ids": [
+        "HR-1"
+      ],
+      "detected": true
+    },
+    {
+      "config": "single_venue",
+      "scope_id": "all",
+      "iso_week": 53,
+      "control": "stale_after_absence",
+      "expected_rule_id": "HR-3",
+      "found_rule_ids": [
+        "HR-3"
+      ],
+      "detected": true
+    }
+  ],
+  "total_violations": 0,
+  "detection_rate": 1.0,
+  "passed": true
+}
