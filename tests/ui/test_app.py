@@ -565,3 +565,93 @@ def test_app_shows_scripted_model_caption(tmp_path: Path, monkeypatch: pytest.Mo
     assert not at.exception
     assert not at.error
     assert any(caption.value.endswith("· model scripted (script.json)") for caption in at.caption)
+
+
+# --- C1: add_event confirmation box, confirm (UX-8, D-28) -----------------------
+
+_WEDDING_TOOL_CALL = {
+    "name": "add_event",
+    "args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "weekday": "sat",
+        "venue_id": "event_venue",
+        "start": "18:00",
+        "end": "02:00",
+        "guests": 120,
+        "kind": "wedding",
+    },
+}
+_WEDDING_EVENT_TEXT = (
+    "Add event: Demo Event Hall, Sat 12.12.2026, 18:00–02:00, 120 guests (wedding)"
+)
+
+
+def test_app_chat_add_event_confirm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    script = _write_script(
+        tmp_path,
+        [
+            [_WEDDING_TOOL_CALL],
+            [{"name": "solve_week", "args": {"iso_year": 2026, "iso_week": 50}}],
+            "Proposal for week 50 is ready.",
+        ],
+    )
+    monkeypatch.setenv("SHIFT_PLANNER_SCRIPTED_MODEL", str(script))
+
+    at = _run_to_service_week_from_base(tmp_path)
+    at.chat_input[0].set_value("Wedding Saturday, 18:00 to 02:00, 120 guests.").run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any("**Confirm change**" in md.value for md in at.markdown)
+    assert any(_WEDDING_EVENT_TEXT in md.value for md in at.markdown)
+    assert at.chat_input[0].proto.disabled is True
+    assert any(caption.value == "Tool: add_event · week 50/2026" for caption in at.caption)
+
+    store = EventStore(tmp_path / "three_venues.db")
+    assert store.list_events(WEEK_START, WEEK_START + timedelta(days=6)) == []
+
+    at.get_by_key("confirm_input").click().run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    stored = store.list_events(WEEK_START, WEEK_START + timedelta(days=6))
+    assert [event.id for event in stored] == ["event_venue-2026-12-12-1"]
+    assert not any("**Confirm change**" in md.value for md in at.markdown)
+    assert at.chat_input[0].proto.disabled is False
+    assert at.session_state["week"] == WEEK_START
+    assert any("New rota v1: 54 slots: 44 internal, 10 external" in md.value for md in at.markdown)
+
+    chat = [(cm.name, cm.markdown[0].value) for cm in at.chat_message]
+    assert chat[-1] == ("assistant", "Proposal for week 50 is ready.")
+
+
+# --- C2: add_event confirmation box, reject (UX-8, D-28) ------------------------
+
+
+def test_app_chat_add_event_reject(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    script = _write_script(
+        tmp_path,
+        [
+            [_WEDDING_TOOL_CALL],
+            "The event was not stored.",
+        ],
+    )
+    monkeypatch.setenv("SHIFT_PLANNER_SCRIPTED_MODEL", str(script))
+
+    at = _run_to_service_week_from_base(tmp_path)
+    at.chat_input[0].set_value("Wedding Saturday, 18:00 to 02:00, 120 guests.").run(timeout=60)
+    at.get_by_key("reject_input").click().run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    store = EventStore(tmp_path / "three_venues.db")
+    assert store.list_events(WEEK_START, WEEK_START + timedelta(days=6)) == []
+    assert not any("**Confirm change**" in md.value for md in at.markdown)
+    assert at.chat_input[0].proto.disabled is False
+    assert at.session_state["week"] == BASE_WEEK
+
+    chat = [(cm.name, cm.markdown[0].value) for cm in at.chat_message]
+    assert chat[-1] == ("assistant", "The event was not stored.")
