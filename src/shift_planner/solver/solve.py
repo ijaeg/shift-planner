@@ -3,13 +3,16 @@ locked shifts for re-planning (D-9, D-19, D-20, D-21)."""
 
 from __future__ import annotations
 
+import logging
 import time
 from collections import defaultdict
 from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 from datetime import time as time_of_day
 from enum import StrEnum
+from typing import Any
 
+from langsmith import traceable
 from ortools.sat.python import cp_model
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -44,6 +47,8 @@ class SolveResult(BaseModel):
     conflict_rule_ids: list[str] = Field(default_factory=list)
     conflict_assignments: list[Assignment] = Field(default_factory=list)
 
+
+logger = logging.getLogger(__name__)
 
 _OK_STATUSES = (cp_model.OPTIMAL, cp_model.FEASIBLE)
 _STAGE_NAMES = ("sg1", "sg2_external", "sg2_mini_job", "sg3", "sg4", "sg5")
@@ -148,7 +153,7 @@ def _infeasibility_core(
     return _sorted_rule_ids(rule_ids), conflict_assignments
 
 
-def solve_week(
+def _solve_week(
     config: PlanningConfig,
     scope_id: str,
     week_start: date,
@@ -402,3 +407,97 @@ def solve_week(
         stage_values=stage_values,
         runtime_s=time.monotonic() - start_time,
     )
+
+
+def _trace_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
+    fixed_assignments = inputs.get("fixed_assignments")
+    locked_shift_ids = inputs.get("locked_shift_ids")
+    return {
+        "scope_id": inputs["scope_id"],
+        "week_start": inputs["week_start"].isoformat(),
+        "employees": len(inputs["employees"]),
+        "absences": len(inputs["absences"]),
+        "events": len(inputs["events"]),
+        "fixed_assignments": len(fixed_assignments) if fixed_assignments is not None else 0,
+        "locked_shift_ids": len(locked_shift_ids) if locked_shift_ids is not None else 0,
+        "time_limit_s": inputs["time_limit_s"],
+        "num_workers": inputs["num_workers"],
+        "random_seed": inputs["random_seed"],
+    }
+
+
+def _trace_outputs(output: Any) -> dict[str, Any]:
+    rota = output.rota
+    return {
+        "status": output.status.value,
+        "runtime_s": round(output.runtime_s, 3),
+        "stage_values": output.stage_values,
+        "conflict_rule_ids": output.conflict_rule_ids,
+        "assignments": len(rota.assignments) if rota is not None else 0,
+    }
+
+
+def _log_solve_result(
+    scope_id: str,
+    week_start: date,
+    fixed_assignments: list[Assignment] | None,
+    result: SolveResult,
+) -> None:
+    iso_year, iso_week, _ = week_start.isocalendar()
+    week = f"{iso_year}-W{iso_week:02d}"
+    objective = (
+        ",".join(f"{name}:{value}" for name, value in result.stage_values.items())
+        if result.stage_values
+        else "-"
+    )
+    fixed = len(fixed_assignments) if fixed_assignments is not None else 0
+    conflicts = ",".join(result.conflict_rule_ids) if result.conflict_rule_ids else "-"
+    logger.info(
+        "solve_week scope=%s week=%s status=%s runtime_s=%.3f objective=%s fixed=%d conflicts=%s",
+        scope_id,
+        week,
+        result.status.value,
+        result.runtime_s,
+        objective,
+        fixed,
+        conflicts,
+    )
+
+
+@traceable(
+    run_type="chain",
+    name="cp_sat_solve",
+    process_inputs=_trace_inputs,
+    process_outputs=_trace_outputs,
+)
+def solve_week(
+    config: PlanningConfig,
+    scope_id: str,
+    week_start: date,
+    *,
+    employees: list[Employee],
+    absences: list[Absence],
+    events: list[Event],
+    previous_work_end: Mapping[str, datetime] | None = None,
+    fixed_assignments: list[Assignment] | None = None,
+    locked_shift_ids: set[str] | None = None,
+    time_limit_s: float = 30.0,
+    num_workers: int = 8,
+    random_seed: int = 0,
+) -> SolveResult:
+    result = _solve_week(
+        config=config,
+        scope_id=scope_id,
+        week_start=week_start,
+        employees=employees,
+        absences=absences,
+        events=events,
+        previous_work_end=previous_work_end,
+        fixed_assignments=fixed_assignments,
+        locked_shift_ids=locked_shift_ids,
+        time_limit_s=time_limit_s,
+        num_workers=num_workers,
+        random_seed=random_seed,
+    )
+    _log_solve_result(scope_id, week_start, fixed_assignments, result)
+    return result

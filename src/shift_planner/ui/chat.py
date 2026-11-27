@@ -90,13 +90,29 @@ class OpenConfirmation(BaseModel):
     confirmation: InputConfirmation
 
 
-def _invoke(agent: Any, agent_input: Any, *, thread_id: str, context: AgentContext) -> str | None:
+def run_config(thread_id: str, context: AgentContext, run_name: str) -> dict[str, Any]:
+    """LangSmith run name, tags and metadata for one chat turn (NFR-2, D-31)."""
+    return {
+        "configurable": {"thread_id": thread_id},
+        "run_name": run_name,
+        "tags": ["shift-planner", context.scope_id],
+        "metadata": {
+            "thread_id": thread_id,
+            "scope_id": context.scope_id,
+            "chat_model": context.settings.chat_model,
+        },
+    }
+
+
+def _invoke(
+    agent: Any, agent_input: Any, *, thread_id: str, context: AgentContext, run_name: str
+) -> str | None:
     """Run one agent step; NFR-6: known errors are returned as text, everything else
     propagates so the app can show it."""
     try:
         agent.invoke(
             agent_input,
-            config={"configurable": {"thread_id": thread_id}},
+            config=run_config(thread_id, context, run_name),
             context=context,
         )
     except openai.APIError as exc:
@@ -109,7 +125,13 @@ def _invoke(agent: Any, agent_input: Any, *, thread_id: str, context: AgentConte
 def run_chat_turn(agent: Any, text: str, *, thread_id: str, context: AgentContext) -> str | None:
     """Run one chat turn; NFR-6: known errors are returned as text, everything else
     propagates so the app can show it."""
-    return _invoke(agent, {"messages": [HumanMessage(text)]}, thread_id=thread_id, context=context)
+    return _invoke(
+        agent,
+        {"messages": [HumanMessage(text)]},
+        thread_id=thread_id,
+        context=context,
+        run_name="chat_turn",
+    )
 
 
 def open_confirmations(agent: Any, thread_id: str) -> list[OpenConfirmation]:
@@ -129,7 +151,9 @@ def resume_chat_turn(
 ) -> str | None:
     """Resume every open input confirmation of a thread with one decision (D-28)."""
     resume = {item.interrupt_id: approved for item in open_confirmations(agent, thread_id)}
-    return _invoke(agent, Command(resume=resume), thread_id=thread_id, context=context)
+    return _invoke(
+        agent, Command(resume=resume), thread_id=thread_id, context=context, run_name="chat_resume"
+    )
 
 
 __all__ = [
@@ -141,5 +165,6 @@ __all__ = [
     "open_confirmations",
     "resume_chat_turn",
     "run_chat_turn",
+    "run_config",
     "tool_call_label",
 ]

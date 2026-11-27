@@ -34,6 +34,7 @@ from shift_planner.data.adapters.file import FileAbsenceSource, FileEmployeeSour
 from shift_planner.domain.models import _parse_hhmm
 from shift_planner.domain.planning import Event, Rota
 from shift_planner.domain.staff import Absence, AbsenceKind
+from shift_planner.observability import configure_logging
 from shift_planner.solver import replan_week, solve_week
 from shift_planner.solver.solve import SolveStatus
 from shift_planner.store import RotaStore
@@ -474,6 +475,7 @@ def write_report(report: Ev1Report, out_dir: Path) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    configure_logging()
     parser = argparse.ArgumentParser(description="EV-1 rule compliance evaluation (spec §10, D-30)")
     parser.add_argument("--cases", type=Path, default=Path("evals/cases/ev1.yaml"))
     parser.add_argument("--out-dir", type=Path, default=Path("evals/results"))
