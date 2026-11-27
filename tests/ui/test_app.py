@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -16,6 +17,22 @@ from shift_planner.store import AbsenceStore, EventStore, RotaStore
 REPO_ROOT = Path(__file__).resolve().parents[2]
 APP_PATH = REPO_ROOT / "src" / "shift_planner" / "ui" / "app.py"
 WEEK_START = date(2026, 12, 7)  # a Monday
+BASE_WEEK = date(2026, 11, 30)  # a Monday, the week before WEEK_START
+
+
+def _write_script(tmp_path: Path, turns: list) -> Path:
+    path = tmp_path / "script.json"
+    path.write_text(json.dumps(turns))
+    return path
+
+
+def _run_to_service_week_from_base(tmp_path: Path) -> AppTest:
+    at = AppTest.from_file(str(APP_PATH))
+    at.run(timeout=60)
+    at.get_by_key("config").select("three_venues").run(timeout=60)
+    at.get_by_key("scope").select("Service").run(timeout=60)
+    at.get_by_key("week").set_value(BASE_WEEK).run(timeout=60)
+    return at
 
 
 def _three_venues_events() -> list[Event]:
@@ -415,3 +432,136 @@ def test_app_confirm_fails_on_version_conflict(
     assert not at.exception
     assert any("must be 2" in error.value for error in at.error)
     assert store.versions("service", WEEK_START) == [1]
+
+
+# --- B1: chat solve_week creates a pending change and jumps the week (UX-7, D-27) -
+
+
+def test_app_chat_solve_week_creates_pending_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    script = _write_script(
+        tmp_path,
+        [
+            [{"name": "solve_week", "args": {"iso_year": 2026, "iso_week": 50}}],
+            "Proposal for week 50 is ready. Please confirm or reject it in the app.",
+        ],
+    )
+    monkeypatch.setenv("SHIFT_PLANNER_SCRIPTED_MODEL", str(script))
+
+    at = _run_to_service_week_from_base(tmp_path)
+    at.chat_input[0].set_value("Plan week 50.").run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert at.session_state["week"] == WEEK_START
+
+    chat = [(cm.name, cm.markdown[0].value) for cm in at.chat_message]
+    assert chat == [
+        ("user", "Plan week 50."),
+        ("assistant", "Proposal for week 50 is ready. Please confirm or reject it in the app."),
+    ]
+    assert any(caption.value == "Tool: solve_week · week 50/2026" for caption in at.caption)
+    assert any("New rota v1: 49 slots: 43 internal, 6 external" in md.value for md in at.markdown)
+
+    store = RotaStore(tmp_path / "three_venues.db")
+    assert store.versions("service", WEEK_START) == []
+
+
+# --- B2: clarifying question, new chat, per-scope conversations (UX-7, D-27) -----
+
+
+def test_app_chat_per_scope_and_new_chat(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    script = _write_script(tmp_path, ["Which week should I plan?"])
+    monkeypatch.setenv("SHIFT_PLANNER_SCRIPTED_MODEL", str(script))
+
+    at = _run_to_service_week_from_base(tmp_path)
+    at.chat_input[0].set_value("Hi.").run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert len(at.chat_message) == 2
+
+    at.get_by_key("scope").select("Kitchen").run(timeout=60)
+    assert len(at.chat_message) == 0
+    assert at.get_by_key("new_chat").disabled is True
+
+    at.get_by_key("scope").select("Service").run(timeout=60)
+    assert len(at.chat_message) == 2
+
+    at.get_by_key("new_chat").click().run(timeout=60)
+    assert len(at.chat_message) == 0
+
+
+# --- B3: tool error inside a chat turn, no week jump, no pending change ----------
+
+
+def test_app_chat_solve_week_tool_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    script = _write_script(
+        tmp_path,
+        [
+            [{"name": "solve_week", "args": {"iso_year": 2027, "iso_week": 53}}],
+            "Week 53 does not exist in 2027.",
+        ],
+    )
+    monkeypatch.setenv("SHIFT_PLANNER_SCRIPTED_MODEL", str(script))
+
+    at = _run_to_service_week_from_base(tmp_path)
+    at.chat_input[0].set_value("Plan week 53 of 2027.").run(timeout=60)
+
+    assert not at.exception
+    assert [error.value for error in at.error] == ["ISO week 53 does not exist in 2027"]
+    assert at.session_state["pending"] == {}
+    assert at.session_state["week"] == BASE_WEEK
+
+
+# --- B4: missing API key, no script (NFR-6) --------------------------------------
+
+
+def test_app_chat_missing_api_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    monkeypatch.delenv("SHIFT_PLANNER_SCRIPTED_MODEL", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+
+    at = _run_to_service_week_from_base(tmp_path)
+    at.chat_input[0].set_value("Plan week 50.").run(timeout=60)
+
+    assert not at.exception
+    assert [error.value for error in at.error] == ["OPENROUTER_API_KEY is not set"]
+    assert len(at.chat_message) == 0
+
+
+# --- B5: invalid scripted model file (NFR-6, D-27) -------------------------------
+
+
+def test_app_chat_invalid_scripted_model_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    script = _write_script(tmp_path, [[]])
+    monkeypatch.setenv("SHIFT_PLANNER_SCRIPTED_MODEL", str(script))
+
+    at = _run_to_service_week_from_base(tmp_path)
+    at.chat_input[0].set_value("Plan week 50.").run(timeout=60)
+
+    assert not at.exception
+    assert [error.value for error in at.error] == [f"invalid scripted model file {script}"]
+
+
+# --- B6: Developer caption names the scripted model file (D-27) -----------------
+
+
+def test_app_shows_scripted_model_caption(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    script = _write_script(tmp_path, ["ok"])
+    monkeypatch.setenv("SHIFT_PLANNER_SCRIPTED_MODEL", str(script))
+
+    at = AppTest.from_file(str(APP_PATH))
+    at.run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any(caption.value.endswith("· model scripted (script.json)") for caption in at.caption)

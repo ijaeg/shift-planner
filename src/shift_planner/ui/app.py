@@ -1,15 +1,19 @@
-"""Streamlit app: rota grid, plan status, pending-change confirmation, warnings and a
-developer plan/replan action (FR-3, FR-4, FR-15-FR-17, FR-22, NFR-4, NFR-6, NFR-7, §15
-UX-1-UX-6, SG-4, HR-9, D-22, D-23, D-24, D-25, D-26).
+"""Streamlit app: rota grid, plan status, pending-change confirmation, warnings, a
+chat panel and a developer plan/replan action (FR-3, FR-4, FR-15-FR-17, FR-22, NFR-4,
+NFR-6, NFR-7, §15 UX-1-UX-7, SG-4, HR-9, D-22, D-23, D-24, D-25, D-26, D-27).
 
 Run with: uv run streamlit run src/shift_planner/ui/app.py
 
-Logic lives in shift_planner.ui.grid and shift_planner.agent; this module only wires
-data sources to the proposal function and renders. The developer actions and the
-agent's solve_week tool share one proposal function (shift_planner.agent.propose_week),
-so the developer actions keep a demo and test path that does not depend on the model
-(D-24). A proposed rota is held as a pending change in the session until the manager
-confirms (publishes, after re-reading the week's inputs) or rejects it (FR-3, D-25).
+Logic lives in shift_planner.ui.grid, shift_planner.ui.chat and shift_planner.agent;
+this module only wires data sources to the proposal function and renders. The
+developer actions and the agent's solve_week tool share one proposal function
+(shift_planner.agent.propose_week), so the developer actions keep a demo and test
+path that does not depend on the model (D-24). A proposed rota is held as a pending
+change in the session until the manager confirms (publishes, after re-reading the
+week's inputs) or rejects it (FR-3, D-25). The chat runs the agent inside the app
+with one conversation (checkpointer thread) per config and planning scope (D-27);
+when the assistant proposes a rota for another week, the week selector switches to
+that week.
 """
 
 from __future__ import annotations
@@ -23,10 +27,14 @@ import streamlit as st
 
 from shift_planner.agent import (
     AgentConfigError,
+    AgentContext,
     AgentSettings,
     PendingChange,
+    build_agent,
+    build_model,
     load_agent_settings,
     propose_week,
+    scripted_model_path,
 )
 from shift_planner.config.loader import ConfigError, load_config
 from shift_planner.config.schema import PlanningConfig
@@ -45,6 +53,7 @@ from shift_planner.store import (
     RotaStore,
     RotaStoreError,
 )
+from shift_planner.ui.chat import ChatItemKind, build_chat_items, run_chat_turn
 from shift_planner.ui.grid import (
     GridRow,
     GridRowKind,
@@ -348,24 +357,102 @@ def _render_rota(config: PlanningConfig, stem: str, scope_id: str, week_start: d
 
 
 def _limits_caption(settings: AgentSettings) -> str:
+    path = scripted_model_path()
+    model_part = f"scripted ({path.name})" if path is not None else settings.chat_model
     return (
         f"Agent limits: {settings.max_tool_calls_per_turn} tool calls and "
         f"{settings.max_model_calls_per_turn} model calls per message · "
         f"{settings.model_max_retries} model retries · model timeout "
         f"{settings.model_timeout_s:g} s · solver time limit "
-        f"{settings.solver_time_limit_s:g} s · model {settings.chat_model}"
+        f"{settings.solver_time_limit_s:g} s · model {model_part}"
     )
+
+
+def _thread_id(stem: str, scope_id: str) -> str:
+    generation = st.session_state["chat_generations"].get((stem, scope_id), 0)
+    return f"{stem}:{scope_id}:{generation}"
+
+
+def _render_chat(config: PlanningConfig, stem: str, scope_id: str, settings: AgentSettings) -> None:
+    st.markdown("### Chat")
+    thread_id = _thread_id(stem, scope_id)
+
+    agent = st.session_state.get("agent")
+    messages: list = []
+    if agent is not None:
+        state = agent.get_state({"configurable": {"thread_id": thread_id}})
+        messages = state.values.get("messages", [])
+    items = build_chat_items(messages)
+
+    with st.container(height=560):
+        if not items:
+            st.caption('Ask the assistant to plan a week, e.g. "Plan week 50."')
+        for item in items:
+            if item.kind in (ChatItemKind.user, ChatItemKind.assistant):
+                st.chat_message(item.kind.value).markdown(item.text)
+            elif item.kind == ChatItemKind.tool_call:
+                st.caption(f"Tool: {item.text}")
+            else:
+                st.error(item.text)
+
+    if st.button("New chat", key="new_chat", disabled=not items):
+        current = st.session_state["chat_generations"].get((stem, scope_id), 0)
+        st.session_state["chat_generations"][(stem, scope_id)] = current + 1
+        st.rerun()
+
+    prompt = st.chat_input("Message the planning assistant", key="chat_input")
+    if prompt:
+        rota_store = RotaStore(_db_path(stem))
+        created: list[PendingChange] = []
+        context = AgentContext(
+            config=config,
+            scope_id=scope_id,
+            rota_store=rota_store,
+            load_inputs=lambda week: _load_inputs(stem, scope_id, week, rota_store),
+            on_pending=created.append,
+            settings=settings,
+            today=date.today(),
+        )
+
+        if agent is None:
+            try:
+                agent = build_agent(build_model(settings), settings)
+            except AgentConfigError as exc:
+                st.session_state["errors"].append(str(exc))
+                st.rerun()
+            st.session_state["agent"] = agent
+
+        with st.spinner("Thinking..."):
+            error = run_chat_turn(agent, prompt, thread_id=thread_id, context=context)
+
+        # The agent runs tools in a worker thread without access to Streamlit's
+        # session state (verified against langchain 1.5.2): touching st.session_state
+        # inside on_pending raises KeyError. So we only touch it here, after the run
+        # has returned, using the `created` list collected locally during the run.
+        if error is not None:
+            st.session_state["errors"].append(error)
+        for change in created:
+            pending_key: PendingKey = (stem, scope_id, change.rota.week_start)
+            st.session_state["pending"][pending_key] = change
+        if created:
+            st.session_state["jump_to_week"] = created[-1].rota.week_start
+        st.rerun()
 
 
 def main() -> None:
     st.set_page_config(page_title="Shift Planner", layout="wide")
     st.session_state.setdefault("errors", [])
     st.session_state.setdefault("pending", {})
+    st.session_state.setdefault("chat_generations", {})
+    st.session_state.setdefault("week", _default_week())
+    jump_to_week = st.session_state.pop("jump_to_week", None)
+    if jump_to_week is not None:
+        st.session_state["week"] = jump_to_week
 
     config: PlanningConfig | None = None
     scope_id: str | None = None
     settings: AgentSettings | None = None
-    week_start = _default_week()
+    week_start = _week_start_of(st.session_state["week"])
     plan_clicked = False
     replan_clicked = False
 
@@ -382,7 +469,7 @@ def main() -> None:
             chosen_scope_name = st.selectbox("Scope", list(scope_name_to_id), key="scope")
             scope_id = scope_name_to_id[chosen_scope_name]
 
-        chosen_week = st.date_input("Week", value=_default_week(), key="week")
+        chosen_week = st.date_input("Week", key="week")
         if isinstance(chosen_week, date):
             week_start = _week_start_of(chosen_week)
         week_end = week_start + timedelta(days=6)
@@ -441,8 +528,8 @@ def main() -> None:
                 st.error(str(exc))
 
     with right:
-        st.markdown("### Chat")
-        st.caption("The assistant chat is not connected yet.")
+        if config is not None and scope_id is not None and settings is not None:
+            _render_chat(config, stem, scope_id, settings)
 
 
 if __name__ == "__main__":
