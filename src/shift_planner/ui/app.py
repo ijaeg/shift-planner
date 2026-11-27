@@ -1,6 +1,7 @@
 """Streamlit app: rota grid, plan status, pending-change confirmation, warnings, a
-chat panel with input confirmations and a developer plan/replan action (FR-3, FR-4,
-FR-15-FR-17, FR-22, NFR-4, NFR-6, NFR-7, §15 UX-1-UX-8, SG-4, HR-9, D-22-D-28).
+chat panel with input confirmations, a PDF download of a published rota and a
+developer plan/replan action (FR-3, FR-4, FR-15-FR-18, FR-22, NFR-4, NFR-6, NFR-7,
+§15 UX-1-UX-9, SG-4, HR-9, D-22-D-29).
 
 Run with: uv run streamlit run src/shift_planner/ui/app.py
 
@@ -72,6 +73,7 @@ from shift_planner.ui.grid import (
     plan_status_label,
     summarize_rota,
 )
+from shift_planner.ui.pdf import RotaExportError, build_rota_pdf, rota_pdf_filename
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CONFIG_DIR = REPO_ROOT / "config"
@@ -351,6 +353,20 @@ def _render_rota(config: PlanningConfig, stem: str, scope_id: str, week_start: d
         return
 
     st.markdown(f"### {plan_status_label(rota.status, rota.version, solve_status)}")
+
+    if pending is None:
+        try:
+            pdf_data = build_rota_pdf(rota, shifts, employees, config)
+        except RotaExportError as exc:
+            st.caption(f"No PDF: {exc}")
+        else:
+            st.download_button(
+                "Download PDF",
+                data=pdf_data,
+                file_name=rota_pdf_filename(stem, rota),
+                mime="application/pdf",
+                key="download_pdf",
+            )
 
     tabs = st.tabs([venue.name for venue in config.venues])
     for tab, venue in zip(tabs, config.venues, strict=True):
