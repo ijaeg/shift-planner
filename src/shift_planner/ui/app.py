@@ -46,6 +46,7 @@ from shift_planner.data.week_inputs import WeekInputs, load_week_inputs
 from shift_planner.domain.demand import PlanningDataError
 from shift_planner.domain.planning import Rota
 from shift_planner.domain.staff import Employee
+from shift_planner.observability import configure_logging
 from shift_planner.solver.solve import SolveStatus
 from shift_planner.store import (
     AbsenceStore,
@@ -505,6 +506,7 @@ def _render_chat(config: PlanningConfig, stem: str, scope_id: str, settings: Age
 
 
 def main() -> None:
+    configure_logging()
     st.set_page_config(page_title="Shift Planner", layout="wide")
     st.session_state.setdefault("errors", [])
     st.session_state.setdefault("pending", {})

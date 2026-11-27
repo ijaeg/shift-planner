@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import ast
+import logging
 from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from unittest.mock import MagicMock
 
+import langsmith
 import pytest
 
 from shift_planner.checker import check_rota
@@ -1275,3 +1278,98 @@ def test_solver_does_not_import_checker() -> None:
                 assert not module.startswith("shift_planner.checker"), (
                     f"{path} imports from {module!r}"
                 )
+
+
+# --- NFR-2, D-31: one log line per run and a cp_sat_solve trace span --------
+
+
+def test_solve_week_logs_one_info_line_on_success(caplog: pytest.LogCaptureFixture) -> None:
+    config = _one_shift_config()
+    ft = _employee()
+    with caplog.at_level(logging.INFO, logger="shift_planner.solver.solve"):
+        result = _solve(config, "all", employees=[ft], absences=[], events=[])
+
+    assert result.status == SolveStatus.optimal
+    records = [r for r in caplog.records if r.name == "shift_planner.solver.solve"]
+    assert len(records) == 1
+    message = records[0].getMessage()
+    assert message.startswith("solve_week scope=all week=2026-W")
+    assert "objective=sg1:" in message
+    assert message.endswith("conflicts=-")
+
+
+def test_solve_week_logs_infeasible_core(caplog: pytest.LogCaptureFixture) -> None:
+    config = _ac44_config()
+    event = Event(
+        id="ev1",
+        venue_id="evhall",
+        on_date=date(2026, 12, 10),  # Thursday
+        start="18:00",
+        end="02:00",
+        guests=30,
+        kind="test",
+    )
+    lead = Employee.model_validate(
+        {
+            "id": "lead1",
+            "pseudonym": "Lead One",
+            "area": "service",
+            "qualifications": ["service_lead", "runner", "event_lead"],
+            "allowed_venues": ["evhall", "venue2"],
+            "contract_type": "full_time",
+            "contract_hours_per_month": 160,
+            "hourly_wage_eur": None,
+            "hour_balance_min": 0,
+            "available_weekdays": ["thu", "fri"],
+            "wishes": [],
+        }
+    )
+    fixed = [
+        Assignment(shift_id="ev1:lead", employee_id="lead1"),
+        Assignment(shift_id="venue2:runner_fri:2026-12-11", employee_id="lead1"),
+    ]
+    with caplog.at_level(logging.INFO, logger="shift_planner.solver.solve"):
+        result = _solve(config, "all", employees=[lead], events=[event], fixed_assignments=fixed)
+
+    assert result.status == SolveStatus.infeasible
+    records = [r for r in caplog.records if r.name == "shift_planner.solver.solve"]
+    assert len(records) == 1
+    message = records[0].getMessage()
+    assert "status=infeasible" in message
+    assert "objective=-" in message
+    assert f"conflicts={','.join(result.conflict_rule_ids)}" in message
+
+
+def test_solve_week_trace_span_inputs_and_outputs() -> None:
+    client = MagicMock(spec=langsmith.Client)
+    config = _one_shift_config()
+    ft = _employee()
+
+    with langsmith.tracing_context(enabled=True, client=client, project_name="test"):
+        _solve(config, "all", employees=[ft], absences=[], events=[])
+
+    assert client.create_run.call_count == 1
+    create_kwargs = client.create_run.call_args.kwargs
+    assert create_kwargs["name"] == "cp_sat_solve"
+    assert set(create_kwargs["inputs"].keys()) == {
+        "scope_id",
+        "week_start",
+        "employees",
+        "absences",
+        "events",
+        "fixed_assignments",
+        "locked_shift_ids",
+        "time_limit_s",
+        "num_workers",
+        "random_seed",
+    }
+
+    assert client.update_run.call_count == 1
+    update_kwargs = client.update_run.call_args.kwargs
+    assert set(update_kwargs["outputs"].keys()) == {
+        "status",
+        "runtime_s",
+        "stage_values",
+        "conflict_rule_ids",
+        "assignments",
+    }

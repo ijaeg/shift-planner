@@ -3,6 +3,7 @@ from __future__ import annotations
 import dataclasses
 from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -32,6 +33,7 @@ from shift_planner.ui.chat import (
     open_confirmations,
     resume_chat_turn,
     run_chat_turn,
+    run_config,
     tool_call_label,
 )
 
@@ -243,26 +245,78 @@ class _FakeAgent:
         raise self._exc
 
 
-def test_run_chat_turn_model_connection_error() -> None:
+def test_run_chat_turn_model_connection_error(tmp_path: Path) -> None:
+    context = _make_context(tmp_path, "service", lambda _: None)
     exc = openai.APIConnectionError(request=httpx.Request("POST", "https://openrouter.ai"))
     agent = _FakeAgent(exc)
 
-    result = run_chat_turn(agent, "hi", thread_id="t", context=None)  # type: ignore[arg-type]
+    result = run_chat_turn(agent, "hi", thread_id="t", context=context)
 
     assert result == "Model call failed: Connection error."
 
 
 @pytest.mark.parametrize("exc", [AgentConfigError("boom"), DataSourceError("bad data")])
-def test_run_chat_turn_known_errors_return_message(exc: Exception) -> None:
+def test_run_chat_turn_known_errors_return_message(exc: Exception, tmp_path: Path) -> None:
+    context = _make_context(tmp_path, "service", lambda _: None)
     agent = _FakeAgent(exc)
 
-    result = run_chat_turn(agent, "hi", thread_id="t", context=None)  # type: ignore[arg-type]
+    result = run_chat_turn(agent, "hi", thread_id="t", context=context)
 
     assert result == str(exc)
 
 
-def test_run_chat_turn_unknown_error_propagates() -> None:
+def test_run_chat_turn_unknown_error_propagates(tmp_path: Path) -> None:
+    context = _make_context(tmp_path, "service", lambda _: None)
     agent = _FakeAgent(RuntimeError("boom"))
 
     with pytest.raises(RuntimeError, match="boom"):
-        run_chat_turn(agent, "hi", thread_id="t", context=None)  # type: ignore[arg-type]
+        run_chat_turn(agent, "hi", thread_id="t", context=context)
+
+
+# --- run_config and run names per turn (NFR-2, D-31) ------------------------
+
+
+def test_run_config_returns_expected_dict(tmp_path: Path) -> None:
+    context = _make_context(tmp_path, "service", lambda _: None)
+
+    result = run_config("t1", context, "chat_turn")
+
+    assert result == {
+        "configurable": {"thread_id": "t1"},
+        "run_name": "chat_turn",
+        "tags": ["shift-planner", "service"],
+        "metadata": {
+            "thread_id": "t1",
+            "scope_id": "service",
+            "chat_model": context.settings.chat_model,
+        },
+    }
+
+
+class _RecordingAgent:
+    def __init__(self) -> None:
+        self.invoke_calls: list[dict[str, Any]] = []
+
+    def invoke(self, agent_input: Any, *, config: dict[str, Any], context: Any) -> None:
+        self.invoke_calls.append({"input": agent_input, "config": config, "context": context})
+
+    def get_state(self, config: dict[str, Any]) -> Any:
+        return SimpleNamespace(interrupts=[])
+
+
+def test_run_chat_turn_uses_run_name_chat_turn(tmp_path: Path) -> None:
+    context = _make_context(tmp_path, "service", lambda _: None)
+    agent = _RecordingAgent()
+
+    run_chat_turn(agent, "hi", thread_id="t1", context=context)
+
+    assert agent.invoke_calls[-1]["config"]["run_name"] == "chat_turn"
+
+
+def test_resume_chat_turn_uses_run_name_chat_resume(tmp_path: Path) -> None:
+    context = _make_context(tmp_path, "service", lambda _: None)
+    agent = _RecordingAgent()
+
+    resume_chat_turn(agent, True, thread_id="t1", context=context)
+
+    assert agent.invoke_calls[-1]["config"]["run_name"] == "chat_resume"
