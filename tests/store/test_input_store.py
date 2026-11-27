@@ -208,6 +208,47 @@ def test_add_absence_unknown_employee_raises(tmp_path: Path) -> None:
     assert store.list_absences(W50, W50 + timedelta(days=6)) == []
 
 
+# --- Case 7b: next_event_id -----------------------------------------------------
+
+
+def test_next_event_id_on_empty_store(tmp_path: Path) -> None:
+    store = EventStore(tmp_path / "inputs.db")
+    assert store.next_event_id("event_venue", date(2026, 12, 12)) == "event_venue-2026-12-12-1"
+
+
+def test_next_event_id_picks_smallest_free_number(tmp_path: Path) -> None:
+    config = _config()
+    store = EventStore(tmp_path / "inputs.db")
+    on_date = date(2026, 12, 12)
+    store.add_event(
+        Event(
+            id="event_venue-2026-12-12-1",
+            venue_id="event_venue",
+            on_date=on_date,
+            start="12:00",
+            end="16:00",
+            guests=30,
+            kind="test",
+        ),
+        config=config,
+    )
+    store.add_event(
+        Event(
+            id="event_venue-2026-12-12-3",
+            venue_id="event_venue",
+            on_date=on_date,
+            start="12:00",
+            end="16:00",
+            guests=30,
+            kind="test",
+        ),
+        config=config,
+    )
+
+    assert store.next_event_id("event_venue", on_date) == "event_venue-2026-12-12-2"
+    assert store.next_event_id("restaurant", on_date) == "restaurant-2026-12-12-1"
+
+
 # --- Case 7: EventStore, AbsenceStore and RotaStore share a db file -------------
 
 

@@ -76,6 +76,8 @@ def make_context(
             config=config,
             scope_id=scope_id,
             rota_store=RotaStore(db_path),
+            event_store=EventStore(db_path),
+            absence_store=AbsenceStore(db_path),
             load_inputs=make_load_inputs(scope_id),
             on_pending=on_pending or (lambda pending: None),
             settings=settings or fast_settings,

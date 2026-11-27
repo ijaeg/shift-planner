@@ -1,4 +1,5 @@
-"""Chat view model and turn runner (FR-15, NFR-6, UX-7, D-27).
+"""Chat view model and turn runner, including input confirmations (FR-3, FR-15,
+NFR-6, UX-7, UX-8, D-27, D-28).
 
 No streamlit import here: this module only turns agent messages into plain chat
 items the UI renders (analogous to ui/grid.py), and runs one chat turn against the
@@ -14,8 +15,10 @@ from typing import Any
 
 import openai
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
+from langgraph.types import Command
 from pydantic import BaseModel, ConfigDict
 
+from shift_planner.agent.confirmation import InputConfirmation
 from shift_planner.agent.context import AgentContext
 from shift_planner.agent.settings import AgentConfigError
 from shift_planner.agent.tools import TOOL_ERROR_TYPES
@@ -38,7 +41,7 @@ class ChatItem(BaseModel):
 
 
 def tool_call_label(name: str, args: dict[str, Any]) -> str:
-    if set(args) == {"iso_year", "iso_week"}:
+    if "iso_year" in args and "iso_week" in args:
         return f"{name} · week {args['iso_week']}/{args['iso_year']}"
     return f"{name} · {json.dumps(args, sort_keys=True)}"
 
@@ -80,12 +83,19 @@ def build_chat_items(messages: Sequence[BaseMessage]) -> list[ChatItem]:
     return items
 
 
-def run_chat_turn(agent: Any, text: str, *, thread_id: str, context: AgentContext) -> str | None:
-    """Run one chat turn; NFR-6: known errors are returned as text, everything else
+class OpenConfirmation(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    interrupt_id: str
+    confirmation: InputConfirmation
+
+
+def _invoke(agent: Any, agent_input: Any, *, thread_id: str, context: AgentContext) -> str | None:
+    """Run one agent step; NFR-6: known errors are returned as text, everything else
     propagates so the app can show it."""
     try:
         agent.invoke(
-            {"messages": [HumanMessage(text)]},
+            agent_input,
             config={"configurable": {"thread_id": thread_id}},
             context=context,
         )
@@ -96,11 +106,40 @@ def run_chat_turn(agent: Any, text: str, *, thread_id: str, context: AgentContex
     return None
 
 
+def run_chat_turn(agent: Any, text: str, *, thread_id: str, context: AgentContext) -> str | None:
+    """Run one chat turn; NFR-6: known errors are returned as text, everything else
+    propagates so the app can show it."""
+    return _invoke(agent, {"messages": [HumanMessage(text)]}, thread_id=thread_id, context=context)
+
+
+def open_confirmations(agent: Any, thread_id: str) -> list[OpenConfirmation]:
+    """Open input confirmations (add_event/add_absence interrupts) of a thread, in
+    the order LangGraph reports them (D-28)."""
+    state = agent.get_state({"configurable": {"thread_id": thread_id}})
+    return [
+        OpenConfirmation(
+            interrupt_id=item.id, confirmation=InputConfirmation.model_validate(item.value)
+        )
+        for item in state.interrupts
+    ]
+
+
+def resume_chat_turn(
+    agent: Any, approved: bool, *, thread_id: str, context: AgentContext
+) -> str | None:
+    """Resume every open input confirmation of a thread with one decision (D-28)."""
+    resume = {item.interrupt_id: approved for item in open_confirmations(agent, thread_id)}
+    return _invoke(agent, Command(resume=resume), thread_id=thread_id, context=context)
+
+
 __all__ = [
     "CHAT_TURN_ERROR_TYPES",
     "ChatItem",
     "ChatItemKind",
+    "OpenConfirmation",
     "build_chat_items",
+    "open_confirmations",
+    "resume_chat_turn",
     "run_chat_turn",
     "tool_call_label",
 ]

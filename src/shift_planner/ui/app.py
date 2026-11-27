@@ -1,6 +1,6 @@
 """Streamlit app: rota grid, plan status, pending-change confirmation, warnings, a
-chat panel and a developer plan/replan action (FR-3, FR-4, FR-15-FR-17, FR-22, NFR-4,
-NFR-6, NFR-7, §15 UX-1-UX-7, SG-4, HR-9, D-22, D-23, D-24, D-25, D-26, D-27).
+chat panel with input confirmations and a developer plan/replan action (FR-3, FR-4,
+FR-15-FR-17, FR-22, NFR-4, NFR-6, NFR-7, §15 UX-1-UX-8, SG-4, HR-9, D-22-D-28).
 
 Run with: uv run streamlit run src/shift_planner/ui/app.py
 
@@ -13,7 +13,8 @@ change in the session until the manager confirms (publishes, after re-reading th
 week's inputs) or rejects it (FR-3, D-25). The chat runs the agent inside the app
 with one conversation (checkpointer thread) per config and planning scope (D-27);
 when the assistant proposes a rota for another week, the week selector switches to
-that week.
+that week. When add_event or add_absence pauses the run, the chat shows the change
+with Confirm/Reject and blocks new messages until the manager decides (D-28).
 """
 
 from __future__ import annotations
@@ -53,7 +54,14 @@ from shift_planner.store import (
     RotaStore,
     RotaStoreError,
 )
-from shift_planner.ui.chat import ChatItemKind, build_chat_items, run_chat_turn
+from shift_planner.ui.chat import (
+    ChatItemKind,
+    OpenConfirmation,
+    build_chat_items,
+    open_confirmations,
+    resume_chat_turn,
+    run_chat_turn,
+)
 from shift_planner.ui.grid import (
     GridRow,
     GridRowKind,
@@ -373,15 +381,54 @@ def _thread_id(stem: str, scope_id: str) -> str:
     return f"{stem}:{scope_id}:{generation}"
 
 
+def _chat_context(
+    config: PlanningConfig,
+    stem: str,
+    scope_id: str,
+    settings: AgentSettings,
+    created: list[PendingChange],
+) -> AgentContext:
+    db_path = _db_path(stem)
+    rota_store = RotaStore(db_path)
+    return AgentContext(
+        config=config,
+        scope_id=scope_id,
+        rota_store=rota_store,
+        event_store=EventStore(db_path),
+        absence_store=AbsenceStore(db_path),
+        load_inputs=lambda week: _load_inputs(stem, scope_id, week, rota_store),
+        on_pending=created.append,
+        settings=settings,
+        today=date.today(),
+    )
+
+
+def _finish_turn(error: str | None, created: list[PendingChange], stem: str, scope_id: str) -> None:
+    # The agent runs tools in a worker thread without access to Streamlit's
+    # session state (verified against langchain 1.5.2): touching st.session_state
+    # inside on_pending raises KeyError. So we only touch it here, after the run
+    # has returned, using the `created` list collected locally during the run.
+    if error is not None:
+        st.session_state["errors"].append(error)
+    for change in created:
+        pending_key: PendingKey = (stem, scope_id, change.rota.week_start)
+        st.session_state["pending"][pending_key] = change
+    if created:
+        st.session_state["jump_to_week"] = created[-1].rota.week_start
+    st.rerun()
+
+
 def _render_chat(config: PlanningConfig, stem: str, scope_id: str, settings: AgentSettings) -> None:
     st.markdown("### Chat")
     thread_id = _thread_id(stem, scope_id)
 
     agent = st.session_state.get("agent")
     messages: list = []
+    confirmations: list[OpenConfirmation] = []
     if agent is not None:
         state = agent.get_state({"configurable": {"thread_id": thread_id}})
         messages = state.values.get("messages", [])
+        confirmations = open_confirmations(agent, thread_id)
     items = build_chat_items(messages)
 
     with st.container(height=560):
@@ -395,24 +442,37 @@ def _render_chat(config: PlanningConfig, stem: str, scope_id: str, settings: Age
             else:
                 st.error(item.text)
 
+    if confirmations:
+        with st.container(border=True):
+            st.markdown("**Confirm change**")
+            for confirmation in confirmations:
+                st.markdown(confirmation.confirmation.text)
+            confirm_col, reject_col = st.columns(2)
+            with confirm_col:
+                confirm_clicked = st.button("Confirm", key="confirm_input")
+            with reject_col:
+                reject_clicked = st.button("Reject", key="reject_input")
+
+        if confirm_clicked or reject_clicked:
+            created: list[PendingChange] = []
+            context = _chat_context(config, stem, scope_id, settings, created)
+            with st.spinner("Thinking..."):
+                error = resume_chat_turn(
+                    agent, confirm_clicked, thread_id=thread_id, context=context
+                )
+            _finish_turn(error, created, stem, scope_id)
+
     if st.button("New chat", key="new_chat", disabled=not items):
         current = st.session_state["chat_generations"].get((stem, scope_id), 0)
         st.session_state["chat_generations"][(stem, scope_id)] = current + 1
         st.rerun()
 
-    prompt = st.chat_input("Message the planning assistant", key="chat_input")
+    prompt = st.chat_input(
+        "Message the planning assistant", key="chat_input", disabled=bool(confirmations)
+    )
     if prompt:
-        rota_store = RotaStore(_db_path(stem))
-        created: list[PendingChange] = []
-        context = AgentContext(
-            config=config,
-            scope_id=scope_id,
-            rota_store=rota_store,
-            load_inputs=lambda week: _load_inputs(stem, scope_id, week, rota_store),
-            on_pending=created.append,
-            settings=settings,
-            today=date.today(),
-        )
+        created = []
+        context = _chat_context(config, stem, scope_id, settings, created)
 
         if agent is None:
             try:
@@ -425,18 +485,7 @@ def _render_chat(config: PlanningConfig, stem: str, scope_id: str, settings: Age
         with st.spinner("Thinking..."):
             error = run_chat_turn(agent, prompt, thread_id=thread_id, context=context)
 
-        # The agent runs tools in a worker thread without access to Streamlit's
-        # session state (verified against langchain 1.5.2): touching st.session_state
-        # inside on_pending raises KeyError. So we only touch it here, after the run
-        # has returned, using the `created` list collected locally during the run.
-        if error is not None:
-            st.session_state["errors"].append(error)
-        for change in created:
-            pending_key: PendingKey = (stem, scope_id, change.rota.week_start)
-            st.session_state["pending"][pending_key] = change
-        if created:
-            st.session_state["jump_to_week"] = created[-1].rota.week_start
-        st.rerun()
+        _finish_turn(error, created, stem, scope_id)
 
 
 def main() -> None:

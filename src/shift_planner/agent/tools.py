@@ -1,27 +1,35 @@
-"""Agent tools: get_planning_data and solve_week (FR-2, FR-3, FR-4, FR-5, NFR-4, NFR-5,
-NFR-6, D-26).
+"""Agent tools: get_planning_data, solve_week, add_event and add_absence (FR-2, FR-3,
+FR-4, FR-5, NFR-4, NFR-5, NFR-6, D-26, D-28).
 
-Tool arguments are only the ISO year and week; the planning scope, data access and the
-pending-change sink come from the run context (AgentContext), never from the model.
-Both tools return model_dump_json() strings so the model always sees plain text; a
-known data error becomes a ToolError, every other exception propagates (NFR-6).
+Tool arguments are only the ISO year, week and, for the write tools, the day as a
+weekday name; the planning scope, data access and the pending-change sink come from
+the run context (AgentContext), never from the model. add_event and add_absence
+validate their arguments first, then pause the run with interrupt() until the manager
+confirms or rejects the change in the chat; only a confirmed change is written. On
+resume LangGraph runs the whole tool again from the start, so nothing is written
+before interrupt() (D-28). Every tool returns a model_dump_json() string so the model
+always sees plain text; a known data error becomes a ToolError, every other exception
+propagates (NFR-6).
 """
 
 from __future__ import annotations
 
 from datetime import date, timedelta
+from enum import StrEnum
 from typing import Annotated
 
 from langchain.tools import ToolRuntime, tool
-from pydantic import BaseModel, ConfigDict, Field
+from langgraph.types import interrupt
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from shift_planner.agent.confirmation import InputChangeKind, InputConfirmation
 from shift_planner.agent.context import AgentContext
 from shift_planner.agent.proposals import propose_week
 from shift_planner.data.sources import DataSourceError
-from shift_planner.domain.demand import PlanningDataError
-from shift_planner.domain.models import Area, VenueType
+from shift_planner.domain.demand import PlanningDataError, build_shift_instances
+from shift_planner.domain.models import Area, VenueType, Weekday
 from shift_planner.domain.planning import Event
-from shift_planner.domain.staff import AbsenceKind, ContractType, Employee
+from shift_planner.domain.staff import Absence, AbsenceKind, ContractType, Employee
 from shift_planner.solver.solve import SolveStatus
 from shift_planner.store import InputStoreError, RotaStoreError
 from shift_planner.ui.grid import (
@@ -35,9 +43,23 @@ TOOL_ERROR_TYPES = (DataSourceError, PlanningDataError, InputStoreError, RotaSto
 
 PROPOSAL_NOTE = "This is a proposal. Nothing is stored until the manager confirms it in the app."
 NO_PLAN_NOTE = "No rota was proposed."
+STORED_NOTE = "Stored after the manager confirmed it. Call solve_week for this week next."
+REJECTED_NOTE = "The manager rejected the change. Nothing was stored."
 
 IsoYear = Annotated[int, Field(ge=2020, le=2100, description="ISO year of the week, e.g. 2026")]
 IsoWeek = Annotated[int, Field(ge=1, le=53, description="ISO week number, 1-53")]
+
+_TIME_PATTERN = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
+_DAY_ABBR = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+_WEEKDAYS = list(Weekday)
+
+
+def _day_label(day: date) -> str:
+    return f"{_DAY_ABBR[day.weekday()]} {day.strftime('%d.%m.%Y')}"
+
+
+def _validation_message(exc: ValidationError) -> str:
+    return "; ".join(str(error["msg"]) for error in exc.errors())
 
 
 def iso_week_start(iso_year: int, iso_week: int) -> date:
@@ -291,24 +313,202 @@ def solve_week_tool(
     return report.model_dump_json()
 
 
-AGENT_TOOLS = [get_planning_data_tool, solve_week_tool]
+class InputChangeStatus(StrEnum):
+    stored = "stored"
+    rejected = "rejected"
+
+
+class InputChangeReport(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    status: InputChangeStatus
+    change: str
+    event_id: str | None
+    absence_number: int | None
+    iso_year: int
+    iso_week: int
+    note: str
+
+
+@tool("add_event")
+def add_event_tool(
+    iso_year: IsoYear,
+    iso_week: IsoWeek,
+    weekday: Annotated[Weekday, Field(description="Day of the event within the week")],
+    venue_id: Annotated[str, Field(min_length=1, description="Venue id from get_planning_data")],
+    start: Annotated[str, Field(pattern=_TIME_PATTERN, description="Start time, HH:MM")],
+    end: Annotated[
+        str,
+        Field(
+            pattern=_TIME_PATTERN,
+            description="End time, HH:MM; an end before the start means the next day",
+        ),
+    ],
+    guests: Annotated[int, Field(ge=1, le=2000, description="Number of guests")],
+    kind: Annotated[str, Field(min_length=1, max_length=40, description="e.g. wedding")],
+    runtime: ToolRuntime[AgentContext],
+) -> str:
+    """Add an event (e.g. a wedding or a party) to a venue on one day of an ISO week.
+    The manager confirms or rejects it in the app before it is stored. Ask for the
+    venue, start, end and number of guests if any is missing; never assume them."""
+    context = runtime.context
+    try:
+        week_start = iso_week_start(iso_year, iso_week)
+        on_date = week_start + timedelta(days=_WEEKDAYS.index(weekday))
+        event = Event(
+            id=context.event_store.next_event_id(venue_id, on_date),
+            venue_id=venue_id,
+            on_date=on_date,
+            start=start,
+            end=end,
+            guests=guests,
+            kind=kind,
+        )
+        inputs = context.load_inputs(week_start)
+        build_shift_instances(context.config, context.scope_id, week_start, [*inputs.events, event])
+    except ValidationError as exc:
+        return ToolError(error=_validation_message(exc)).model_dump_json()
+    except TOOL_ERROR_TYPES as exc:
+        return ToolError(error=str(exc)).model_dump_json()
+
+    venue = next(v for v in context.config.venues if v.id == venue_id)
+    text = (
+        f"Add event: {venue.name}, {_day_label(on_date)}, {start}–{end}, {guests} guests ({kind})"
+    )
+    approved = interrupt(
+        InputConfirmation(kind=InputChangeKind.add_event, text=text).model_dump(mode="json")
+    )
+
+    if approved is not True:
+        return InputChangeReport(
+            status=InputChangeStatus.rejected,
+            change=text,
+            event_id=None,
+            absence_number=None,
+            iso_year=iso_year,
+            iso_week=iso_week,
+            note=REJECTED_NOTE,
+        ).model_dump_json()
+
+    try:
+        event = event.model_copy(
+            update={"id": context.event_store.next_event_id(venue_id, on_date)}
+        )
+        context.event_store.add_event(event, config=context.config)
+    except TOOL_ERROR_TYPES as exc:
+        return ToolError(error=str(exc)).model_dump_json()
+
+    return InputChangeReport(
+        status=InputChangeStatus.stored,
+        change=text,
+        event_id=event.id,
+        absence_number=None,
+        iso_year=iso_year,
+        iso_week=iso_week,
+        note=STORED_NOTE,
+    ).model_dump_json()
+
+
+@tool("add_absence")
+def add_absence_tool(
+    iso_year: IsoYear,
+    iso_week: IsoWeek,
+    employee_id: Annotated[
+        str, Field(min_length=1, description="Employee id from get_planning_data")
+    ],
+    from_weekday: Annotated[Weekday, Field(description="First day of the absence")],
+    to_weekday: Annotated[Weekday, Field(description="Last day of the absence, same week")],
+    kind: Annotated[
+        AbsenceKind,
+        Field(description="holiday, or unavailable for sickness and every other reason"),
+    ],
+    runtime: ToolRuntime[AgentContext],
+) -> str:
+    """Add an absence of one person of the selected planning scope for one or more
+    consecutive days within one ISO week. The manager confirms or rejects it in the
+    app before it is stored. Record sickness as unavailable; never pass health
+    details."""
+    context = runtime.context
+    try:
+        week_start = iso_week_start(iso_year, iso_week)
+        if _WEEKDAYS.index(to_weekday) < _WEEKDAYS.index(from_weekday):
+            raise PlanningDataError(
+                f"to_weekday {to_weekday.value} is before from_weekday {from_weekday.value}"
+            )
+        inputs = context.load_inputs(week_start)
+        scope = next(s for s in context.config.planning_scopes if s.id == context.scope_id)
+        employee = next((e for e in inputs.employees if e.id == employee_id), None)
+        if employee is None or employee.area not in scope.areas:
+            raise PlanningDataError(
+                f"unknown employee id {employee_id!r} in planning scope {context.scope_id!r}"
+            )
+        start_date = week_start + timedelta(days=_WEEKDAYS.index(from_weekday))
+        end_date = week_start + timedelta(days=_WEEKDAYS.index(to_weekday))
+        absence = Absence(
+            employee_id=employee_id, start_date=start_date, end_date=end_date, kind=kind
+        )
+    except TOOL_ERROR_TYPES as exc:
+        return ToolError(error=str(exc)).model_dump_json()
+
+    days = _day_label(start_date)
+    if end_date != start_date:
+        days += f"–{_day_label(end_date)}"
+    text = f"Add absence: {employee.pseudonym}, {days}, {kind.value}"
+    approved = interrupt(
+        InputConfirmation(kind=InputChangeKind.add_absence, text=text).model_dump(mode="json")
+    )
+
+    if approved is not True:
+        return InputChangeReport(
+            status=InputChangeStatus.rejected,
+            change=text,
+            event_id=None,
+            absence_number=None,
+            iso_year=iso_year,
+            iso_week=iso_week,
+            note=REJECTED_NOTE,
+        ).model_dump_json()
+
+    try:
+        number = context.absence_store.add_absence(absence, employees=inputs.employees)
+    except TOOL_ERROR_TYPES as exc:
+        return ToolError(error=str(exc)).model_dump_json()
+
+    return InputChangeReport(
+        status=InputChangeStatus.stored,
+        change=text,
+        event_id=None,
+        absence_number=number,
+        iso_year=iso_year,
+        iso_week=iso_week,
+        note=STORED_NOTE,
+    ).model_dump_json()
+
+
+AGENT_TOOLS = [get_planning_data_tool, solve_week_tool, add_event_tool, add_absence_tool]
 
 
 __all__ = [
     "AGENT_TOOLS",
     "NO_PLAN_NOTE",
     "PROPOSAL_NOTE",
+    "REJECTED_NOTE",
+    "STORED_NOTE",
     "TOOL_ERROR_TYPES",
     "AbsenceView",
     "ChangeView",
     "ConflictView",
     "EmployeeView",
+    "InputChangeReport",
+    "InputChangeStatus",
     "PlanningData",
     "ScopeView",
     "SolveWeekReport",
     "ToolError",
     "VenueView",
     "WeekView",
+    "add_absence_tool",
+    "add_event_tool",
     "get_planning_data_tool",
     "iso_week_start",
     "solve_week_tool",

@@ -100,6 +100,18 @@ class EventStore:
                 ),
             )
 
+    def next_event_id(self, venue_id: str, on_date: date) -> str:
+        prefix = f"{venue_id}-{on_date.isoformat()}-"
+        with closing(self._connect()) as conn:
+            rows = conn.execute(
+                "SELECT event_id FROM events WHERE event_id LIKE ?", (f"{prefix}%",)
+            ).fetchall()
+        used = {int(row[0][len(prefix) :]) for row in rows if row[0][len(prefix) :].isdigit()}
+        n = 1
+        while n in used:
+            n += 1
+        return f"{prefix}{n}"
+
     def delete_event(self, event_id: str) -> None:
         with closing(self._connect()) as conn:
             with conn:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from datetime import date
+import dataclasses
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,8 @@ from shift_planner.agent import (
     AgentConfigError,
     AgentContext,
     AgentSettings,
+    InputChangeKind,
+    InputConfirmation,
     PendingChange,
     ScriptedModel,
     build_agent,
@@ -26,9 +29,23 @@ from shift_planner.ui.chat import (
     ChatItem,
     ChatItemKind,
     build_chat_items,
+    open_confirmations,
+    resume_chat_turn,
     run_chat_turn,
     tool_call_label,
 )
+
+WEDDING_ARGS = {
+    "iso_year": 2026,
+    "iso_week": 50,
+    "weekday": "sat",
+    "venue_id": "event_venue",
+    "start": "18:00",
+    "end": "02:00",
+    "guests": 120,
+    "kind": "wedding",
+}
+WEDDING_TEXT = "Add event: Demo Event Hall, Sat 12.12.2026, 18:00–02:00, 120 guests (wedding)"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STEM = "three_venues"
@@ -48,6 +65,10 @@ def test_tool_call_label_week_args() -> None:
 
 def test_tool_call_label_other_args() -> None:
     assert tool_call_label("other", {"b": 2, "a": 1}) == 'other · {"a": 1, "b": 2}'
+
+
+def test_tool_call_label_add_event_week_args() -> None:
+    assert tool_call_label("add_event", WEDDING_ARGS) == "add_event · week 50/2026"
 
 
 # --- build_chat_items --------------------------------------------------------------
@@ -121,6 +142,8 @@ def _make_context(tmp_path: Path, scope_id: str, on_pending: Any) -> AgentContex
         config=config,
         scope_id=scope_id,
         rota_store=rota_store,
+        event_store=EventStore(db_path),
+        absence_store=AbsenceStore(db_path),
         load_inputs=load_inputs,
         on_pending=on_pending,
         settings=AgentSettings(solver_num_workers=1, solver_time_limit_s=20.0),
@@ -148,6 +171,68 @@ def test_run_chat_turn_success(tmp_path: Path) -> None:
     state = agent.get_state({"configurable": {"thread_id": "t1"}})
     items = build_chat_items(state.values["messages"])
     assert items[-1] == ChatItem(kind=ChatItemKind.assistant, text="Ready.")
+
+
+# --- open_confirmations / resume_chat_turn with a real agent (D-28) --------------
+
+
+def test_run_chat_turn_add_event_opens_confirmation(tmp_path: Path) -> None:
+    created: list[PendingChange] = []
+    context = _make_context(tmp_path, "service", created.append)
+    # A week with an event needs more solver workers/time to stay reliably
+    # optimal (prototype note), unlike the other-tool-free tests in this file.
+    context = dataclasses.replace(
+        context, settings=AgentSettings(solver_num_workers=8, solver_time_limit_s=30.0)
+    )
+    model = ScriptedModel(
+        [
+            [{"name": "add_event", "args": WEDDING_ARGS}],
+            [{"name": "solve_week", "args": {"iso_year": 2026, "iso_week": 50}}],
+            "done",
+        ]
+    )
+    agent = build_agent(model, context.settings)
+
+    result = run_chat_turn(agent, "Wedding Saturday.", thread_id="t2", context=context)
+
+    assert result is None
+    confirmations = open_confirmations(agent, "t2")
+    assert len(confirmations) == 1
+    assert confirmations[0].confirmation == InputConfirmation(
+        kind=InputChangeKind.add_event, text=WEDDING_TEXT
+    )
+    assert open_confirmations(agent, "other-thread") == []
+    assert created == []
+
+    error = resume_chat_turn(agent, True, thread_id="t2", context=context)
+
+    assert error is None
+    assert open_confirmations(agent, "t2") == []
+    assert len(created) == 1
+
+
+def test_resume_chat_turn_rejected_stores_nothing(tmp_path: Path) -> None:
+    created: list[PendingChange] = []
+    context = _make_context(tmp_path, "service", created.append)
+    model = ScriptedModel(
+        [
+            [{"name": "add_event", "args": WEDDING_ARGS}],
+            "The event was not stored.",
+        ]
+    )
+    agent = build_agent(model, context.settings)
+    run_chat_turn(agent, "Wedding Saturday.", thread_id="t3", context=context)
+
+    error = resume_chat_turn(agent, False, thread_id="t3", context=context)
+
+    assert error is None
+    assert created == []
+    event_store = EventStore(tmp_path / f"{STEM}.db")
+    assert event_store.list_events(WEEK_START, WEEK_START + timedelta(days=6)) == []
+
+    state = agent.get_state({"configurable": {"thread_id": "t3"}})
+    items = build_chat_items(state.values["messages"])
+    assert items[-1] == ChatItem(kind=ChatItemKind.assistant, text="The event was not stored.")
 
 
 class _FakeAgent:
