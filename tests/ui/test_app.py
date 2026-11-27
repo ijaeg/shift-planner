@@ -9,7 +9,8 @@ from streamlit.testing.v1 import AppTest
 
 from shift_planner.config.loader import load_config
 from shift_planner.data.adapters.file import FileAbsenceSource, FileEmployeeSource
-from shift_planner.domain.planning import Event
+from shift_planner.domain.demand import build_shift_instances
+from shift_planner.domain.planning import Assignment, Event, Rota, RotaStatus
 from shift_planner.domain.staff import Absence
 from shift_planner.solver.solve import SolveStatus, solve_week
 from shift_planner.store import AbsenceStore, EventStore, RotaStore
@@ -185,6 +186,49 @@ def test_app_shows_published_rota(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert not at.error
     assert any("Published v1" in md.value for md in at.markdown)
     assert len(at.tabs) == 3
+    download_buttons = at.get("download_button")
+    assert len(download_buttons) == 1
+    assert download_buttons[0].proto.label == "Download PDF"
+
+
+def test_app_shows_published_all_external_rota_without_download(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    config, employees, absences = _load_three_venues()
+
+    shifts = build_shift_instances(config, "service", WEEK_START, [])
+    assignments = [
+        Assignment(shift_id=shift.id, employee_id=None)
+        for shift in shifts
+        for _ in range(shift.headcount)
+    ]
+    rota = Rota(
+        scope_id="service",
+        week_start=WEEK_START,
+        assignments=assignments,
+        status=RotaStatus.proposed,
+        version=1,
+    )
+
+    store = RotaStore(tmp_path / "three_venues.db")
+    store.publish(rota, config=config, employees=employees, absences=absences, events=[])
+
+    at = AppTest.from_file(str(APP_PATH))
+    at.run(timeout=60)
+
+    at.get_by_key("config").select("three_venues").run(timeout=60)
+    at.get_by_key("scope").select("Service").run(timeout=60)
+    at.get_by_key("week").set_value(WEEK_START).run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any("Published v1" in md.value for md in at.markdown)
+    assert len(at.get("download_button")) == 0
+    assert any(
+        "No PDF: the rota has no shift assigned to a person" in caption.value
+        for caption in at.caption
+    )
 
 
 def _run_to_service_week(tmp_path: Path) -> AppTest:
@@ -212,6 +256,7 @@ def test_app_confirm_pending_plan(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert not at.exception
     assert not at.error
     assert any("New rota v1: 57 slots: 46 internal, 11 external" in md.value for md in at.markdown)
+    assert len(at.get("download_button")) == 0
 
     at.get_by_key("confirm_pending").click().run(timeout=60)
 
@@ -223,6 +268,7 @@ def test_app_confirm_pending_plan(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert store.versions("service", WEEK_START) == [1]
     assert at.get_by_key("plan_week").disabled is True
     assert at.get_by_key("replan_week").disabled is False
+    assert len(at.get("download_button")) == 1
 
 
 # --- A2: reject a first proposal -------------------------------------------------
@@ -294,6 +340,7 @@ def test_app_replan_after_absence_then_confirm(
     assert not at.exception
     assert not at.error
     assert any("Optimal plan · proposed v2" in md.value for md in at.markdown)
+    assert len(at.get("download_button")) == 0
 
     df = at.dataframe[0].value
     assert len(df) == 2
