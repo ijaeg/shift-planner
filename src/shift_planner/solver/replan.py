@@ -14,13 +14,14 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
 from shift_planner.config.schema import PlanningConfig
 from shift_planner.domain.demand import PlanningDataError, build_shift_instances
-from shift_planner.domain.planning import Assignment, Event, Rota, RotaStatus
+from shift_planner.domain.planning import Assignment, Event, Rota, RotaStatus, ShiftInstance
 from shift_planner.domain.staff import Absence, Employee
 from shift_planner.solver.model import build_model
 from shift_planner.solver.solve import SolveResult, solve_week
@@ -70,6 +71,81 @@ def _ordered_diff(
     return removed, added
 
 
+@dataclass(frozen=True)
+class PublishedBase:
+    """What re-planning and the substitute search keep from a published rota (FR-22, D-21).
+
+    shifts: the week's current shift instances; invalid_shift_ids: shifts with a published
+    assignment that HR-2, HR-3, HR-4 or HR-6 now rules out; overfull_shift_ids: shifts with
+    more published assignments than their current headcount; kept: the published internal
+    assignments on current shifts that are still valid and not on an overfull shift.
+    The caller checks that the rota is published.
+    """
+
+    shifts: list[ShiftInstance]
+    invalid_shift_ids: set[str]
+    overfull_shift_ids: set[str]
+    kept: list[Assignment]
+
+
+def published_base(
+    config: PlanningConfig,
+    published: Rota,
+    *,
+    employees: list[Employee],
+    absences: list[Absence],
+    events: list[Event],
+) -> PublishedBase:
+    shifts = build_shift_instances(config, published.scope_id, published.week_start, events)
+    shifts_by_id = {shift.id: shift for shift in shifts}
+
+    internal_current = [
+        assignment
+        for assignment in published.assignments
+        if assignment.employee_id is not None and assignment.shift_id in shifts_by_id
+    ]
+
+    # Structural check only (D-21): no eligibility logic duplicated here,
+    # build_model's own validation and fixed_assignment_conflicts decide which
+    # published pairs are now invalid (or raise for an unknown employee).
+    structural = build_model(
+        config,
+        published.scope_id,
+        published.week_start,
+        employees=employees,
+        absences=absences,
+        events=events,
+        fixed_assignments=internal_current,
+    )
+    invalid_pairs = {
+        (assignment.shift_id, assignment.employee_id)
+        for assignment, _ in structural.fixed_assignment_conflicts
+    }
+    invalid_shift_ids = {
+        assignment.shift_id for assignment, _ in structural.fixed_assignment_conflicts
+    }
+
+    published_counts = Counter(assignment.shift_id for assignment in published.assignments)
+    overfull_shift_ids = {
+        shift_id
+        for shift_id, count in published_counts.items()
+        if shift_id in shifts_by_id and count > shifts_by_id[shift_id].headcount
+    }
+
+    kept = [
+        assignment
+        for assignment in internal_current
+        if (assignment.shift_id, assignment.employee_id) not in invalid_pairs
+        and assignment.shift_id not in overfull_shift_ids
+    ]
+    return PublishedBase(
+        shifts=shifts,
+        invalid_shift_ids=invalid_shift_ids,
+        overfull_shift_ids=overfull_shift_ids,
+        kept=kept,
+    )
+
+
 def replan_week(
     config: PlanningConfig,
     published: Rota,
@@ -94,7 +170,8 @@ def replan_week(
     accepted = accepted_assignments or []
     release_ids = release_shift_ids or []
 
-    current_shifts = build_shift_instances(config, scope_id, week_start, events)
+    base = published_base(config, published, employees=employees, absences=absences, events=events)
+    current_shifts = base.shifts
     current_shift_ids = {shift.id for shift in current_shifts}
 
     unknown_release = [shift_id for shift_id in release_ids if shift_id not in current_shift_ids]
@@ -110,32 +187,6 @@ def replan_week(
     for assignment in published.assignments:
         published_by_shift.setdefault(assignment.shift_id, []).append(assignment)
 
-    published_internal_current = [
-        assignment
-        for assignment in published.assignments
-        if assignment.employee_id is not None and assignment.shift_id in current_shift_ids
-    ]
-
-    # Structural check only (step 4, D-21): no eligibility logic duplicated here,
-    # build_model's own validation and fixed_assignment_conflicts decide which
-    # published pairs are now invalid (or raise for an unknown employee).
-    structural = build_model(
-        config,
-        scope_id,
-        week_start,
-        employees=employees,
-        absences=absences,
-        events=events,
-        fixed_assignments=published_internal_current,
-    )
-    invalid_pairs = {
-        (assignment.shift_id, assignment.employee_id)
-        for assignment, _ in structural.fixed_assignment_conflicts
-    }
-    invalid_shift_ids = {
-        assignment.shift_id for assignment, _ in structural.fixed_assignment_conflicts
-    }
-
     accepted_shift_ids = {assignment.shift_id for assignment in accepted}
 
     affected_shift_ids: list[str] = []
@@ -148,24 +199,15 @@ def replan_week(
         if (
             is_new
             or headcount_differs
-            or shift.id in invalid_shift_ids
+            or shift.id in base.invalid_shift_ids
             or shift.id in accepted_shift_ids
             or shift.id in release_id_set
         ):
             affected_shift_ids.append(shift.id)
     affected_shift_id_set = set(affected_shift_ids)
 
-    fully_released = set(release_id_set)
-    for shift in current_shifts:
-        published_assignments = published_by_shift.get(shift.id)
-        if published_assignments is not None and len(published_assignments) > shift.headcount:
-            fully_released.add(shift.id)
-
     fixed = [
-        assignment
-        for assignment in published_internal_current
-        if (assignment.shift_id, assignment.employee_id) not in invalid_pairs
-        and assignment.shift_id not in fully_released
+        assignment for assignment in base.kept if assignment.shift_id not in release_id_set
     ] + accepted
 
     locked = {shift.id for shift in current_shifts if shift.id not in affected_shift_id_set}

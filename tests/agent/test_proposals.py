@@ -9,6 +9,8 @@ import pytest
 from shift_planner.agent import AgentContext, propose_week
 from shift_planner.agent import proposals as proposals_module
 from shift_planner.agent.proposals import ProposalResult
+from shift_planner.domain.demand import PlanningDataError
+from shift_planner.domain.planning import Assignment
 from shift_planner.domain.staff import Absence, AbsenceKind
 from shift_planner.solver.replan import ReplanResult
 from shift_planner.solver.solve import SolveResult, SolveStatus
@@ -153,3 +155,74 @@ def test_no_plan_on_replan(
     result = _propose(context)
     assert result.pending is None
     assert result.solve_result.conflict_rule_ids == ["HR-3"]
+
+
+def test_replan_with_accepted_substitute(
+    make_context: Callable[..., AgentContext], db_path: Path
+) -> None:
+    context = make_context(SCOPE_ID)
+    first = _propose(context)
+    inputs = context.load_inputs(WEEK_START)
+    context.rota_store.publish(
+        first.pending.rota,
+        config=context.config,
+        employees=inputs.employees,
+        absences=inputs.absences,
+        events=inputs.events,
+    )
+    AbsenceStore(db_path).add_absence(
+        Absence(
+            employee_id="service-04",
+            start_date=date(2026, 12, 11),
+            end_date=date(2026, 12, 11),
+            kind=AbsenceKind.unavailable,
+        ),
+        employees=inputs.employees,
+    )
+
+    second = propose_week(
+        context.config,
+        context.scope_id,
+        WEEK_START,
+        inputs=context.load_inputs(WEEK_START),
+        rota_store=context.rota_store,
+        time_limit_s=context.settings.solver_time_limit_s,
+        num_workers=context.settings.solver_num_workers,
+        random_seed=context.settings.solver_random_seed,
+        accepted_assignments=[
+            Assignment(shift_id="restaurant:lunch_station_2:2026-12-11", employee_id="service-08")
+        ],
+    )
+
+    assert second.pending is not None
+    assert second.pending.rota.version == 2
+    summary = summarize_rota(second.pending.rota)
+    assert (summary.slots, summary.internal, summary.external) == (49, 42, 7)
+    assert [
+        (change.shift_id, change.removed, change.added) for change in second.pending.changes
+    ] == [
+        ("restaurant:lunch_station_2:2026-12-11", ["service-04"], ["service-08"]),
+        ("restaurant:evening_station_fri_sat:2026-12-11", ["service-04"], [None]),
+    ]
+
+
+def test_accepted_substitute_without_published_rota_raises(
+    make_context: Callable[..., AgentContext],
+) -> None:
+    context = make_context(SCOPE_ID)
+    with pytest.raises(PlanningDataError):
+        propose_week(
+            context.config,
+            context.scope_id,
+            WEEK_START,
+            inputs=context.load_inputs(WEEK_START),
+            rota_store=context.rota_store,
+            time_limit_s=context.settings.solver_time_limit_s,
+            num_workers=context.settings.solver_num_workers,
+            random_seed=context.settings.solver_random_seed,
+            accepted_assignments=[
+                Assignment(
+                    shift_id="restaurant:lunch_station_2:2026-12-11", employee_id="service-08"
+                )
+            ],
+        )
