@@ -15,7 +15,8 @@ from pydantic import BaseModel, ConfigDict
 from shift_planner.agent.pending import PendingChange, PendingChangeKind
 from shift_planner.config.schema import PlanningConfig
 from shift_planner.data.week_inputs import WeekInputs
-from shift_planner.domain.demand import build_shift_instances
+from shift_planner.domain.demand import PlanningDataError, build_shift_instances
+from shift_planner.domain.planning import Assignment
 from shift_planner.solver.replan import ShiftChange, replan_week
 from shift_planner.solver.solve import SolveResult, solve_week
 from shift_planner.store import RotaStore
@@ -38,9 +39,13 @@ def propose_week(
     time_limit_s: float,
     num_workers: int,
     random_seed: int,
+    accepted_assignments: list[Assignment] | None = None,
 ) -> ProposalResult:
     published = rota_store.latest(scope_id, week_start)
     previous_work_end = inputs.previous_work_end or None
+
+    if published is None and accepted_assignments:
+        raise PlanningDataError("accepted substitutes need a published rota for this week (AC-2.4)")
 
     if published is None:
         base_version = None
@@ -70,6 +75,7 @@ def propose_week(
             absences=inputs.absences,
             events=inputs.events,
             previous_work_end=previous_work_end,
+            accepted_assignments=accepted_assignments,
             time_limit_s=time_limit_s,
             num_workers=num_workers,
             random_seed=random_seed,
