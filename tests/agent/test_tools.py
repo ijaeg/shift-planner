@@ -296,7 +296,7 @@ def test_solve_week_report_build_failure_does_not_call_on_pending(
 # --- errors ------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("tool_name", ["get_planning_data", "solve_week"])
+@pytest.mark.parametrize("tool_name", ["get_planning_data", "solve_week", "find_substitutes"])
 def test_nonexistent_iso_week_returns_tool_error(
     make_context: Callable[..., AgentContext], tool_name: str
 ) -> None:
@@ -320,7 +320,7 @@ def test_invalid_iso_week_argument_is_a_validation_error(
     assert pending_list == []
 
 
-@pytest.mark.parametrize("tool_name", ["get_planning_data", "solve_week"])
+@pytest.mark.parametrize("tool_name", ["get_planning_data", "solve_week", "find_substitutes"])
 def test_data_source_error_becomes_tool_error(
     make_context: Callable[..., AgentContext], tool_name: str
 ) -> None:
@@ -378,10 +378,8 @@ def test_unexpected_exception_propagates_out_of_agent_invoke(
         )
 
 
-@pytest.mark.parametrize(
-    "tool", [tools_module.get_planning_data_tool, tools_module.solve_week_tool]
-)
-def test_tool_schema_exposes_exactly_iso_year_and_iso_week(tool) -> None:  # type: ignore[no-untyped-def]
+def test_get_planning_data_schema_exposes_exactly_iso_year_and_iso_week() -> None:
+    tool = tools_module.get_planning_data_tool
     assert set(tool.tool_call_schema.model_fields) == {"iso_year", "iso_week"}
     fields = tool.tool_call_schema.model_fields
     assert fields["iso_year"].is_required()

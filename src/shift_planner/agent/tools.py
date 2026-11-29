@@ -1,5 +1,5 @@
-"""Agent tools: get_planning_data, solve_week, add_event and add_absence (FR-2, FR-3,
-FR-4, FR-5, NFR-4, NFR-5, NFR-6, D-26, D-28).
+"""Agent tools: get_planning_data, solve_week, add_event, add_absence and
+find_substitutes (FR-2, FR-3, FR-4, FR-5, NFR-4, NFR-5, NFR-6, S-2, D-26, D-28, D-33).
 
 Tool arguments are only the ISO year, week and, for the write tools, the day as a
 weekday name; the planning scope, data access and the pending-change sink come from
@@ -28,9 +28,11 @@ from shift_planner.agent.proposals import propose_week
 from shift_planner.data.sources import DataSourceError
 from shift_planner.domain.demand import PlanningDataError, build_shift_instances
 from shift_planner.domain.models import Area, VenueType, Weekday
-from shift_planner.domain.planning import Event
+from shift_planner.domain.planning import Assignment, Event
 from shift_planner.domain.staff import Absence, AbsenceKind, ContractType, Employee
+from shift_planner.solver.replan import ShiftChange, published_base
 from shift_planner.solver.solve import SolveStatus
+from shift_planner.solver.substitutes import SubstituteGroup, find_substitutes
 from shift_planner.store import InputStoreError, RotaStoreError
 from shift_planner.ui.grid import (
     RotaWarnings,
@@ -44,6 +46,18 @@ TOOL_ERROR_TYPES = (DataSourceError, PlanningDataError, InputStoreError, RotaSto
 PROPOSAL_NOTE = "This is a proposal. Nothing is stored until the manager confirms it in the app."
 NO_PLAN_NOTE = "No rota was proposed."
 STORED_NOTE = "Stored after the manager confirmed it. Call solve_week for this week next."
+STORED_PUBLISHED_ABSENCE_NOTE = (
+    "Stored after the manager confirmed it. The week has a published rota: call "
+    "find_substitutes for this week next."
+)
+SUBSTITUTES_NOTE = (
+    "Candidates per open slot in the order to ask them. You never contact staff: the "
+    "manager asks them and reports who accepted. Then call solve_week with "
+    "accepted_substitutes. Without accepted substitutes solve_week fills the slots "
+    "itself, internally or externally."
+)
+EXTERNAL_LABEL = "External – book"
+NO_OPEN_SLOT_NOTE = "No published assignment of this week is ruled out by the current absences."
 REJECTED_NOTE = "The manager rejected the change. Nothing was stored."
 
 IsoYear = Annotated[int, Field(ge=2020, le=2100, description="ISO year of the week, e.g. 2026")]
@@ -233,9 +247,25 @@ def get_planning_data_tool(
     return data.model_dump_json()
 
 
+class AcceptedSubstitute(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    shift_id: str = Field(min_length=1, description="shift_id from find_substitutes")
+    employee_id: str = Field(min_length=1, description="employee_id of the accepted candidate")
+
+
 @tool("solve_week")
 def solve_week_tool(
-    iso_year: IsoYear, iso_week: IsoWeek, runtime: ToolRuntime[AgentContext]
+    iso_year: IsoYear,
+    iso_week: IsoWeek,
+    runtime: ToolRuntime[AgentContext],
+    accepted_substitutes: Annotated[
+        list[AcceptedSubstitute] | None,
+        Field(
+            description="Substitutes the manager reported as accepted, from find_substitutes; "
+            "only for a week with a published rota"
+        ),
+    ] = None,
 ) -> str:
     """Compute a rota proposal for the selected planning scope and one ISO week with
     the constraint solver. Without a published version this is a first rota;
@@ -255,6 +285,11 @@ def solve_week_tool(
             time_limit_s=context.settings.solver_time_limit_s,
             num_workers=context.settings.solver_num_workers,
             random_seed=context.settings.solver_random_seed,
+            accepted_assignments=[
+                Assignment(shift_id=item.shift_id, employee_id=item.employee_id)
+                for item in accepted_substitutes or []
+            ]
+            or None,
         )
 
         pending = result.pending
@@ -471,6 +506,7 @@ def add_absence_tool(
 
     try:
         number = context.absence_store.add_absence(absence, employees=inputs.employees)
+        published = context.rota_store.latest(context.scope_id, week_start)
     except TOOL_ERROR_TYPES as exc:
         return ToolError(error=str(exc)).model_dump_json()
 
@@ -481,34 +517,182 @@ def add_absence_tool(
         absence_number=number,
         iso_year=iso_year,
         iso_week=iso_week,
-        note=STORED_NOTE,
+        note=STORED_NOTE if published is None else STORED_PUBLISHED_ABSENCE_NOTE,
     ).model_dump_json()
 
 
-AGENT_TOOLS = [get_planning_data_tool, solve_week_tool, add_event_tool, add_absence_tool]
+class CandidateView(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    employee_id: str | None
+    pseudonym: str
+    group: SubstituteGroup
+    reason: str
+
+
+class OpenSlotView(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    shift_id: str
+    day: str
+    venue: str
+    time_range: str
+    role: str
+    absent: list[str]
+    open_slots: int
+    candidates: list[CandidateView]
+
+
+class SubstitutesReport(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    iso_year: int
+    iso_week: int
+    published_version: int
+    open_slots: list[OpenSlotView]
+    note: str
+
+
+@tool("find_substitutes")
+def find_substitutes_tool(
+    iso_year: IsoYear,
+    iso_week: IsoWeek,
+    runtime: ToolRuntime[AgentContext],
+    shift_id: Annotated[
+        str | None,
+        Field(
+            description="Optional: one shift, e.g. an externally booked one; without it, "
+            "every shift whose published assignment the current absences rule out"
+        ),
+    ] = None,
+) -> str:
+    """List rule-compliant substitutes for the open slots of the published rota of one
+    ISO week, in the order to ask them: permanent staff, then mini-jobbers, then
+    external, each with a short reason. Changes nothing."""
+    context = runtime.context
+    try:
+        week_start = iso_week_start(iso_year, iso_week)
+        inputs = context.load_inputs(week_start)
+        published = context.rota_store.latest(context.scope_id, week_start)
+        if published is None:
+            raise PlanningDataError(
+                f"week {iso_week}/{iso_year} has no published rota; call solve_week instead"
+            )
+        base = published_base(
+            context.config,
+            published,
+            employees=inputs.employees,
+            absences=inputs.absences,
+            events=inputs.events,
+        )
+        if shift_id is not None:
+            shift_ids = [shift_id]
+        else:
+            shift_ids = [shift.id for shift in base.shifts if shift.id in base.invalid_shift_ids]
+
+        employees_by_id = {employee.id: employee for employee in inputs.employees}
+        kept = {(assignment.shift_id, assignment.employee_id) for assignment in base.kept}
+        slots: list[OpenSlotView] = []
+        for open_shift_id in shift_ids:
+            result = find_substitutes(
+                context.config,
+                published,
+                open_shift_id,
+                employees=inputs.employees,
+                absences=inputs.absences,
+                events=inputs.events,
+                previous_work_end=inputs.previous_work_end or None,
+                random_seed=context.settings.solver_random_seed,
+            )
+            absent_ids: list[str | None] = [
+                assignment.employee_id
+                for assignment in published.assignments
+                if assignment.shift_id == open_shift_id
+                and assignment.employee_id is not None
+                and (assignment.shift_id, assignment.employee_id) not in kept
+            ]
+            [row] = build_change_rows(
+                [ShiftChange(shift_id=open_shift_id, removed=absent_ids, added=[])],
+                base.shifts,
+                [],
+                inputs.employees,
+                context.config,
+            )
+            slots.append(
+                OpenSlotView(
+                    shift_id=open_shift_id,
+                    day=row.day,
+                    venue=row.venue,
+                    time_range=row.time_range,
+                    role=row.role,
+                    absent=[employees_by_id[e].pseudonym for e in absent_ids if e is not None],
+                    open_slots=result.open_slots,
+                    candidates=[
+                        CandidateView(
+                            employee_id=candidate.employee_id,
+                            pseudonym=(
+                                EXTERNAL_LABEL
+                                if candidate.employee_id is None
+                                else employees_by_id[candidate.employee_id].pseudonym
+                            ),
+                            group=candidate.group,
+                            reason=candidate.reason,
+                        )
+                        for candidate in result.candidates
+                    ],
+                )
+            )
+    except TOOL_ERROR_TYPES as exc:
+        return ToolError(error=str(exc)).model_dump_json()
+
+    return SubstitutesReport(
+        iso_year=iso_year,
+        iso_week=iso_week,
+        published_version=published.version,
+        open_slots=slots,
+        note=SUBSTITUTES_NOTE if slots else NO_OPEN_SLOT_NOTE,
+    ).model_dump_json()
+
+
+AGENT_TOOLS = [
+    get_planning_data_tool,
+    solve_week_tool,
+    add_event_tool,
+    add_absence_tool,
+    find_substitutes_tool,
+]
 
 
 __all__ = [
     "AGENT_TOOLS",
+    "EXTERNAL_LABEL",
+    "NO_OPEN_SLOT_NOTE",
     "NO_PLAN_NOTE",
     "PROPOSAL_NOTE",
     "REJECTED_NOTE",
     "STORED_NOTE",
+    "STORED_PUBLISHED_ABSENCE_NOTE",
+    "SUBSTITUTES_NOTE",
     "TOOL_ERROR_TYPES",
     "AbsenceView",
+    "AcceptedSubstitute",
+    "CandidateView",
     "ChangeView",
     "ConflictView",
     "EmployeeView",
     "InputChangeReport",
     "InputChangeStatus",
+    "OpenSlotView",
     "PlanningData",
     "ScopeView",
     "SolveWeekReport",
+    "SubstitutesReport",
     "ToolError",
     "VenueView",
     "WeekView",
     "add_absence_tool",
     "add_event_tool",
+    "find_substitutes_tool",
     "get_planning_data_tool",
     "iso_week_start",
     "solve_week_tool",
