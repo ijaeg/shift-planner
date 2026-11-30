@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict
 from shift_planner.config.schema import PlanningConfig
 from shift_planner.domain.demand import PlanningDataError, build_shift_instances
 from shift_planner.domain.planning import Assignment, Event, Rota, RotaStatus, ShiftInstance
+from shift_planner.domain.rules import ManagerRule
 from shift_planner.domain.staff import Absence, Employee
 from shift_planner.solver.model import build_model
 from shift_planner.solver.solve import SolveResult, solve_week
@@ -76,10 +77,10 @@ class PublishedBase:
     """What re-planning and the substitute search keep from a published rota (FR-22, D-21).
 
     shifts: the week's current shift instances; invalid_shift_ids: shifts with a published
-    assignment that HR-2, HR-3, HR-4 or HR-6 now rules out; overfull_shift_ids: shifts with
-    more published assignments than their current headcount; kept: the published internal
-    assignments on current shifts that are still valid and not on an overfull shift.
-    The caller checks that the rota is published.
+    assignment that HR-2, HR-3, HR-4, HR-6 or HR-10 now rules out; overfull_shift_ids:
+    shifts with more published assignments than their current headcount; kept: the
+    published internal assignments on current shifts that are still valid and not on an
+    overfull shift. The caller checks that the rota is published.
     """
 
     shifts: list[ShiftInstance]
@@ -95,6 +96,7 @@ def published_base(
     employees: list[Employee],
     absences: list[Absence],
     events: list[Event],
+    manager_rules: list[ManagerRule] | None = None,
 ) -> PublishedBase:
     shifts = build_shift_instances(config, published.scope_id, published.week_start, events)
     shifts_by_id = {shift.id: shift for shift in shifts}
@@ -116,6 +118,7 @@ def published_base(
         absences=absences,
         events=events,
         fixed_assignments=internal_current,
+        manager_rules=manager_rules,
     )
     invalid_pairs = {
         (assignment.shift_id, assignment.employee_id)
@@ -156,6 +159,7 @@ def replan_week(
     previous_work_end: Mapping[str, datetime] | None = None,
     accepted_assignments: list[Assignment] | None = None,
     release_shift_ids: list[str] | None = None,
+    manager_rules: list[ManagerRule] | None = None,
     time_limit_s: float = 30.0,
     num_workers: int = 8,
     random_seed: int = 0,
@@ -170,7 +174,14 @@ def replan_week(
     accepted = accepted_assignments or []
     release_ids = release_shift_ids or []
 
-    base = published_base(config, published, employees=employees, absences=absences, events=events)
+    base = published_base(
+        config,
+        published,
+        employees=employees,
+        absences=absences,
+        events=events,
+        manager_rules=manager_rules,
+    )
     current_shifts = base.shifts
     current_shift_ids = {shift.id for shift in current_shifts}
 
@@ -222,6 +233,7 @@ def replan_week(
         previous_work_end=previous_work_end,
         fixed_assignments=fixed,
         locked_shift_ids=locked,
+        manager_rules=manager_rules,
         time_limit_s=time_limit_s,
         num_workers=num_workers,
         random_seed=random_seed,

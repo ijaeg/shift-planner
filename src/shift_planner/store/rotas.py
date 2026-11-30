@@ -17,6 +17,7 @@ from shift_planner.checker import Violation, check_rota
 from shift_planner.config.schema import PlanningConfig
 from shift_planner.domain.demand import PlanningDataError, build_shift_instances
 from shift_planner.domain.planning import Assignment, Event, Rota, RotaStatus, ShiftInstance
+from shift_planner.domain.rules import ManagerRule
 from shift_planner.domain.staff import Absence, Employee
 
 _SCHEMA = """
@@ -203,6 +204,7 @@ class RotaStore:
         employees: list[Employee],
         absences: list[Absence],
         events: list[Event],
+        manager_rules: list[ManagerRule] | None = None,
     ) -> Rota:
         if rota.status != RotaStatus.proposed:
             raise RotaStoreError(f"publish requires a proposed rota, got status {rota.status!r}")
@@ -222,6 +224,7 @@ class RotaStore:
             absences=absences,
             events=events,
             previous_work_end=previous_work_end,
+            manager_rules=manager_rules,
         )
         if violations:
             raise RotaRejectedError(violations)

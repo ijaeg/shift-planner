@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from datetime import date
+from pathlib import Path
 
 from langchain_core.messages import HumanMessage, ToolMessage
 from langgraph.types import Command
@@ -12,7 +13,9 @@ from shift_planner.agent import tools as tools_module
 from shift_planner.agent.pending import PendingChange
 from shift_planner.agent.prompt import render_system_prompt
 from shift_planner.agent.proposals import propose_week
+from shift_planner.domain.rules import ManagerRule, ManagerRuleKind
 from shift_planner.domain.staff import Absence, AbsenceKind
+from shift_planner.memory import ManagerRuleStore
 
 WEEK_START = date(2026, 12, 7)  # ISO week 50/2026, a Monday
 
@@ -391,3 +394,34 @@ def test_system_prompt_describes_the_substitute_search(
     assert "call find_substitutes" in prompt
     assert "call solve_week with accepted_substitutes" in prompt
     assert "Absences on the same day shortly before the shift are out of scope" in prompt
+
+
+# --- a stored rule drops a candidate (HR-10, D-35) -------------------------------
+
+
+def test_find_substitutes_drops_a_candidate_a_stored_rule_rules_out(
+    make_context: Callable[..., AgentContext], db_path: Path
+) -> None:
+    context = make_context("service")
+    _publish_v1(context)
+    _add_noah_absence(context)
+    ManagerRuleStore(db_path).add_rule(
+        ManagerRule(
+            kind=ManagerRuleKind.only_venues,
+            employee_id="service-08",
+            venue_ids=["bistro"],
+            text="works only in the bistro",
+            created_on=date(2026, 11, 30),
+        ),
+        config=context.config,
+        employees=context.load_inputs(WEEK_START).employees,
+    )
+
+    data = _run_tool(context, "find_substitutes", {**WEEK_ARGS, "shift_id": LUNCH})
+
+    assert len(data["open_slots"]) == 1
+    assert [candidate["employee_id"] for candidate in data["open_slots"][0]["candidates"]] == [
+        "service-05",
+        "service-14",
+        None,
+    ]

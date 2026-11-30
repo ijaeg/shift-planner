@@ -584,6 +584,7 @@ def find_substitutes_tool(
             employees=inputs.employees,
             absences=inputs.absences,
             events=inputs.events,
+            manager_rules=inputs.manager_rules,
         )
         if shift_id is not None:
             shift_ids = [shift_id]
@@ -602,6 +603,7 @@ def find_substitutes_tool(
                 absences=inputs.absences,
                 events=inputs.events,
                 previous_work_end=inputs.previous_work_end or None,
+                manager_rules=inputs.manager_rules,
                 random_seed=context.settings.solver_random_seed,
             )
             absent_ids: list[str | None] = [

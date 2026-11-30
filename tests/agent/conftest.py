@@ -11,6 +11,7 @@ from shift_planner.config.loader import load_config
 from shift_planner.config.schema import PlanningConfig
 from shift_planner.data.adapters.file import FileAbsenceSource, FileEmployeeSource
 from shift_planner.data.week_inputs import WeekInputs, load_week_inputs
+from shift_planner.memory import ManagerRuleStore
 from shift_planner.store import AbsenceStore, EventStore, RotaStore
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -51,6 +52,7 @@ def make_load_inputs(db_path: Path) -> Callable[[str], Callable[[date], WeekInpu
                 ],
                 event_source=EventStore(db_path),
                 rota_store=rota_store,
+                rule_store=ManagerRuleStore(db_path),
             )
 
         return _load

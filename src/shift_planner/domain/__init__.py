@@ -1,4 +1,5 @@
-"""Domain model: venues, shift templates, areas, employees and absences (spec §4)."""
+"""Domain model: venues, shift templates, areas, employees, absences and manager rules
+(spec §4)."""
 
 from shift_planner.domain.models import (
     Area,
@@ -23,6 +24,11 @@ from shift_planner.domain.planning import (
     ShiftInstance,
     ShiftSource,
 )
+from shift_planner.domain.rules import (
+    ManagerRule,
+    ManagerRuleKind,
+    StoredManagerRule,
+)
 from shift_planner.domain.staff import (
     Absence,
     AbsenceKind,
@@ -45,6 +51,8 @@ __all__ = [
     "EventAreaStaffing",
     "EventStaffing",
     "LabourLawProfile",
+    "ManagerRule",
+    "ManagerRuleKind",
     "OpeningHours",
     "PlanningScope",
     "Rota",
@@ -53,6 +61,7 @@ __all__ = [
     "ShiftSource",
     "ShiftTemplate",
     "ShortenedRest",
+    "StoredManagerRule",
     "Venue",
     "VenueType",
     "Weekday",

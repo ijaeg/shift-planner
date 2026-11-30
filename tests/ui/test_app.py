@@ -11,7 +11,9 @@ from shift_planner.config.loader import load_config
 from shift_planner.data.adapters.file import FileAbsenceSource, FileEmployeeSource
 from shift_planner.domain.demand import build_shift_instances
 from shift_planner.domain.planning import Assignment, Event, Rota, RotaStatus
+from shift_planner.domain.rules import ManagerRule, ManagerRuleKind
 from shift_planner.domain.staff import Absence
+from shift_planner.memory import ManagerRuleStore
 from shift_planner.solver.solve import SolveStatus, solve_week
 from shift_planner.store import AbsenceStore, EventStore, RotaStore
 
@@ -437,6 +439,56 @@ def test_app_confirm_fails_after_new_absence(
 
     assert not at.exception
     assert any("HR-3" in error.value for error in at.error)
+    assert any("Pending change" in md.value for md in at.markdown)
+    store = RotaStore(tmp_path / "three_venues.db")
+    assert store.versions("service", WEEK_START) == []
+
+
+# --- A5b: confirm fails after a new manager rule (HR-10, D-35) ------------------
+
+
+def test_app_confirm_fails_after_new_manager_rule(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    config = load_config(REPO_ROOT / "config" / "three_venues.yaml")
+    employees = FileEmployeeSource(
+        REPO_ROOT / "data" / "generated" / "three_venues" / "dev" / "employees.json"
+    ).list_employees()
+
+    at = _run_to_service_week(tmp_path)
+    at.get_by_key("plan_week").click().run(timeout=60)
+
+    pending = at.session_state["pending"][("three_venues", "service", WEEK_START)]
+    shifts_by_id = {shift.id: shift for shift in pending.shifts}
+    friday = date(2026, 12, 11)
+    employee_id = next(
+        assignment.employee_id
+        for assignment in pending.rota.assignments
+        if assignment.employee_id is not None
+        and shifts_by_id[assignment.shift_id].on_date == friday
+    )
+
+    ManagerRuleStore(tmp_path / "three_venues.db").add_rule(
+        ManagerRule(
+            kind=ManagerRuleKind.not_on_weekdays,
+            employee_id=employee_id,
+            weekdays=["fri"],
+            text="never on Fridays",
+            created_on=date(2026, 11, 30),
+        ),
+        config=config,
+        employees=employees,
+    )
+
+    at.get_by_key("confirm_pending").click().run(timeout=60)
+
+    assert not at.exception
+    assert any("rota rejected by checker: HR-10" in error.value for error in at.error)
+    assert any(
+        error.value.startswith(f"HR-10: employee {employee_id!r} works on 'fri'")
+        for error in at.error
+    )
     assert any("Pending change" in md.value for md in at.markdown)
     store = RotaStore(tmp_path / "three_venues.db")
     assert store.versions("service", WEEK_START) == []
