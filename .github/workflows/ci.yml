@@ -21,3 +21,24 @@ jobs:
         run: uv run mypy src
       - name: Tests with coverage
         run: uv run pytest
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Install Chromium
+        run: uv run playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: uv run pytest -m e2e --no-cov --tracing retain-on-failure --output test-results
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
