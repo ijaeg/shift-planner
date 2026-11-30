@@ -18,6 +18,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from shift_planner.agent.context import AgentContext
 from shift_planner.agent.prompt import system_prompt_middleware
+from shift_planner.agent.rule_tools import MANAGER_RULE_TOOLS
 from shift_planner.agent.scripted import ScriptedModel
 from shift_planner.agent.settings import AgentSettings
 from shift_planner.agent.tools import AGENT_TOOLS
@@ -38,7 +39,7 @@ def build_agent(
     ]
     return create_agent(
         cast(Any, model),
-        tools=AGENT_TOOLS,
+        tools=[*AGENT_TOOLS, *MANAGER_RULE_TOOLS],
         middleware=middleware,
         context_schema=AgentContext,
         checkpointer=checkpointer or InMemorySaver(),

@@ -25,6 +25,7 @@ from shift_planner.config.loader import load_config
 from shift_planner.data.adapters.file import FileAbsenceSource, FileEmployeeSource
 from shift_planner.data.sources import DataSourceError
 from shift_planner.data.week_inputs import WeekInputs, load_week_inputs
+from shift_planner.memory import ManagerRuleStore
 from shift_planner.store import AbsenceStore, EventStore, RotaStore
 from shift_planner.ui.chat import (
     ChatItem,
@@ -71,6 +72,18 @@ def test_tool_call_label_other_args() -> None:
 
 def test_tool_call_label_add_event_week_args() -> None:
     assert tool_call_label("add_event", WEDDING_ARGS) == "add_event · week 50/2026"
+
+
+def test_tool_call_label_manager_rule_args() -> None:
+    assert tool_call_label("list_manager_rules", {}) == "list_manager_rules"
+    assert tool_call_label("delete_manager_rule", {"number": 2}) == "delete_manager_rule · rule 2"
+    assert (
+        tool_call_label(
+            "save_manager_rule",
+            {"kind": "no_split_shift", "employee_id": "service-04", "text": "No splits."},
+        )
+        == "save_manager_rule · service-04"
+    )
 
 
 # --- build_chat_items --------------------------------------------------------------
@@ -146,6 +159,7 @@ def _make_context(tmp_path: Path, scope_id: str, on_pending: Any) -> AgentContex
         rota_store=rota_store,
         event_store=EventStore(db_path),
         absence_store=AbsenceStore(db_path),
+        rule_store=ManagerRuleStore(db_path),
         load_inputs=load_inputs,
         on_pending=on_pending,
         settings=AgentSettings(solver_num_workers=1, solver_time_limit_s=20.0),

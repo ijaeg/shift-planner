@@ -148,3 +148,17 @@ def test_invalid_rule_raises_and_stores_nothing(
         store.add_rule(rule, config=config, employees=employees)
 
     assert store.list_entries() == []
+
+
+def test_validate_rule_checks_without_storing(
+    tmp_path: Path, config: PlanningConfig, employees: list[Employee]
+) -> None:
+    store = ManagerRuleStore(tmp_path / "three_venues.db")
+
+    assert store.validate_rule(_only_restaurant(), config=config, employees=employees) is None
+    assert store.list_entries() == []
+
+    with pytest.raises(ManagerRuleError, match="unknown employee id 'nobody'"):
+        store.validate_rule(_no_split("nobody"), config=config, employees=employees)
+
+    assert store.list_entries() == []

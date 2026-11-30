@@ -33,7 +33,7 @@ uv run mypy src
 uv run pytest
 ```
 
-The app stores published rotas and the events and absences entered via chat in SQLite files under `data/store/`; set `SHIFT_PLANNER_DB_DIR` to use another folder. Agent and solver limits can be changed with the `SHIFT_PLANNER_*` variables listed in `src/shift_planner/agent/settings.py`.
+The app stores published rotas, the events and absences entered via chat and the manager rules in SQLite files under `data/store/`; set `SHIFT_PLANNER_DB_DIR` to use another folder. Agent and solver limits can be changed with the `SHIFT_PLANNER_*` variables listed in `src/shift_planner/agent/settings.py`.
 
 ## Deployment
 
@@ -60,4 +60,4 @@ git remote add mirror https://github.com/ijaeg/shift-planner.git  # once
 git push mirror main
 ```
 
-**Handling failures.** Build and runtime errors appear in the app's log ("Manage app"). Configuration, model and HTTP errors are shown in the app and stay visible after reruns (NFR-6). A stuck app or one over the platform's resource limits is rebooted from the workspace. The SQLite store on the platform is not persistent: after a reboot or redeploy, published rotas, events and stored absences are empty, while the generated sample data comes with the repository.
+**Handling failures.** Build and runtime errors appear in the app's log ("Manage app"). Configuration, model and HTTP errors are shown in the app and stay visible after reruns (NFR-6). A stuck app or one over the platform's resource limits is rebooted from the workspace. The SQLite store on the platform is not persistent: after a reboot or redeploy, published rotas, events, stored absences and manager rules are empty, while the generated sample data comes with the repository.
