@@ -23,6 +23,7 @@ from pydantic import BaseModel, ConfigDict
 from shift_planner.config.schema import PlanningConfig
 from shift_planner.domain.demand import PlanningDataError
 from shift_planner.domain.planning import Event, Rota, RotaStatus
+from shift_planner.domain.rules import ManagerRule
 from shift_planner.domain.staff import Absence, ContractType, Employee
 from shift_planner.solver.model import build_model, weekly_target_minutes, working_minutes
 from shift_planner.solver.replan import published_base
@@ -78,6 +79,7 @@ def find_substitutes(
     absences: list[Absence],
     events: list[Event],
     previous_work_end: Mapping[str, datetime] | None = None,
+    manager_rules: list[ManagerRule] | None = None,
     time_limit_s: float = 10.0,
     random_seed: int = 0,
 ) -> SubstituteResult:
@@ -87,7 +89,14 @@ def find_substitutes(
             f"find_substitutes requires a published rota, got status {published.status!r}"
         )
 
-    base = published_base(config, published, employees=employees, absences=absences, events=events)
+    base = published_base(
+        config,
+        published,
+        employees=employees,
+        absences=absences,
+        events=events,
+        manager_rules=manager_rules,
+    )
     shifts_by_id = {shift.id: shift for shift in base.shifts}
     if shift_id not in shifts_by_id:
         raise PlanningDataError(f"unknown shift id {shift_id!r} for this week and scope")
@@ -111,6 +120,7 @@ def find_substitutes(
         previous_work_end=previous_work_end,
         fixed_assignments=base.kept,
         locked_shift_ids=locked,
+        manager_rules=manager_rules,
     )
 
     labour_law = config.labour_law

@@ -11,7 +11,9 @@ from shift_planner.agent import proposals as proposals_module
 from shift_planner.agent.proposals import ProposalResult
 from shift_planner.domain.demand import PlanningDataError
 from shift_planner.domain.planning import Assignment
+from shift_planner.domain.rules import ManagerRule, ManagerRuleKind
 from shift_planner.domain.staff import Absence, AbsenceKind
+from shift_planner.memory import ManagerRuleStore
 from shift_planner.solver.replan import ReplanResult
 from shift_planner.solver.solve import SolveResult, SolveStatus
 from shift_planner.store import AbsenceStore
@@ -19,6 +21,23 @@ from shift_planner.ui.grid import summarize_rota
 
 WEEK_START = date(2026, 12, 7)  # ISO week 50/2026, a Monday
 SCOPE_ID = "service"
+BISTRO_MON = "bistro:bistro_station:2026-12-07"
+
+ONLY_RESTAURANT = ManagerRule(
+    kind=ManagerRuleKind.only_venues,
+    employee_id="service-04",
+    venue_ids=["restaurant"],
+    text="works only in the restaurant",
+    created_on=date(2026, 11, 30),
+)
+
+
+def _store_only_restaurant(context: AgentContext, db_path: Path) -> None:
+    ManagerRuleStore(db_path).add_rule(
+        ONLY_RESTAURANT,
+        config=context.config,
+        employees=context.load_inputs(WEEK_START).employees,
+    )
 
 
 def _infeasible() -> SolveResult:
@@ -226,3 +245,51 @@ def test_accepted_substitute_without_published_rota_raises(
                 )
             ],
         )
+
+
+# --- stored manager rules reach the proposal (HR-10, FR-10, D-35) ----------------
+
+
+def test_first_proposal_respects_a_stored_rule(
+    make_context: Callable[..., AgentContext], db_path: Path
+) -> None:
+    context = make_context(SCOPE_ID)
+    _store_only_restaurant(context, db_path)
+
+    result = _propose(context)
+
+    assert result.pending is not None
+    shift_ids = [
+        assignment.shift_id
+        for assignment in result.pending.rota.assignments
+        if assignment.employee_id == "service-04"
+    ]
+    assert shift_ids
+    assert all(shift_id.startswith("restaurant:") for shift_id in shift_ids)
+    summary = summarize_rota(result.pending.rota)
+    assert (summary.slots, summary.internal, summary.external) == (49, 43, 6)
+
+
+def test_a_rule_stored_after_publishing_drives_the_replan(
+    make_context: Callable[..., AgentContext], db_path: Path
+) -> None:
+    context = make_context(SCOPE_ID)
+    first = _propose(context)
+    assert first.pending is not None
+    inputs = context.load_inputs(WEEK_START)
+    context.rota_store.publish(
+        first.pending.rota,
+        config=context.config,
+        employees=inputs.employees,
+        absences=inputs.absences,
+        events=inputs.events,
+    )
+
+    _store_only_restaurant(context, db_path)
+    second = _propose(context)
+
+    assert second.pending is not None
+    assert second.pending.base_version == 1
+    assert [
+        (change.shift_id, change.removed, change.added) for change in second.pending.changes
+    ] == [(BISTRO_MON, ["service-04"], [None])]

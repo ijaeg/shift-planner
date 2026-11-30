@@ -46,6 +46,7 @@ from shift_planner.data.week_inputs import WeekInputs, load_week_inputs
 from shift_planner.domain.demand import PlanningDataError
 from shift_planner.domain.planning import Rota
 from shift_planner.domain.staff import Employee
+from shift_planner.memory import ManagerRuleStore
 from shift_planner.observability import configure_logging
 from shift_planner.solver.solve import SolveStatus
 from shift_planner.store import (
@@ -224,6 +225,7 @@ def _load_inputs(stem: str, scope_id: str, week_start: date, rota_store: RotaSto
         absence_sources=[_absence_source(stem), AbsenceStore(_db_path(stem))],
         event_source=EventStore(_db_path(stem)),
         rota_store=rota_store,
+        rule_store=ManagerRuleStore(_db_path(stem)),
     )
 
 
@@ -314,6 +316,7 @@ def _render_pending_panel(
                 employees=inputs.employees,
                 absences=inputs.absences,
                 events=inputs.events,
+                manager_rules=inputs.manager_rules,
             )
         except _ERROR_TYPES as exc:
             st.session_state["errors"].append(str(exc))

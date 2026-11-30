@@ -1,5 +1,6 @@
-"""Staged CP-SAT solve: SG-1 to SG-5, the FR-7 infeasibility core and
-locked shifts for re-planning (D-9, D-19, D-20, D-21)."""
+"""Staged CP-SAT solve: SG-1 to SG-5, the FR-7 infeasibility core, locked
+shifts for re-planning and the stored manager rules (D-9, D-19, D-20, D-21,
+D-35)."""
 
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from shift_planner.config.schema import PlanningConfig
 from shift_planner.domain.models import Area
 from shift_planner.domain.planning import Assignment, Event, Rota, RotaStatus, ShiftInstance
+from shift_planner.domain.rules import ManagerRule
 from shift_planner.domain.staff import Absence, ContractType, Employee, WishKind
 from shift_planner.solver.model import (
     MINUTES_PER_WEEK,
@@ -111,6 +113,7 @@ def _infeasibility_core(
     previous_work_end: Mapping[str, datetime] | None,
     fixed_assignments: list[Assignment] | None,
     locked_shift_ids: set[str] | None,
+    manager_rules: list[ManagerRule] | None,
     time_limit_s: float,
     random_seed: int,
 ) -> tuple[list[str], list[Assignment]]:
@@ -132,6 +135,7 @@ def _infeasibility_core(
         previous_work_end=previous_work_end,
         fixed_assignments=fixed_assignments,
         locked_shift_ids=locked_shift_ids,
+        manager_rules=manager_rules,
         assumption_mode=True,
     )
     solver = cp_model.CpSolver()
@@ -164,6 +168,7 @@ def _solve_week(
     previous_work_end: Mapping[str, datetime] | None = None,
     fixed_assignments: list[Assignment] | None = None,
     locked_shift_ids: set[str] | None = None,
+    manager_rules: list[ManagerRule] | None = None,
     time_limit_s: float = 30.0,
     num_workers: int = 8,
     random_seed: int = 0,
@@ -179,6 +184,7 @@ def _solve_week(
         previous_work_end=previous_work_end,
         fixed_assignments=fixed_assignments,
         locked_shift_ids=locked_shift_ids,
+        manager_rules=manager_rules,
     )
 
     if built.fixed_assignment_conflicts:
@@ -362,6 +368,7 @@ def _solve_week(
                     previous_work_end=previous_work_end,
                     fixed_assignments=fixed_assignments,
                     locked_shift_ids=locked_shift_ids,
+                    manager_rules=manager_rules,
                     time_limit_s=remaining_budget,
                     random_seed=random_seed,
                 )
@@ -412,6 +419,7 @@ def _solve_week(
 def _trace_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
     fixed_assignments = inputs.get("fixed_assignments")
     locked_shift_ids = inputs.get("locked_shift_ids")
+    manager_rules = inputs.get("manager_rules")
     return {
         "scope_id": inputs["scope_id"],
         "week_start": inputs["week_start"].isoformat(),
@@ -420,6 +428,7 @@ def _trace_inputs(inputs: dict[str, Any]) -> dict[str, Any]:
         "events": len(inputs["events"]),
         "fixed_assignments": len(fixed_assignments) if fixed_assignments is not None else 0,
         "locked_shift_ids": len(locked_shift_ids) if locked_shift_ids is not None else 0,
+        "manager_rules": len(manager_rules) if manager_rules is not None else 0,
         "time_limit_s": inputs["time_limit_s"],
         "num_workers": inputs["num_workers"],
         "random_seed": inputs["random_seed"],
@@ -481,6 +490,7 @@ def solve_week(
     previous_work_end: Mapping[str, datetime] | None = None,
     fixed_assignments: list[Assignment] | None = None,
     locked_shift_ids: set[str] | None = None,
+    manager_rules: list[ManagerRule] | None = None,
     time_limit_s: float = 30.0,
     num_workers: int = 8,
     random_seed: int = 0,
@@ -495,6 +505,7 @@ def solve_week(
         previous_work_end=previous_work_end,
         fixed_assignments=fixed_assignments,
         locked_shift_ids=locked_shift_ids,
+        manager_rules=manager_rules,
         time_limit_s=time_limit_s,
         num_workers=num_workers,
         random_seed=random_seed,

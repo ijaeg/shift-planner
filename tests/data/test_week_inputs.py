@@ -12,7 +12,9 @@ from shift_planner.data.sources import DataSourceError
 from shift_planner.data.week_inputs import load_week_inputs
 from shift_planner.domain.demand import PlanningDataError
 from shift_planner.domain.planning import Event
+from shift_planner.domain.rules import ManagerRule, ManagerRuleKind
 from shift_planner.domain.staff import Absence
+from shift_planner.memory import ManagerRuleStore
 from shift_planner.solver import solve_week
 from shift_planner.solver.solve import SolveStatus
 from shift_planner.store import RotaStore
@@ -97,6 +99,32 @@ def test_load_week_inputs_merges_sources(tmp_path: Path) -> None:
     assert inputs.absences[4].employee_id == "service-04"
     assert inputs.events == [_wedding(), _restaurant_party()]
     assert inputs.previous_work_end == {}
+    assert inputs.manager_rules == []
+
+
+def test_load_week_inputs_reads_the_stored_manager_rules(tmp_path: Path) -> None:
+    config = _config()
+    employee_source = _employee_source()
+    rule_store = ManagerRuleStore(tmp_path / "inputs.db")
+    no_split = ManagerRule(
+        kind=ManagerRuleKind.no_split_shift,
+        employee_id="service-04",
+        text="no split shifts",
+        created_on=date(2026, 11, 30),
+    )
+    rule_store.add_rule(no_split, config=config, employees=employee_source.list_employees())
+
+    inputs = load_week_inputs(
+        "service",
+        W50,
+        employee_source=employee_source,
+        absence_sources=[_file_absence_source()],
+        event_source=EventStore(tmp_path / "inputs.db"),
+        rota_store=RotaStore(tmp_path / "rotas.db"),
+        rule_store=rule_store,
+    )
+
+    assert inputs.manager_rules == [no_split]
 
 
 # --- Case 9: unknown employee id in an absence source ---------------------------

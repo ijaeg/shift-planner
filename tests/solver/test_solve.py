@@ -1359,10 +1359,12 @@ def test_solve_week_trace_span_inputs_and_outputs() -> None:
         "events",
         "fixed_assignments",
         "locked_shift_ids",
+        "manager_rules",
         "time_limit_s",
         "num_workers",
         "random_seed",
     }
+    assert create_kwargs["inputs"]["manager_rules"] == 0
 
     assert client.update_run.call_count == 1
     update_kwargs = client.update_run.call_args.kwargs

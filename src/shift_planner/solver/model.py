@@ -1,4 +1,4 @@
-"""CP-SAT model: hard rules HR-1 to HR-9 and HR-11 (FR-6, D-19).
+"""CP-SAT model: hard rules HR-1 to HR-11 (FR-6, D-19, D-35).
 
 Own implementation of working time, eligibility and weekly targets; must
 not import anything from shift_planner.checker (AGENTS.md rule 2, FR-20),
@@ -7,12 +7,19 @@ config.labour_law (LabourLawProfile); no hard-coded values here.
 
 Fixed assignments (solver input, FR-7, D-20) pin one employee to one slot
 of a shift. A fixed pair with no assignment variable is reported with the
-hard rule that rules it out (HR-2, HR-3, HR-4 or HR-6) instead of being
-solved. In assumption mode (FR-7 phase 2), every constraint of a modelled
-rule group (HR-1, HR-5, HR-7, HR-8, HR-9, HR-11) also carries that group's
-assumption literal, and every fixed pair carries its own literal, so a
-CP-SAT infeasibility core can be mapped back to rule groups and fixed
-assignments.
+hard rule that rules it out (HR-2, HR-3, HR-4, HR-6 or HR-10) instead of
+being solved. In assumption mode (FR-7 phase 2), every constraint of a
+modelled rule group (HR-1, HR-5, HR-7, HR-8, HR-9, HR-10, HR-11) also
+carries that group's assumption literal, and every fixed pair carries its
+own literal, so a CP-SAT infeasibility core can be mapped back to rule
+groups and fixed assignments.
+
+Manager rules (HR-10, S-5, D-35): only_venues and not_on_weekdays filter
+eligibility like HR-2 and HR-3, so a fixed pair they rule out is reported
+instead of being solved. no_split_shift allows at most one shift starting
+on the same date and is the only HR-10 constraint, guarded by the HR-10
+literal. Several rules of one person combine (venues intersect, weekdays
+add up); rules for employees outside the scope are ignored.
 
 Locked shifts (re-planning input, FR-22, D-21) forbid every assignment
 variable of that shift except the fixed pairs on it; the external
@@ -35,12 +42,13 @@ from shift_planner.config.schema import PlanningConfig
 from shift_planner.domain.demand import PlanningDataError, build_shift_instances
 from shift_planner.domain.models import Area, LabourLawProfile, Weekday
 from shift_planner.domain.planning import Assignment, Event, ShiftInstance
+from shift_planner.domain.rules import ManagerRule, ManagerRuleKind
 from shift_planner.domain.staff import Absence, ContractType, Employee
 
 _WEEKDAYS_BY_INDEX = list(Weekday)
 MINUTES_PER_WEEK = 7 * 24 * 60
 
-RULE_GROUPS = ("HR-1", "HR-5", "HR-7", "HR-8", "HR-9", "HR-11")
+RULE_GROUPS = ("HR-1", "HR-5", "HR-7", "HR-8", "HR-9", "HR-10", "HR-11")
 
 
 def working_minutes(shift: ShiftInstance, labour_law: LabourLawProfile) -> int:
@@ -90,17 +98,55 @@ def _weekday(on_date: date) -> Weekday:
     return _WEEKDAYS_BY_INDEX[on_date.weekday()]
 
 
+@dataclass(frozen=True)
+class _EmployeeRules:
+    """The manager rules of one person, combined (HR-10, D-35)."""
+
+    venues: frozenset[str] | None
+    weekdays: frozenset[Weekday]
+    no_split_shift: bool
+
+    def allows(self, shift: ShiftInstance) -> bool:
+        if self.venues is not None and shift.venue_id not in self.venues:
+            return False
+        return _weekday(shift.on_date) not in self.weekdays
+
+
+_NO_RULES = _EmployeeRules(None, frozenset(), False)
+
+
+def _rules_by_employee(manager_rules: list[ManagerRule]) -> dict[str, _EmployeeRules]:
+    """Venues intersect over all only_venues rules, weekdays add up (D-35)."""
+    result: dict[str, _EmployeeRules] = {}
+    for rule in manager_rules:
+        current = result.get(rule.employee_id, _NO_RULES)
+        venues = current.venues
+        weekdays = current.weekdays
+        no_split_shift = current.no_split_shift
+        if rule.kind == ManagerRuleKind.only_venues:
+            rule_venues = frozenset(rule.venue_ids)
+            venues = rule_venues if venues is None else venues & rule_venues
+        elif rule.kind == ManagerRuleKind.not_on_weekdays:
+            weekdays = weekdays | frozenset(rule.weekdays)
+        else:
+            no_split_shift = True
+        result[rule.employee_id] = _EmployeeRules(venues, weekdays, no_split_shift)
+    return result
+
+
 def _fixed_assignment_rule(
     employee: Employee,
     shift: ShiftInstance,
     employee_absences: list[Absence],
     lead_role: str,
     excluded_roles: set[str],
+    employee_rules: _EmployeeRules,
 ) -> str:
     """The hard rule that rules out a fixed pair with no assignment variable.
 
     Mirrors the eligibility filter order in build_model exactly (step 3,
-    FR-7): area, qualification, venue, weekday, absence, lead exclusion.
+    FR-7): area, qualification, venue, weekday, absence, lead exclusion,
+    manager rules.
     """
     if employee.area != shift.area:
         if employee.area == Area.service and shift.area == Area.dishwashing:
@@ -116,6 +162,8 @@ def _fixed_assignment_rule(
         return "HR-3"
     if lead_role in employee.qualifications and shift.role in excluded_roles:
         return "HR-6"
+    if not employee_rules.allows(shift):
+        return "HR-10"
     raise AssertionError(f"fixed pair ({employee.id!r}, {shift.id!r}) has no ruling-out rule")
 
 
@@ -185,6 +233,7 @@ def build_model(
     previous_work_end: Mapping[str, datetime] | None = None,
     fixed_assignments: list[Assignment] | None = None,
     locked_shift_ids: set[str] | None = None,
+    manager_rules: list[ManagerRule] | None = None,
     assumption_mode: bool = False,
 ) -> BuiltModel:
     scope = next(s for s in config.planning_scopes if s.id == scope_id)
@@ -194,6 +243,7 @@ def build_model(
     _validate_fixed_assignments(fixed, shifts, employees)
     locked = locked_shift_ids or set()
     _validate_locked_shift_ids(locked, shifts)
+    rules_by_employee = _rules_by_employee(manager_rules or [])
 
     scoped_employees = [e for e in employees if e.area in scope.areas]
     employees_by_id = {e.id: e for e in employees}
@@ -212,6 +262,7 @@ def build_model(
 
     for employee in scoped_employees:
         employee_absences = absences_by_employee.get(employee.id, [])
+        employee_rules = rules_by_employee.get(employee.id, _NO_RULES)
         for shift in shifts:
             if shift.area != employee.area:
                 continue
@@ -224,6 +275,8 @@ def build_model(
             if any(a.start_date <= shift.on_date <= a.end_date for a in employee_absences):
                 continue
             if lead_role in employee.qualifications and shift.role in excluded_roles:
+                continue
+            if not employee_rules.allows(shift):
                 continue
             var = model.new_bool_var(f"x[{employee.id},{shift.id}]")
             x[(employee.id, shift.id)] = var
@@ -269,6 +322,7 @@ def build_model(
             absences_by_employee.get(employee.id, []),
             lead_role,
             excluded_roles,
+            rules_by_employee.get(employee.id, _NO_RULES),
         )
         fixed_assignment_conflicts.append((assignment, rule))
 
@@ -350,6 +404,16 @@ def build_model(
                 )
                 span_ct.only_enforce_if(multi)
                 _guard(span_ct, "HR-7")
+
+        # HR-10 no_split_shift: at most one shift starting on the same date.
+        if rules_by_employee.get(employee.id, _NO_RULES).no_split_shift:
+            for day_shifts in by_date.values():
+                if len(day_shifts) < 2:
+                    continue
+                _guard(
+                    model.add(sum(x[(employee.id, s.id)] for s in day_shifts) <= 1),
+                    "HR-10",
+                )
 
         # HR-8 daily maximum: rolling 24h window from each eligible shift's start.
         for shift in eligible:
