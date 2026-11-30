@@ -1,5 +1,5 @@
 """Agent builder: wires the tools, the system prompt and the execution limits
-(FR-1, FR-4, D-26).
+(FR-1, FR-2, FR-4, D-26, D-36, D-37).
 
 Verified on langchain 1.5.2: both run counters (tool calls, model calls) reset with
 every agent.invoke (every user message), also with a checkpointer, so no own limit
@@ -17,6 +17,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 
 from shift_planner.agent.context import AgentContext
+from shift_planner.agent.explain_tools import EXPLAIN_TOOLS
 from shift_planner.agent.prompt import system_prompt_middleware
 from shift_planner.agent.rule_tools import MANAGER_RULE_TOOLS
 from shift_planner.agent.scripted import ScriptedModel
@@ -39,7 +40,7 @@ def build_agent(
     ]
     return create_agent(
         cast(Any, model),
-        tools=[*AGENT_TOOLS, *MANAGER_RULE_TOOLS],
+        tools=[*AGENT_TOOLS, *MANAGER_RULE_TOOLS, *EXPLAIN_TOOLS],
         middleware=middleware,
         context_schema=AgentContext,
         checkpointer=checkpointer or InMemorySaver(),
