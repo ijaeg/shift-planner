@@ -23,6 +23,7 @@ def test_defaults() -> None:
         solver_time_limit_s=30.0,
         solver_num_workers=8,
         solver_random_seed=0,
+        input_guard_threshold=0.5,
     )
 
 
@@ -36,12 +37,14 @@ def test_overrides() -> None:
             "SHIFT_PLANNER_CHAT_MODEL": "openai/gpt-5",
             "SHIFT_PLANNER_MAX_TOOL_CALLS_PER_TURN": "3",
             "SHIFT_PLANNER_MODEL_TIMEOUT_S": "12.5",
+            "SHIFT_PLANNER_INPUT_GUARD_THRESHOLD": "0.8",
         }
     )
 
     assert settings.chat_model == "openai/gpt-5"
     assert settings.max_tool_calls_per_turn == 3
     assert settings.model_timeout_s == 12.5
+    assert settings.input_guard_threshold == 0.8
     # unrelated defaults are kept
     assert settings.max_model_calls_per_turn == 10
 
@@ -57,6 +60,8 @@ def test_blank_value_keeps_default() -> None:
         ("SHIFT_PLANNER_MAX_TOOL_CALLS_PER_TURN", "0"),
         ("SHIFT_PLANNER_MAX_MODEL_CALLS_PER_TURN", "many"),
         ("SHIFT_PLANNER_MODEL_MAX_RETRIES", "-1"),
+        ("SHIFT_PLANNER_INPUT_GUARD_THRESHOLD", "0"),
+        ("SHIFT_PLANNER_INPUT_GUARD_THRESHOLD", "1.5"),
     ],
 )
 def test_invalid_value_names_the_variable(var: str, value: str) -> None:

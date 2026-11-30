@@ -10,6 +10,7 @@ from langchain_core.messages import HumanMessage, ToolMessage
 
 from shift_planner.agent import AgentContext, ScriptedModel, build_agent, propose_week
 from shift_planner.agent import tools as tools_module
+from shift_planner.agent.guard import MarkerClassifier
 from shift_planner.agent.pending import PendingChange
 from shift_planner.agent.proposals import ProposalResult
 from shift_planner.data.sources import DataSourceError
@@ -22,7 +23,7 @@ WEEK_START = date(2026, 12, 7)  # ISO week 50/2026, a Monday
 
 def _run_tool(context: AgentContext, name: str, args: dict) -> tuple[ToolMessage, list]:
     model = ScriptedModel([[{"name": name, "args": args}], "done"])
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
     result = agent.invoke(
         {"messages": [HumanMessage("go")]},
         config={"configurable": {"thread_id": "t"}},
@@ -371,7 +372,7 @@ def test_unexpected_exception_propagates_out_of_agent_invoke(
     model = ScriptedModel(
         [[{"name": "get_planning_data", "args": {"iso_year": 2026, "iso_week": 50}}]]
     )
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
     with pytest.raises(RuntimeError, match="boom"):
         agent.invoke(
             {"messages": [HumanMessage("go")]},

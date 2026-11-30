@@ -12,6 +12,7 @@ from langgraph.types import Command
 from shift_planner.agent import AgentContext, ScriptedModel, build_agent
 from shift_planner.agent import rule_tools as rule_tools_module
 from shift_planner.agent import tools as tools_module
+from shift_planner.agent.guard import MarkerClassifier
 from shift_planner.data.sources import DataSourceError
 from shift_planner.domain.rules import ManagerRule, ManagerRuleKind
 from shift_planner.domain.staff import Employee
@@ -29,7 +30,7 @@ NO_SPLIT_TEXT = 'Save rule: Noah V. – no split shifts ("Noah does no split shi
 
 def _pause(context: AgentContext, name: str, args: dict, thread: str = "t") -> tuple:
     model = ScriptedModel([[{"name": name, "args": args}], "done"])
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
     config = {"configurable": {"thread_id": thread}}
     agent.invoke({"messages": [HumanMessage("go")]}, config=config, context=context)
     return agent, config
@@ -43,7 +44,7 @@ def _resume(agent, config: dict, context: AgentContext, value: object) -> dict:
 
 def _run_single_turn(context: AgentContext, name: str, args: dict) -> ToolMessage:
     model = ScriptedModel([[{"name": name, "args": args}], "done"])
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
     result = agent.invoke(
         {"messages": [HumanMessage("go")]},
         config={"configurable": {"thread_id": "single"}},

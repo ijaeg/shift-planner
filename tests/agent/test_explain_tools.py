@@ -15,6 +15,7 @@ from langchain_core.messages import HumanMessage, ToolMessage
 from shift_planner.agent import AgentContext, AgentSettings, ScriptedModel, build_agent
 from shift_planner.agent import explain_tools as explain_module
 from shift_planner.agent import tools as tools_module
+from shift_planner.agent.guard import MarkerClassifier
 from shift_planner.agent.pending import PendingChange, PendingChangeKind, pending_lookup
 from shift_planner.agent.prompt import render_system_prompt
 from shift_planner.agent.proposals import propose_week
@@ -37,7 +38,7 @@ REST_8_OF_11 = "employee 'lead1' rest 8 h 00 min, requires at least 11 h 00 min"
 
 def _run_tool(context: AgentContext, name: str, args: dict) -> dict:
     model = ScriptedModel([[{"name": name, "args": args}], "done"])
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
     result = agent.invoke(
         {"messages": [HumanMessage("go")]},
         config={"configurable": {"thread_id": "t"}},

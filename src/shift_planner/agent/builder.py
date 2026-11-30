@@ -1,5 +1,5 @@
-"""Agent builder: wires the tools, the system prompt and the execution limits
-(FR-1, FR-2, FR-4, D-26, D-36, D-37).
+"""Agent builder: wires the input screening, the tools, the system prompt and the
+execution limits (FR-1, FR-2, FR-4, NFR-3, D-26, D-36, D-37, D-38).
 
 Verified on langchain 1.5.2: both run counters (tool calls, model calls) reset with
 every agent.invoke (every user message), also with a checkpointer, so no own limit
@@ -18,6 +18,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from shift_planner.agent.context import AgentContext
 from shift_planner.agent.explain_tools import EXPLAIN_TOOLS
+from shift_planner.agent.guard import InputClassifier, InputGuardMiddleware
 from shift_planner.agent.prompt import system_prompt_middleware
 from shift_planner.agent.rule_tools import MANAGER_RULE_TOOLS
 from shift_planner.agent.scripted import ScriptedModel
@@ -29,9 +30,12 @@ def build_agent(
     model: BaseChatModel | ScriptedModel,
     settings: AgentSettings,
     *,
+    classifier: InputClassifier,
     checkpointer: BaseCheckpointSaver | None = None,
 ):
+    # The input screening comes first: a blocked message never reaches the model.
     middleware: list[Any] = [
+        InputGuardMiddleware(classifier, settings.input_guard_threshold),
         system_prompt_middleware,
         ToolCallLimitMiddleware(
             run_limit=settings.max_tool_calls_per_turn, exit_behavior="continue"
