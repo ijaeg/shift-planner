@@ -2,7 +2,7 @@
 chat panel with input confirmations, a PDF download of a published rota and a
 developer plan/replan action and the stored manager rules of the planning scope
 (FR-3, FR-4, FR-10, FR-15-FR-18, FR-22, NFR-4, NFR-6, NFR-7, §15 UX-1-UX-10, SG-4,
-HR-9, D-22-D-29, D-36).
+HR-9, D-22-D-29, D-36, D-37).
 
 Run with: uv run streamlit run src/shift_planner/ui/app.py
 
@@ -19,7 +19,9 @@ that week. When add_event or add_absence pauses the run, the chat shows the chan
 with Confirm/Reject and blocks new messages until the manager decides (D-28); the
 same holds for save_manager_rule and delete_manager_rule. The sidebar lists the
 stored manager rules of the planning scope read-only; rules are saved and deleted
-only through the chat (D-36).
+only through the chat (D-36). The agent's check and explain tools read the open
+proposal of a week: one created in the running turn, otherwise one from a snapshot
+of the session taken before the turn (D-37).
 """
 
 from __future__ import annotations
@@ -42,6 +44,7 @@ from shift_planner.agent import (
     propose_week,
     scripted_model_path,
 )
+from shift_planner.agent.pending import pending_lookup
 from shift_planner.agent.rule_tools import manager_rule_views
 from shift_planner.config.loader import ConfigError, load_config
 from shift_planner.config.schema import PlanningConfig
@@ -430,6 +433,13 @@ def _chat_context(
 ) -> AgentContext:
     db_path = _db_path(stem)
     rota_store = RotaStore(db_path)
+    # Snapshot in the main thread: the tools run in a worker thread without access
+    # to Streamlit's session state (see _finish_turn).
+    stored = {
+        week: change
+        for (key_stem, key_scope, week), change in st.session_state["pending"].items()
+        if (key_stem, key_scope) == (stem, scope_id)
+    }
     return AgentContext(
         config=config,
         scope_id=scope_id,
@@ -441,6 +451,7 @@ def _chat_context(
         on_pending=created.append,
         settings=settings,
         today=date.today(),
+        pending_for=pending_lookup(stored, created),
     )
 
 

@@ -1,5 +1,6 @@
 """Agent tools: get_planning_data, solve_week, add_event, add_absence and
-find_substitutes (FR-2, FR-3, FR-4, FR-5, NFR-4, NFR-5, NFR-6, S-2, D-26, D-28, D-33).
+find_substitutes (FR-2, FR-3, FR-4, FR-5, NFR-4, NFR-5, NFR-6, S-2, S-4, D-26, D-28,
+D-33, D-37).
 
 Tool arguments are only the ISO year, week and, for the write tools, the day as a
 weekday name; the planning scope, data access and the pending-change sink come from
@@ -9,7 +10,9 @@ confirms or rejects the change in the chat; only a confirmed change is written. 
 resume LangGraph runs the whole tool again from the start, so nothing is written
 before interrupt() (D-28). Every tool returns a model_dump_json() string so the model
 always sees plain text; a known data error becomes a ToolError, every other exception
-propagates (NFR-6).
+propagates (NFR-6). If solve_week finds no plan, its result adds the checker's
+violations of the people in the infeasibility core with actual and required values
+(AC-4.4, D-37).
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ from shift_planner.domain.demand import PlanningDataError, build_shift_instances
 from shift_planner.domain.models import Area, VenueType, Weekday
 from shift_planner.domain.planning import Assignment, Event
 from shift_planner.domain.staff import Absence, AbsenceKind, ContractType, Employee
+from shift_planner.explanation import EXTERNAL_LABEL, ConflictDetail, conflict_details
 from shift_planner.memory import ManagerRuleError
 from shift_planner.solver.replan import ShiftChange, published_base
 from shift_planner.solver.solve import SolveStatus
@@ -63,7 +67,6 @@ SUBSTITUTES_NOTE = (
     "accepted_substitutes. Without accepted substitutes solve_week fills the slots "
     "itself, internally or externally."
 )
-EXTERNAL_LABEL = "External – book"
 NO_OPEN_SLOT_NOTE = "No published assignment of this week is ruled out by the current absences."
 REJECTED_NOTE = "The manager rejected the change. Nothing was stored."
 
@@ -189,6 +192,7 @@ class SolveWeekReport(BaseModel):
     warnings: RotaWarnings | None
     conflict_rule_ids: list[str]
     conflict_assignments: list[ConflictView]
+    conflict_details: list[ConflictDetail]
     note: str
 
 
@@ -315,6 +319,17 @@ def solve_week_tool(
                     ConflictView(shift_id=assignment.shift_id, employee_id=assignment.employee_id)
                     for assignment in result.solve_result.conflict_assignments
                 ],
+                conflict_details=conflict_details(
+                    context.config,
+                    context.scope_id,
+                    week_start,
+                    result.solve_result.conflict_assignments,
+                    employees=inputs.employees,
+                    absences=inputs.absences,
+                    events=inputs.events,
+                    previous_work_end=inputs.previous_work_end or None,
+                    manager_rules=inputs.manager_rules,
+                ),
                 note=NO_PLAN_NOTE,
             )
             return report.model_dump_json()
@@ -346,6 +361,7 @@ def solve_week_tool(
             warnings=warnings,
             conflict_rule_ids=[],
             conflict_assignments=[],
+            conflict_details=[],
             note=PROPOSAL_NOTE,
         )
     except TOOL_ERROR_TYPES as exc:

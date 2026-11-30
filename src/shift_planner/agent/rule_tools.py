@@ -161,7 +161,8 @@ def save_manager_rule_tool(
         Field(
             min_length=1,
             max_length=200,
-            description="The manager's instruction in their own words",
+            description="The manager's instruction word for word from the manager's "
+            "message; never rephrase or shorten it",
         ),
     ],
     runtime: ToolRuntime[AgentContext],
