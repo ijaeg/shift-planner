@@ -1,1 +1,63 @@
 # AE.AFA.CAP.1
+
+## Setup
+
+Requirements: Python 3.13 and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/TuringCollegeSubmissions/ijager-AE.CAP.AFA.1.1.git
+cd ijager-AE.CAP.AFA.1.1
+uv sync --locked
+```
+
+Copy `.env.example` to `.env`, fill in `OPENROUTER_API_KEY` (and the LangSmith key if you want tracing), then export the variables in the shell that starts the app:
+
+```bash
+cp .env.example .env
+# edit .env, then:
+set -a; source .env; set +a
+```
+
+Start the app:
+
+```bash
+uv run streamlit run src/shift_planner/ui/app.py
+```
+
+Run the same checks as CI (the tests need no API key):
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy src
+uv run pytest
+```
+
+The app stores published rotas and the events and absences entered via chat in SQLite files under `data/store/`; set `SHIFT_PLANNER_DB_DIR` to use another folder. Agent and solver limits can be changed with the `SHIFT_PLANNER_*` variables listed in `src/shift_planner/agent/settings.py`.
+
+## Deployment
+
+**Where it runs.** Streamlit Community Cloud, as a private app deployed from a private mirror of this repository, [ijaeg/shift-planner](https://github.com/ijaeg/shift-planner) (branch `main`, main file `src/shift_planner/ui/app.py`, Python 3.13, dependencies from `uv.lock`). The mirror exists because deploying needs admin rights on the repository. Only the developer and invited e-mail addresses can open the app; viewers sign in with Google or a one-time e-mail link. The platform hosts apps in the United States; the app holds only fictional data.
+
+**Configuration and secrets.** Secrets and settings are root-level entries in the app's secret store (App settings → Secrets). The platform also exposes them as environment variables, so the code reads the same variables as locally. No secret is committed: `.env` and `.streamlit/secrets.toml` are gitignored.
+
+```toml
+OPENROUTER_API_KEY = "..."
+LANGSMITH_TRACING = "true"
+LANGSMITH_API_KEY = "..."
+LANGSMITH_ENDPOINT = "https://eu.api.smith.langchain.com"
+LANGSMITH_PROJECT = "shift-planner"
+SHIFT_PLANNER_LOG_LEVEL = "INFO"
+SHIFT_PLANNER_SOLVER_NUM_WORKERS = "2"
+```
+
+The platform gives an app at most 2 CPU cores, so the solver uses 2 workers there instead of the default 8.
+
+**Releasing updates.** Changes reach `main` of this repository through pull requests with green CI. A release pushes `main` to the mirror; the platform then redeploys the app by itself:
+
+```bash
+git remote add mirror https://github.com/ijaeg/shift-planner.git  # once
+git push mirror main
+```
+
+**Handling failures.** Build and runtime errors appear in the app's log ("Manage app"). Configuration, model and HTTP errors are shown in the app and stay visible after reruns (NFR-6). A stuck app or one over the platform's resource limits is rebooted from the workspace. The SQLite store on the platform is not persistent: after a reboot or redeploy, published rotas, events and stored absences are empty, while the generated sample data comes with the repository.
