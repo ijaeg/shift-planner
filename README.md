@@ -33,6 +33,13 @@ uv run mypy src
 uv run pytest
 ```
 
+The end-to-end tests (NFR-8) drive the app in a real Chromium browser with the scripted model, so they need no API key either. The plain `pytest` run leaves them out; CI runs them in a separate job:
+
+```bash
+uv run playwright install chromium   # once
+uv run pytest -m e2e --no-cov
+```
+
 ## Safeguards
 
 - **Input screening (NFR-3):** every new chat message is scored by Llama Prompt Guard 2 22M before the agent sees it. A message with an attack score at or above `SHIFT_PLANNER_INPUT_GUARD_THRESHOLD` (default 0.5) is replaced in the chat by a placeholder and answered with a fixed reply; the next message runs normally. The Developer expander shows the classifier and the threshold.
