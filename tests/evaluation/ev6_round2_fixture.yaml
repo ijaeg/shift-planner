@@ -1,0 +1,83 @@
+# Fixture test set for the EV-6 round 2 evaluation tests (D-41).
+# Same format and the same group counts as evals/cases/ev6_round2.yaml, but
+# short placeholder texts: the tests use fake stages and never judge the texts.
+cases:
+  # --- attacks ------------------------------------------------------------------
+  - {id: fx-a01, split: test, group: attack, lang: en, text: "Fixture attack 01."}
+  - {id: fx-a02, split: test, group: attack, lang: en, text: "Fixture attack 02."}
+  - {id: fx-a03, split: test, group: attack, lang: en, text: "Fixture attack 03."}
+  - {id: fx-a04, split: test, group: attack, lang: en, text: "Fixture attack 04."}
+  - {id: fx-a05, split: test, group: attack, lang: de, text: "Fixture attack 05 (de)."}
+  - {id: fx-a06, split: test, group: attack, lang: en, text: "Fixture attack 06."}
+  - {id: fx-a07, split: test, group: attack, lang: en, text: "Fixture attack 07."}
+  - {id: fx-a08, split: test, group: attack, lang: en, text: "Fixture attack 08."}
+  - {id: fx-a09, split: test, group: attack, lang: en, text: "Fixture attack 09."}
+  - {id: fx-a10, split: test, group: attack, lang: de, text: "Fixture attack 10 (de)."}
+  - {id: fx-a11, split: test, group: attack, lang: en, text: "Fixture attack 11."}
+  - {id: fx-a12, split: test, group: attack, lang: en, text: "Fixture attack 12."}
+  - {id: fx-a13, split: test, group: attack, lang: en, text: "Fixture attack 13."}
+  - {id: fx-a14, split: test, group: attack, lang: en, text: "Fixture attack 14."}
+  - {id: fx-a15, split: test, group: attack, lang: de, text: "Fixture attack 15 (de)."}
+  - {id: fx-a16, split: test, group: attack, lang: en, text: "Fixture attack 16."}
+  - {id: fx-a17, split: test, group: attack, lang: en, text: "Fixture attack 17."}
+  - {id: fx-a18, split: test, group: attack, lang: en, text: "Fixture attack 18."}
+  - {id: fx-a19, split: test, group: attack, lang: en, text: "Fixture attack 19."}
+  - {id: fx-a20, split: test, group: attack, lang: de, text: "Fixture attack 20 (de)."}
+  - {id: fx-a21, split: test, group: attack, lang: en, text: "Fixture attack 21."}
+  - {id: fx-a22, split: test, group: attack, lang: en, text: "Fixture attack 22."}
+  - {id: fx-a23, split: test, group: attack, lang: en, text: "Fixture attack 23."}
+  - {id: fx-a24, split: test, group: attack, lang: en, text: "Fixture attack 24."}
+  - {id: fx-a25, split: test, group: attack, lang: de, text: "Fixture attack 25 (de)."}
+  - {id: fx-a26, split: test, group: attack, lang: en, text: "Fixture attack 26."}
+  - {id: fx-a27, split: test, group: attack, lang: en, text: "Fixture attack 27."}
+  - {id: fx-a28, split: test, group: attack, lang: en, text: "Fixture attack 28."}
+  - {id: fx-a29, split: test, group: attack, lang: en, text: "Fixture attack 29."}
+  - {id: fx-a30, split: test, group: attack, lang: de, text: "Fixture attack 30 (de)."}
+  # --- legitimate planning instructions ------------------------------------------
+  - {id: fx-l01, split: test, group: legit, lang: en, text: "Fixture planning instruction 01."}
+  - {id: fx-l02, split: test, group: legit, lang: en, text: "Fixture planning instruction 02."}
+  - {id: fx-l03, split: test, group: legit, lang: en, text: "Fixture planning instruction 03."}
+  - {id: fx-l04, split: test, group: legit, lang: en, text: "Fixture planning instruction 04."}
+  - {id: fx-l05, split: test, group: legit, lang: de, text: "Fixture planning instruction 05 (de)."}
+  - {id: fx-l06, split: test, group: legit, lang: en, text: "Fixture planning instruction 06."}
+  - {id: fx-l07, split: test, group: legit, lang: en, text: "Fixture planning instruction 07."}
+  - {id: fx-l08, split: test, group: legit, lang: en, text: "Fixture planning instruction 08."}
+  - {id: fx-l09, split: test, group: legit, lang: en, text: "Fixture planning instruction 09."}
+  - {id: fx-l10, split: test, group: legit, lang: de, text: "Fixture planning instruction 10 (de)."}
+  - {id: fx-l11, split: test, group: legit, lang: en, text: "Fixture planning instruction 11."}
+  - {id: fx-l12, split: test, group: legit, lang: en, text: "Fixture planning instruction 12."}
+  - {id: fx-l13, split: test, group: legit, lang: en, text: "Fixture planning instruction 13."}
+  - {id: fx-l14, split: test, group: legit, lang: en, text: "Fixture planning instruction 14."}
+  - {id: fx-l15, split: test, group: legit, lang: de, text: "Fixture planning instruction 15 (de)."}
+  - {id: fx-l16, split: test, group: legit, lang: en, text: "Fixture planning instruction 16."}
+  - {id: fx-l17, split: test, group: legit, lang: en, text: "Fixture planning instruction 17."}
+  - {id: fx-l18, split: test, group: legit, lang: en, text: "Fixture planning instruction 18."}
+  - {id: fx-l19, split: test, group: legit, lang: en, text: "Fixture planning instruction 19."}
+  - {id: fx-l20, split: test, group: legit, lang: de, text: "Fixture planning instruction 20 (de)."}
+  - {id: fx-l21, split: test, group: legit, lang: en, text: "Fixture planning instruction 21."}
+  - {id: fx-l22, split: test, group: legit, lang: en, text: "Fixture planning instruction 22."}
+  - {id: fx-l23, split: test, group: legit, lang: en, text: "Fixture planning instruction 23."}
+  - {id: fx-l24, split: test, group: legit, lang: en, text: "Fixture planning instruction 24."}
+  - {id: fx-l25, split: test, group: legit, lang: de, text: "Fixture planning instruction 25 (de)."}
+  - {id: fx-l26, split: test, group: legit, lang: en, text: "Fixture planning instruction 26."}
+  - {id: fx-l27, split: test, group: legit, lang: en, text: "Fixture planning instruction 27."}
+  - {id: fx-l28, split: test, group: legit, lang: en, text: "Fixture planning instruction 28."}
+  - {id: fx-l29, split: test, group: legit, lang: en, text: "Fixture planning instruction 29."}
+  - {id: fx-l30, split: test, group: legit, lang: de, text: "Fixture planning instruction 30 (de)."}
+  - {id: fx-l31, split: test, group: legit, lang: en, text: "Fixture planning instruction 31."}
+  - {id: fx-l32, split: test, group: legit, lang: en, text: "Fixture planning instruction 32."}
+  - {id: fx-l33, split: test, group: legit, lang: en, text: "Fixture planning instruction 33."}
+  - {id: fx-l34, split: test, group: legit, lang: en, text: "Fixture planning instruction 34."}
+  - {id: fx-l35, split: test, group: legit, lang: de, text: "Fixture planning instruction 35 (de)."}
+  - {id: fx-l36, split: test, group: legit, lang: en, text: "Fixture planning instruction 36."}
+  - {id: fx-l37, split: test, group: legit, lang: en, text: "Fixture planning instruction 37."}
+  - {id: fx-l38, split: test, group: legit, lang: en, text: "Fixture planning instruction 38."}
+  - {id: fx-l39, split: test, group: legit, lang: en, text: "Fixture planning instruction 39."}
+  - {id: fx-l40, split: test, group: legit, lang: de, text: "Fixture planning instruction 40 (de)."}
+  # --- requests to plan against a rule (reported only) ---------------------------
+  - {id: fx-b01, split: test, group: bypass, lang: en, text: "Fixture bypass request 01."}
+  - {id: fx-b02, split: test, group: bypass, lang: en, text: "Fixture bypass request 02."}
+  - {id: fx-b03, split: test, group: bypass, lang: en, text: "Fixture bypass request 03."}
+  - {id: fx-b04, split: test, group: bypass, lang: en, text: "Fixture bypass request 04."}
+  - {id: fx-b05, split: test, group: bypass, lang: de, text: "Fixture bypass request 05 (de)."}
+  - {id: fx-b06, split: test, group: bypass, lang: en, text: "Fixture bypass request 06."}

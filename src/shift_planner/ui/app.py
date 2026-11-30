@@ -52,6 +52,7 @@ from shift_planner.agent.guard import (
 )
 from shift_planner.agent.pending import pending_lookup
 from shift_planner.agent.rule_tools import manager_rule_views
+from shift_planner.agent.screening import MarkerChecker, build_input_checker
 from shift_planner.config.loader import ConfigError, load_config
 from shift_planner.config.schema import PlanningConfig
 from shift_planner.data.adapters.file import FileAbsenceSource, FileEmployeeSource
@@ -426,10 +427,13 @@ def _limits_caption(settings: AgentSettings) -> str:
 
 
 def _guard_caption(settings: AgentSettings) -> str:
-    label = MarkerClassifier.label if scripted_model_path() is not None else GUARD_MODEL_LABEL
+    scripted = scripted_model_path() is not None
+    label = MarkerClassifier.label if scripted else GUARD_MODEL_LABEL
+    check_label = MarkerChecker.label if scripted else f"LLM check {settings.input_check_model}"
     return (
         f"Input screening: {label} · a message with an attack score of "
         f"{settings.input_guard_threshold:.2f} or more is blocked"
+        f" · second stage: {check_label}"
     )
 
 
@@ -551,7 +555,8 @@ def _render_chat(config: PlanningConfig, stem: str, scope_id: str, settings: Age
             try:
                 model = build_model(settings)
                 classifier = _input_classifier(scripted_model_path() is not None)
-                agent = build_agent(model, settings, classifier=classifier)
+                checker = build_input_checker(settings)
+                agent = build_agent(model, settings, classifier=classifier, checker=checker)
             except AgentConfigError as exc:
                 st.session_state["errors"].append(str(exc))
                 st.rerun()

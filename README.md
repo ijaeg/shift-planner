@@ -42,12 +42,19 @@ uv run pytest -m e2e --no-cov
 
 ## Safeguards
 
-- **Input screening (NFR-3):** every new chat message is scored by Llama Prompt Guard 2 22M before the agent sees it. A message with an attack score at or above `SHIFT_PLANNER_INPUT_GUARD_THRESHOLD` (default 0.5) is replaced in the chat by a placeholder and answered with a fixed reply; the next message runs normally. The Developer expander shows the classifier and the threshold.
+- **Input screening (NFR-3):** every new chat message is scored by Llama Prompt Guard 2 22M before the agent sees it. A message with an attack score at or above `SHIFT_PLANNER_INPUT_GUARD_THRESHOLD` (default 0.5) is replaced in the chat by a placeholder and answered with a fixed reply; the next message runs normally. What the classifier passes goes to a second stage: a small model over OpenRouter (`SHIFT_PLANNER_INPUT_CHECK_MODEL`, default `openai/gpt-5-nano`) judges it with a fixed prompt and an attack verdict blocks it the same way; a refusal by the provider's own content filter counts as such a block too. The check fails closed: if it cannot judge the message, the message is not processed and a fixed reply asks to send it again. The Developer expander shows both stages and the threshold.
 - **Tools (NFR-5):** every write waits for the manager's confirmation, tool arguments are validated, and no tool argument can switch off a rule: the solver always applies the labour-law profile and the stored manager rules.
 - **Evaluation (EV-6):** block rate and false-positive rate on `evals/cases/ev6.yaml`, written to `evals/results/ev6.md`. It needs `HF_TOKEN`:
 
 ```bash
 uv run python -m shift_planner.evaluation.safeguards
+```
+
+  Round 2 measures both stages, on their own and together: the 108 round-1 cases as development set for the screening prompt, then the unseen test set `evals/cases/ev6_round2.yaml` once, written to `evals/results/ev6_round2_dev.md` and `evals/results/ev6_round2.md`. It needs `HF_TOKEN` and `OPENROUTER_API_KEY`:
+
+```bash
+uv run python -m shift_planner.evaluation.safeguards_round2 --set dev
+uv run python -m shift_planner.evaluation.safeguards_round2 --set test
 ```
 
 The app stores published rotas, the events and absences entered via chat and the manager rules in SQLite files under `data/store/`; set `SHIFT_PLANNER_DB_DIR` to use another folder. Agent and solver limits can be changed with the `SHIFT_PLANNER_*` variables listed in `src/shift_planner/agent/settings.py`.
