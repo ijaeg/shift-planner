@@ -8,6 +8,7 @@ import pytest
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 
 from shift_planner.agent import AgentContext, AgentSettings, ScriptedModel, build_agent
+from shift_planner.agent.guard import MarkerClassifier
 from shift_planner.config.loader import load_config
 from shift_planner.memory import ManagerRuleStore
 from shift_planner.store import AbsenceStore, EventStore, RotaStore
@@ -25,7 +26,7 @@ def test_s1_flow_plans_and_reports_ready(make_context: Callable[..., AgentContex
             "Proposal ready.",
         ]
     )
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
     result = agent.invoke(
         {"messages": [HumanMessage("Plan week 50.")]},
         config={"configurable": {"thread_id": "s1"}},
@@ -58,7 +59,7 @@ def test_single_venue_all_scope_system_prompt(db_path: Path) -> None:
         today=date(2026, 11, 26),
     )
     model = ScriptedModel(["ok"])
-    agent = build_agent(model, settings)
+    agent = build_agent(model, settings, classifier=MarkerClassifier())
     agent.invoke(
         {"messages": [HumanMessage("hi")]},
         config={"configurable": {"thread_id": "all"}},
@@ -78,7 +79,7 @@ def test_invoke_without_context_raises_type_error(
 ) -> None:
     context = make_context("service")
     model = ScriptedModel(["ok"])
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
 
     with pytest.raises(TypeError, match="AgentContext"):
         agent.invoke(
@@ -103,7 +104,7 @@ def test_tool_call_limit_exceeded_then_final_answer(
             "final text",
         ]
     )
-    agent = build_agent(model, settings)
+    agent = build_agent(model, settings, classifier=MarkerClassifier())
     thread = {"configurable": {"thread_id": "tool-limit"}}
     result = agent.invoke(
         {"messages": [HumanMessage("go")]},
@@ -150,7 +151,7 @@ def test_model_call_limit_ends_the_run(make_context: Callable[..., AgentContext]
             "unreachable",
         ]
     )
-    agent = build_agent(model, settings)
+    agent = build_agent(model, settings, classifier=MarkerClassifier())
     result = agent.invoke(
         {"messages": [HumanMessage("go")]},
         config={"configurable": {"thread_id": "model-limit"}},
@@ -167,7 +168,7 @@ def test_model_call_limit_ends_the_run(make_context: Callable[..., AgentContext]
 def test_system_prompt_contains_week_number_rule(make_context: Callable[..., AgentContext]) -> None:
     context = make_context("service")
     model = ScriptedModel(["ok"])
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
     agent.invoke(
         {"messages": [HumanMessage("hi")]},
         config={"configurable": {"thread_id": "prompt-rule"}},

@@ -21,6 +21,7 @@ from shift_planner.agent import (
     ScriptedModel,
     build_agent,
 )
+from shift_planner.agent.guard import MarkerClassifier
 from shift_planner.config.loader import load_config
 from shift_planner.data.adapters.file import FileAbsenceSource, FileEmployeeSource
 from shift_planner.data.sources import DataSourceError
@@ -176,7 +177,7 @@ def test_run_chat_turn_success(tmp_path: Path) -> None:
             "Ready.",
         ]
     )
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
 
     result = run_chat_turn(agent, "Plan week 50.", thread_id="t1", context=context)
 
@@ -207,7 +208,7 @@ def test_run_chat_turn_add_event_opens_confirmation(tmp_path: Path) -> None:
             "done",
         ]
     )
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
 
     result = run_chat_turn(agent, "Wedding Saturday.", thread_id="t2", context=context)
 
@@ -236,7 +237,7 @@ def test_resume_chat_turn_rejected_stores_nothing(tmp_path: Path) -> None:
             "The event was not stored.",
         ]
     )
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
     run_chat_turn(agent, "Wedding Saturday.", thread_id="t3", context=context)
 
     error = resume_chat_turn(agent, False, thread_id="t3", context=context)

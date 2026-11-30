@@ -10,6 +10,7 @@ from langgraph.types import Command
 
 from shift_planner.agent import AgentContext, AgentSettings, ScriptedModel, build_agent
 from shift_planner.agent import tools as tools_module
+from shift_planner.agent.guard import MarkerClassifier
 from shift_planner.agent.pending import PendingChange
 from shift_planner.agent.proposals import propose_week
 from shift_planner.domain.planning import Event
@@ -41,7 +42,7 @@ NOAH_TEXT = "Add absence: Noah V., Fri 11.12.2026, unavailable"
 
 def _pause(context: AgentContext, name: str, args: dict, thread: str = "t") -> tuple:
     model = ScriptedModel([[{"name": name, "args": args}], "done"])
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
     config = {"configurable": {"thread_id": thread}}
     agent.invoke({"messages": [HumanMessage("go")]}, config=config, context=context)
     return agent, config
@@ -55,7 +56,7 @@ def _resume(agent, config: dict, context: AgentContext, value: object) -> dict:
 
 def _run_single_turn(context: AgentContext, name: str, args: dict) -> ToolMessage:
     model = ScriptedModel([[{"name": name, "args": args}], "done"])
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
     result = agent.invoke(
         {"messages": [HumanMessage("go")]},
         config={"configurable": {"thread_id": "single"}},
@@ -294,7 +295,7 @@ def test_add_absence_invalid_kind_is_argument_validation_error(
     context = make_context("service")
     args = {**NOAH_ARGS, "kind": "sick"}
     model = ScriptedModel([[{"name": "add_absence", "args": args}], "done"])
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
     config = {"configurable": {"thread_id": "invalid-kind"}}
 
     result = agent.invoke({"messages": [HumanMessage("go")]}, config=config, context=context)
@@ -320,7 +321,7 @@ def test_s1_add_event_then_solve_week(make_context: Callable[..., AgentContext])
             "final",
         ]
     )
-    agent = build_agent(model, settings)
+    agent = build_agent(model, settings, classifier=MarkerClassifier())
     config = {"configurable": {"thread_id": "s1"}}
     agent.invoke({"messages": [HumanMessage("go")]}, config=config, context=context)
 
@@ -374,7 +375,7 @@ def test_s2_add_absence_then_solve_week_replans(
             "final",
         ]
     )
-    agent = build_agent(model, fast_settings)
+    agent = build_agent(model, fast_settings, classifier=MarkerClassifier())
     config = {"configurable": {"thread_id": "s2"}}
     agent.invoke({"messages": [HumanMessage("go")]}, config=config, context=context)
 

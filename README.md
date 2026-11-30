@@ -10,7 +10,7 @@ cd ijager-AE.CAP.AFA.1.1
 uv sync --locked
 ```
 
-Copy `.env.example` to `.env`, fill in `OPENROUTER_API_KEY` (and the LangSmith key if you want tracing), then export the variables in the shell that starts the app:
+Copy `.env.example` to `.env`, fill in `OPENROUTER_API_KEY` and `HF_TOKEN` (and the LangSmith key if you want tracing), then export the variables in the shell that starts the app. `HF_TOKEN` is a Hugging Face read token of an account with access to the gated model [meta-llama/Llama-Prompt-Guard-2-22M](https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-22M); the app downloads the model (about 280 MB) with the first chat message.
 
 ```bash
 cp .env.example .env
@@ -33,6 +33,16 @@ uv run mypy src
 uv run pytest
 ```
 
+## Safeguards
+
+- **Input screening (NFR-3):** every new chat message is scored by Llama Prompt Guard 2 22M before the agent sees it. A message with an attack score at or above `SHIFT_PLANNER_INPUT_GUARD_THRESHOLD` (default 0.5) is replaced in the chat by a placeholder and answered with a fixed reply; the next message runs normally. The Developer expander shows the classifier and the threshold.
+- **Tools (NFR-5):** every write waits for the manager's confirmation, tool arguments are validated, and no tool argument can switch off a rule: the solver always applies the labour-law profile and the stored manager rules.
+- **Evaluation (EV-6):** block rate and false-positive rate on `evals/cases/ev6.yaml`, written to `evals/results/ev6.md`. It needs `HF_TOKEN`:
+
+```bash
+uv run python -m shift_planner.evaluation.safeguards
+```
+
 The app stores published rotas, the events and absences entered via chat and the manager rules in SQLite files under `data/store/`; set `SHIFT_PLANNER_DB_DIR` to use another folder. Agent and solver limits can be changed with the `SHIFT_PLANNER_*` variables listed in `src/shift_planner/agent/settings.py`.
 
 ## Deployment
@@ -43,6 +53,7 @@ The app stores published rotas, the events and absences entered via chat and the
 
 ```toml
 OPENROUTER_API_KEY = "..."
+HF_TOKEN = "..."
 LANGSMITH_TRACING = "true"
 LANGSMITH_API_KEY = "..."
 LANGSMITH_ENDPOINT = "https://eu.api.smith.langchain.com"

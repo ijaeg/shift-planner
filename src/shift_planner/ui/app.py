@@ -44,6 +44,12 @@ from shift_planner.agent import (
     propose_week,
     scripted_model_path,
 )
+from shift_planner.agent.guard import (
+    GUARD_MODEL_LABEL,
+    InputClassifier,
+    MarkerClassifier,
+    build_input_classifier,
+)
 from shift_planner.agent.pending import pending_lookup
 from shift_planner.agent.rule_tools import manager_rule_views
 from shift_planner.config.loader import ConfigError, load_config
@@ -419,6 +425,21 @@ def _limits_caption(settings: AgentSettings) -> str:
     )
 
 
+def _guard_caption(settings: AgentSettings) -> str:
+    label = MarkerClassifier.label if scripted_model_path() is not None else GUARD_MODEL_LABEL
+    return (
+        f"Input screening: {label} · a message with an attack score of "
+        f"{settings.input_guard_threshold:.2f} or more is blocked"
+    )
+
+
+@st.cache_resource(show_spinner="Loading the input screening model...")
+def _input_classifier(scripted: bool) -> InputClassifier:
+    # One classifier per process; the argument keeps the scripted stand-in and the
+    # real model apart. A failed load raises and is not cached (NFR-6).
+    return build_input_classifier()
+
+
 def _thread_id(stem: str, scope_id: str) -> str:
     generation = st.session_state["chat_generations"].get((stem, scope_id), 0)
     return f"{stem}:{scope_id}:{generation}"
@@ -528,7 +549,9 @@ def _render_chat(config: PlanningConfig, stem: str, scope_id: str, settings: Age
 
         if agent is None:
             try:
-                agent = build_agent(build_model(settings), settings)
+                model = build_model(settings)
+                classifier = _input_classifier(scripted_model_path() is not None)
+                agent = build_agent(model, settings, classifier=classifier)
             except AgentConfigError as exc:
                 st.session_state["errors"].append(str(exc))
                 st.rerun()
@@ -593,6 +616,7 @@ def main() -> None:
                 st.error(str(exc))
             else:
                 st.caption(_limits_caption(settings))
+                st.caption(_guard_caption(settings))
 
             published_versions: list[int] = []
             if scope_id is not None:

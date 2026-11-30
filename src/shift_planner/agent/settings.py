@@ -1,5 +1,5 @@
-"""Agent settings: execution limits and model configuration from environment
-variables (FR-4, NFR-6, D-26)."""
+"""Agent settings: execution limits, model configuration and the input screening
+threshold from environment variables (FR-4, NFR-3, NFR-6, D-26, D-38)."""
 
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ class AgentSettings(BaseModel):
     solver_time_limit_s: float = Field(default=30.0, gt=0)
     solver_num_workers: int = Field(default=8, ge=1)
     solver_random_seed: int = Field(default=0, ge=0)
+    input_guard_threshold: float = Field(default=0.5, gt=0, le=1)
 
 
 SETTINGS_ENV_VARS: dict[str, str] = {
@@ -37,6 +38,7 @@ SETTINGS_ENV_VARS: dict[str, str] = {
     "solver_time_limit_s": "SHIFT_PLANNER_SOLVER_TIME_LIMIT_S",
     "solver_num_workers": "SHIFT_PLANNER_SOLVER_NUM_WORKERS",
     "solver_random_seed": "SHIFT_PLANNER_SOLVER_RANDOM_SEED",
+    "input_guard_threshold": "SHIFT_PLANNER_INPUT_GUARD_THRESHOLD",
 }
 
 

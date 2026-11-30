@@ -10,6 +10,7 @@ from langgraph.types import Command
 
 from shift_planner.agent import AgentContext, AgentSettings, ScriptedModel, build_agent
 from shift_planner.agent import tools as tools_module
+from shift_planner.agent.guard import MarkerClassifier
 from shift_planner.agent.pending import PendingChange
 from shift_planner.agent.prompt import render_system_prompt
 from shift_planner.agent.proposals import propose_week
@@ -74,7 +75,7 @@ def _add_noah_absence(context: AgentContext) -> None:
 
 def _run_tool(context: AgentContext, name: str, args: dict) -> dict:
     model = ScriptedModel([[{"name": name, "args": args}], "done"])
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
     result = agent.invoke(
         {"messages": [HumanMessage("go")]},
         config={"configurable": {"thread_id": "t"}},
@@ -208,7 +209,7 @@ def test_add_absence_in_published_week_points_at_find_substitutes(
     _publish_v1(context)
 
     model = ScriptedModel([[{"name": "add_absence", "args": NOAH_ARGS}], "done"])
-    agent = build_agent(model, context.settings)
+    agent = build_agent(model, context.settings, classifier=MarkerClassifier())
     config = {"configurable": {"thread_id": "absence"}}
     agent.invoke({"messages": [HumanMessage("go")]}, config=config, context=context)
     state = agent.get_state(config)
@@ -329,7 +330,7 @@ def test_s2_absence_then_find_substitutes_then_accepted_replan(
             "final",
         ]
     )
-    agent = build_agent(model, fast_settings)
+    agent = build_agent(model, fast_settings, classifier=MarkerClassifier())
     config = {"configurable": {"thread_id": "s2-substitutes"}}
 
     agent.invoke(
