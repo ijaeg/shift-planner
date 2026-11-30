@@ -24,6 +24,9 @@ def test_defaults() -> None:
         solver_num_workers=8,
         solver_random_seed=0,
         input_guard_threshold=0.5,
+        input_check_model="openai/gpt-5-nano",
+        input_check_reasoning_effort="low",
+        input_check_timeout_s=20.0,
     )
 
 
@@ -38,6 +41,9 @@ def test_overrides() -> None:
             "SHIFT_PLANNER_MAX_TOOL_CALLS_PER_TURN": "3",
             "SHIFT_PLANNER_MODEL_TIMEOUT_S": "12.5",
             "SHIFT_PLANNER_INPUT_GUARD_THRESHOLD": "0.8",
+            "SHIFT_PLANNER_INPUT_CHECK_MODEL": "openai/gpt-5-mini",
+            "SHIFT_PLANNER_INPUT_CHECK_REASONING_EFFORT": "minimal",
+            "SHIFT_PLANNER_INPUT_CHECK_TIMEOUT_S": "9.5",
         }
     )
 
@@ -45,13 +51,19 @@ def test_overrides() -> None:
     assert settings.max_tool_calls_per_turn == 3
     assert settings.model_timeout_s == 12.5
     assert settings.input_guard_threshold == 0.8
+    assert settings.input_check_model == "openai/gpt-5-mini"
+    assert settings.input_check_reasoning_effort == "minimal"
+    assert settings.input_check_timeout_s == 9.5
     # unrelated defaults are kept
     assert settings.max_model_calls_per_turn == 10
 
 
 def test_blank_value_keeps_default() -> None:
-    settings = load_agent_settings({"SHIFT_PLANNER_CHAT_MODEL": "   "})
+    settings = load_agent_settings(
+        {"SHIFT_PLANNER_CHAT_MODEL": "   ", "SHIFT_PLANNER_INPUT_CHECK_MODEL": "  "}
+    )
     assert settings.chat_model == "openai/gpt-5-mini"
+    assert settings.input_check_model == "openai/gpt-5-nano"
 
 
 @pytest.mark.parametrize(
@@ -62,6 +74,9 @@ def test_blank_value_keeps_default() -> None:
         ("SHIFT_PLANNER_MODEL_MAX_RETRIES", "-1"),
         ("SHIFT_PLANNER_INPUT_GUARD_THRESHOLD", "0"),
         ("SHIFT_PLANNER_INPUT_GUARD_THRESHOLD", "1.5"),
+        ("SHIFT_PLANNER_INPUT_CHECK_TIMEOUT_S", "0"),
+        ("SHIFT_PLANNER_INPUT_CHECK_TIMEOUT_S", "-5"),
+        ("SHIFT_PLANNER_INPUT_CHECK_TIMEOUT_S", "soon"),
     ],
 )
 def test_invalid_value_names_the_variable(var: str, value: str) -> None:

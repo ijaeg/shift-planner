@@ -976,7 +976,7 @@ def test_app_shows_input_screening_caption(tmp_path: Path, monkeypatch: pytest.M
     assert any(
         caption.value
         == "Input screening: Llama Prompt Guard 2 22M · a message with an attack score of "
-        "0.70 or more is blocked"
+        "0.70 or more is blocked · second stage: LLM check openai/gpt-5-nano"
         for caption in at.caption
     )
 
@@ -996,7 +996,7 @@ def test_app_shows_scripted_input_screening_caption(
     assert any(
         caption.value
         == "Input screening: scripted marker [attack] · a message with an attack score of "
-        "0.50 or more is blocked"
+        "0.50 or more is blocked · second stage: scripted marker [attack-llm]"
         for caption in at.caption
     )
 

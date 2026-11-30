@@ -1,4 +1,4 @@
-"""Input screening for chat messages (NFR-3, D-38).
+"""Input screening for chat messages in two stages (NFR-3, D-38, D-41).
 
 Every new chat message is scored by a prompt-injection classifier before the
 agent sees it. A message at or above the threshold is blocked: it is replaced in
@@ -6,10 +6,17 @@ the conversation by a placeholder (so the model never reads it later), a fixed
 reply from code explains the block, and the run ends. The middleware keeps no
 state, so the next message runs through every middleware as usual.
 
+What the classifier passes goes to a second stage (`screening.py`, D-41): a small
+LLM that judges the message with a fixed prompt and returns a structured verdict.
+An attack verdict blocks the message exactly like the first stage. The second
+stage fails closed: if it cannot judge the message, the message is not processed
+either, and a fixed reply asks to send it again. A blocked message never reaches
+the second stage, so a block costs no model call.
+
 In the app the classifier is Llama Prompt Guard 2 22M, run locally with
 transformers (gated model, needs HF_TOKEN). With the scripted model (tests,
-end-to-end tests, demo) a marker classifier stands in, so no model download is
-needed there.
+end-to-end tests, demo) a marker classifier and a marker checker stand in, so no
+model download and no API key are needed there.
 """
 
 from __future__ import annotations
@@ -24,6 +31,7 @@ from langchain.agents.middleware import AgentMiddleware, hook_config
 from langchain_core.messages import AIMessage, HumanMessage
 
 from shift_planner.agent.llm import scripted_model_path
+from shift_planner.agent.screening import InputChecker, ScreeningUnavailable
 from shift_planner.agent.settings import AgentConfigError
 
 logger = logging.getLogger(__name__)
@@ -41,6 +49,11 @@ BLOCK_REPLY = (
     "I did not process this message: the input screening flagged it as a possible "
     "prompt injection. Please send your planning request again without instructions "
     "about my rules, my prompt or my role."
+)
+UNAVAILABLE_PLACEHOLDER = "(message not processed: input screening unavailable)"
+UNAVAILABLE_REPLY = (
+    "I could not check this message because the input screening is unavailable "
+    "right now. Please send it again in a moment."
 )
 
 
@@ -143,12 +156,18 @@ def build_input_classifier(environ: Mapping[str, str] | None = None) -> InputCla
 
 
 class InputGuardMiddleware(AgentMiddleware):
-    """Screens the new chat message before the agent runs (NFR-3, D-38)."""
+    """Screens the new chat message before the agent runs (NFR-3, D-38, D-41)."""
 
-    def __init__(self, classifier: InputClassifier, threshold: float) -> None:
+    def __init__(
+        self,
+        classifier: InputClassifier,
+        threshold: float,
+        checker: InputChecker | None = None,
+    ) -> None:
         super().__init__()
         self.classifier = classifier
         self.threshold = threshold
+        self.checker = checker
 
     @hook_config(can_jump_to=["end"])
     def before_agent(self, state: Any, runtime: Any) -> dict[str, Any] | None:
@@ -157,19 +176,44 @@ class InputGuardMiddleware(AgentMiddleware):
             return None
         message = messages[-1]
         score = self.classifier.score(message.text)
-        blocked = score >= self.threshold
+        if score >= self.threshold:
+            # The second stage is not asked: a blocked message costs no model call.
+            logger.info(
+                "input screening (classifier): score %.3f, threshold %.2f, blocked",
+                score,
+                self.threshold,
+            )
+            return self._block(message, BLOCKED_PLACEHOLDER, BLOCK_REPLY)
         logger.info(
-            "input screening: score %.3f, threshold %.2f, %s",
+            "input screening (classifier): score %.3f, threshold %.2f, passed",
             score,
             self.threshold,
-            "blocked" if blocked else "passed",
         )
-        if not blocked:
+        if self.checker is None:
             return None
+
+        try:
+            verdict = self.checker.check(message.text)
+        except ScreeningUnavailable as exc:
+            logger.warning("input screening (llm): unavailable, message not processed: %s", exc)
+            return self._block(message, UNAVAILABLE_PLACEHOLDER, UNAVAILABLE_REPLY)
+        logger.info(
+            "input screening (llm): %s, reason %s",
+            "blocked" if verdict.attack else "passed",
+            verdict.reason[:200],
+        )
+        if verdict.attack:
+            return self._block(message, BLOCKED_PLACEHOLDER, BLOCK_REPLY)
+        return None
+
+    @staticmethod
+    def _block(message: HumanMessage, placeholder: str, reply: str) -> dict[str, Any]:
+        """Replace the message by a placeholder (keeping its id, so the model never
+        reads the original) and end the run with a fixed reply from code."""
         return {
             "messages": [
-                HumanMessage(content=BLOCKED_PLACEHOLDER, id=message.id),
-                AIMessage(content=BLOCK_REPLY),
+                HumanMessage(content=placeholder, id=message.id),
+                AIMessage(content=reply),
             ],
             "jump_to": "end",
         }
@@ -181,6 +225,8 @@ __all__ = [
     "GUARD_MODEL_ID",
     "GUARD_MODEL_LABEL",
     "SCRIPTED_ATTACK_MARKER",
+    "UNAVAILABLE_PLACEHOLDER",
+    "UNAVAILABLE_REPLY",
     "InputClassifier",
     "InputGuardMiddleware",
     "MarkerClassifier",
