@@ -754,3 +754,170 @@ def test_app_chat_add_event_reject(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 
     chat = [(cm.name, cm.markdown[0].value) for cm in at.chat_message]
     assert chat[-1] == ("assistant", "The event was not stored.")
+
+
+# --- D-36, UX-10: the sidebar lists the manager rules of the planning scope ------
+
+_RULE_CREATED_ON = date(2026, 11, 30)
+
+
+def _store_manager_rules(tmp_path: Path) -> None:
+    config = load_config(REPO_ROOT / "config" / "three_venues.yaml")
+    employees = FileEmployeeSource(
+        REPO_ROOT / "data" / "generated" / "three_venues" / "dev" / "employees.json"
+    ).list_employees()
+    store = ManagerRuleStore(tmp_path / "three_venues.db")
+    store.add_rule(
+        ManagerRule(
+            kind=ManagerRuleKind.not_on_weekdays,
+            employee_id="service-04",
+            weekdays=["sun"],
+            text="Noah never works Sundays.",
+            created_on=_RULE_CREATED_ON,
+        ),
+        config=config,
+        employees=employees,
+    )
+    store.add_rule(
+        ManagerRule(
+            kind=ManagerRuleKind.no_split_shift,
+            employee_id="kitchen-06",
+            text="Max does no split shifts.",
+            created_on=_RULE_CREATED_ON,
+        ),
+        config=config,
+        employees=employees,
+    )
+
+
+def test_app_sidebar_lists_manager_rules_per_scope(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    _store_manager_rules(tmp_path)
+
+    at = _run_to_service_week_from_base(tmp_path)
+
+    assert not at.exception
+    assert not at.error
+    assert "Manager rules (1)" in [expander.label for expander in at.sidebar.expander]
+    assert "**#1** · Noah V. · not on Sun" in [md.value for md in at.sidebar.markdown]
+    assert '"Noah never works Sundays." · 30.11.2026' in [
+        caption.value for caption in at.sidebar.caption
+    ]
+
+    at.get_by_key("scope").select("Kitchen").run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert "Manager rules (1)" in [expander.label for expander in at.sidebar.expander]
+    assert "**#2** · Max H. · no split shifts" in [md.value for md in at.sidebar.markdown]
+
+
+def test_app_sidebar_without_manager_rules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+
+    at = _run_to_service_week_from_base(tmp_path)
+
+    assert not at.exception
+    assert not at.error
+    assert "Manager rules (0)" in [expander.label for expander in at.sidebar.expander]
+    assert "No manager rules for this planning scope." in [
+        caption.value for caption in at.sidebar.caption
+    ]
+
+
+# --- D-36: save a rule in the chat, confirm (UX-8, UX-10) -----------------------
+
+_SAVE_RULE_TOOL_CALL = {
+    "name": "save_manager_rule",
+    "args": {
+        "kind": "no_split_shift",
+        "employee_id": "service-04",
+        "text": "Noah does no split shifts.",
+    },
+}
+_SAVE_RULE_TEXT = 'Save rule: Noah V. – no split shifts ("Noah does no split shifts.")'
+
+
+def test_app_chat_save_manager_rule_confirm(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    script = _write_script(
+        tmp_path,
+        [
+            [_SAVE_RULE_TOOL_CALL],
+            "The rule is stored. Shall I re-plan a week?",
+        ],
+    )
+    monkeypatch.setenv("SHIFT_PLANNER_SCRIPTED_MODEL", str(script))
+
+    at = _run_to_service_week_from_base(tmp_path)
+    at.chat_input[0].set_value("Noah does no split shifts.").run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any("**Confirm change**" in md.value for md in at.markdown)
+    assert any(_SAVE_RULE_TEXT in md.value for md in at.markdown)
+    assert at.chat_input[0].proto.disabled is True
+    assert any(caption.value == "Tool: save_manager_rule · service-04" for caption in at.caption)
+
+    store = ManagerRuleStore(tmp_path / "three_venues.db")
+    assert store.list_entries() == []
+
+    at.get_by_key("confirm_input").click().run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    entries = store.list_entries()
+    assert len(entries) == 1
+    assert entries[0].rule.kind == ManagerRuleKind.no_split_shift
+    assert entries[0].rule.created_on == date.today()
+    assert not any("**Confirm change**" in md.value for md in at.markdown)
+    assert at.chat_input[0].proto.disabled is False
+    assert "Manager rules (1)" in [expander.label for expander in at.sidebar.expander]
+    assert at.session_state["pending"] == {}
+
+    chat = [(cm.name, cm.markdown[0].value) for cm in at.chat_message]
+    assert chat[-1] == ("assistant", "The rule is stored. Shall I re-plan a week?")
+
+
+# --- D-36: delete a rule in the chat, reject (UX-8, UX-10) ----------------------
+
+
+def test_app_chat_delete_manager_rule_reject(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    _store_manager_rules(tmp_path)
+    script = _write_script(
+        tmp_path,
+        [
+            [{"name": "delete_manager_rule", "args": {"number": 1}}],
+            "The rule was kept.",
+        ],
+    )
+    monkeypatch.setenv("SHIFT_PLANNER_SCRIPTED_MODEL", str(script))
+
+    at = _run_to_service_week_from_base(tmp_path)
+    at.chat_input[0].set_value("Delete rule 1.").run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any("**Confirm change**" in md.value for md in at.markdown)
+    assert any(
+        'Delete rule 1: Noah V. – not on Sun ("Noah never works Sundays.")' in md.value
+        for md in at.markdown
+    )
+
+    at.get_by_key("reject_input").click().run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    store = ManagerRuleStore(tmp_path / "three_venues.db")
+    assert [entry.number for entry in store.list_entries()] == [1, 2]
+    assert "Manager rules (1)" in [expander.label for expander in at.sidebar.expander]
+
+    chat = [(cm.name, cm.markdown[0].value) for cm in at.chat_message]
+    assert chat[-1] == ("assistant", "The rule was kept.")

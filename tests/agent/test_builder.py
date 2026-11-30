@@ -9,6 +9,7 @@ from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 
 from shift_planner.agent import AgentContext, AgentSettings, ScriptedModel, build_agent
 from shift_planner.config.loader import load_config
+from shift_planner.memory import ManagerRuleStore
 from shift_planner.store import AbsenceStore, EventStore, RotaStore
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -50,6 +51,7 @@ def test_single_venue_all_scope_system_prompt(db_path: Path) -> None:
         rota_store=rota_store,
         event_store=EventStore(db_path),
         absence_store=AbsenceStore(db_path),
+        rule_store=ManagerRuleStore(db_path),
         load_inputs=lambda week_start: None,  # type: ignore[arg-type, return-value]
         on_pending=lambda pending: None,
         settings=settings,

@@ -1,7 +1,8 @@
 """Streamlit app: rota grid, plan status, pending-change confirmation, warnings, a
 chat panel with input confirmations, a PDF download of a published rota and a
-developer plan/replan action (FR-3, FR-4, FR-15-FR-18, FR-22, NFR-4, NFR-6, NFR-7,
-§15 UX-1-UX-9, SG-4, HR-9, D-22-D-29).
+developer plan/replan action and the stored manager rules of the planning scope
+(FR-3, FR-4, FR-10, FR-15-FR-18, FR-22, NFR-4, NFR-6, NFR-7, §15 UX-1-UX-10, SG-4,
+HR-9, D-22-D-29, D-36).
 
 Run with: uv run streamlit run src/shift_planner/ui/app.py
 
@@ -15,7 +16,10 @@ week's inputs) or rejects it (FR-3, D-25). The chat runs the agent inside the ap
 with one conversation (checkpointer thread) per config and planning scope (D-27);
 when the assistant proposes a rota for another week, the week selector switches to
 that week. When add_event or add_absence pauses the run, the chat shows the change
-with Confirm/Reject and blocks new messages until the manager decides (D-28).
+with Confirm/Reject and blocks new messages until the manager decides (D-28); the
+same holds for save_manager_rule and delete_manager_rule. The sidebar lists the
+stored manager rules of the planning scope read-only; rules are saved and deleted
+only through the chat (D-36).
 """
 
 from __future__ import annotations
@@ -38,6 +42,7 @@ from shift_planner.agent import (
     propose_week,
     scripted_model_path,
 )
+from shift_planner.agent.rule_tools import manager_rule_views
 from shift_planner.config.loader import ConfigError, load_config
 from shift_planner.config.schema import PlanningConfig
 from shift_planner.data.adapters.file import FileAbsenceSource, FileEmployeeSource
@@ -384,6 +389,21 @@ def _render_rota(config: PlanningConfig, stem: str, scope_id: str, week_start: d
     _render_warnings(build_warnings(rota, shifts, employees, config), config)
 
 
+def _render_manager_rules(config: PlanningConfig, stem: str, scope_id: str) -> None:
+    views = manager_rule_views(
+        ManagerRuleStore(_db_path(stem)).list_entries(),
+        _employee_source(stem).list_employees(),
+        config,
+        scope_id,
+    )
+    with st.expander(f"Manager rules ({len(views)})"):
+        if not views:
+            st.caption("No manager rules for this planning scope.")
+        for view in views:
+            st.markdown(f"**#{view.number}** · {view.pseudonym} · {view.summary}")
+            st.caption(f'"{view.text}" · {view.created_on.strftime("%d.%m.%Y")}')
+
+
 def _limits_caption(settings: AgentSettings) -> str:
     path = scripted_model_path()
     model_part = f"scripted ({path.name})" if path is not None else settings.chat_model
@@ -416,6 +436,7 @@ def _chat_context(
         rota_store=rota_store,
         event_store=EventStore(db_path),
         absence_store=AbsenceStore(db_path),
+        rule_store=ManagerRuleStore(db_path),
         load_inputs=lambda week: _load_inputs(stem, scope_id, week, rota_store),
         on_pending=created.append,
         settings=settings,
@@ -547,6 +568,12 @@ def main() -> None:
             f"Week {week_start.isocalendar().week} · "
             f"{week_start.strftime('%d.%m.')}–{week_end.strftime('%d.%m.%Y')}"
         )
+
+        if config is not None and scope_id is not None:
+            try:
+                _render_manager_rules(config, stem, scope_id)
+            except _ERROR_TYPES as exc:
+                st.error(str(exc))
 
         with st.expander("Developer"):
             try:

@@ -1,5 +1,5 @@
 """Chat view model and turn runner, including input confirmations (FR-3, FR-15,
-NFR-6, UX-7, UX-8, D-27, D-28).
+NFR-6, UX-7, UX-8, UX-10, D-27, D-28, D-36).
 
 No streamlit import here: this module only turns agent messages into plain chat
 items the UI renders (analogous to ui/grid.py), and runs one chat turn against the
@@ -43,6 +43,12 @@ class ChatItem(BaseModel):
 def tool_call_label(name: str, args: dict[str, Any]) -> str:
     if "iso_year" in args and "iso_week" in args:
         return f"{name} · week {args['iso_week']}/{args['iso_year']}"
+    if not args:
+        return name
+    if "number" in args:
+        return f"{name} · rule {args['number']}"
+    if "employee_id" in args:
+        return f"{name} · {args['employee_id']}"
     return f"{name} · {json.dumps(args, sort_keys=True)}"
 
 
@@ -135,8 +141,9 @@ def run_chat_turn(agent: Any, text: str, *, thread_id: str, context: AgentContex
 
 
 def open_confirmations(agent: Any, thread_id: str) -> list[OpenConfirmation]:
-    """Open input confirmations (add_event/add_absence interrupts) of a thread, in
-    the order LangGraph reports them (D-28)."""
+    """Open input confirmations (interrupts of add_event, add_absence,
+    save_manager_rule and delete_manager_rule) of a thread, in the order LangGraph
+    reports them (D-28, D-36)."""
     state = agent.get_state({"configurable": {"thread_id": thread_id}})
     return [
         OpenConfirmation(

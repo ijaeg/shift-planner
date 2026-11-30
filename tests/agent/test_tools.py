@@ -335,6 +335,7 @@ def test_data_source_error_becomes_tool_error(
         rota_store=context.rota_store,
         event_store=context.event_store,
         absence_store=context.absence_store,
+        rule_store=context.rule_store,
         load_inputs=_failing_load_inputs,  # type: ignore[arg-type]
         on_pending=context.on_pending,
         settings=context.settings,
@@ -360,6 +361,7 @@ def test_unexpected_exception_propagates_out_of_agent_invoke(
         rota_store=context.rota_store,
         event_store=context.event_store,
         absence_store=context.absence_store,
+        rule_store=context.rule_store,
         load_inputs=_failing_load_inputs,  # type: ignore[arg-type]
         on_pending=context.on_pending,
         settings=context.settings,

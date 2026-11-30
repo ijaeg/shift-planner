@@ -53,9 +53,11 @@ class ManagerRuleStore:
         conn.execute("PRAGMA foreign_keys = ON")
         return conn
 
-    def add_rule(
+    def validate_rule(
         self, rule: ManagerRule, *, config: PlanningConfig, employees: list[Employee]
-    ) -> int:
+    ) -> None:
+        """Raise ManagerRuleError if the rule names an unknown employee or a venue that is
+        unknown or not allowed for the employee; add_rule runs the same check."""
         employees_by_id = {employee.id: employee for employee in employees}
         employee = employees_by_id.get(rule.employee_id)
         if employee is None:
@@ -70,6 +72,11 @@ class ManagerRuleStore:
                     raise ManagerRuleError(
                         f"employee {employee.id!r} is not allowed at venue {venue_id!r}"
                     )
+
+    def add_rule(
+        self, rule: ManagerRule, *, config: PlanningConfig, employees: list[Employee]
+    ) -> int:
+        self.validate_rule(rule, config=config, employees=employees)
 
         with closing(self._connect()) as conn:
             with conn:

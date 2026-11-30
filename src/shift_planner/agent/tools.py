@@ -30,6 +30,7 @@ from shift_planner.domain.demand import PlanningDataError, build_shift_instances
 from shift_planner.domain.models import Area, VenueType, Weekday
 from shift_planner.domain.planning import Assignment, Event
 from shift_planner.domain.staff import Absence, AbsenceKind, ContractType, Employee
+from shift_planner.memory import ManagerRuleError
 from shift_planner.solver.replan import ShiftChange, published_base
 from shift_planner.solver.solve import SolveStatus
 from shift_planner.solver.substitutes import SubstituteGroup, find_substitutes
@@ -41,7 +42,13 @@ from shift_planner.ui.grid import (
     summarize_rota,
 )
 
-TOOL_ERROR_TYPES = (DataSourceError, PlanningDataError, InputStoreError, RotaStoreError)
+TOOL_ERROR_TYPES = (
+    DataSourceError,
+    PlanningDataError,
+    InputStoreError,
+    RotaStoreError,
+    ManagerRuleError,
+)
 
 PROPOSAL_NOTE = "This is a proposal. Nothing is stored until the manager confirms it in the app."
 NO_PLAN_NOTE = "No rota was proposed."
