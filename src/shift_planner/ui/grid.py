@@ -258,8 +258,14 @@ def build_warnings(
 
 
 def plan_status_label(
-    rota_status: RotaStatus, version: int, solve_status: SolveStatus | None = None
+    rota_status: RotaStatus,
+    version: int,
+    solve_status: SolveStatus | None = None,
+    *,
+    swap: bool = False,
 ) -> str:
+    if swap and rota_status == RotaStatus.proposed and solve_status is None:
+        return f"Swap · proposed v{version}"
     if solve_status == SolveStatus.optimal:
         return f"Optimal plan · proposed v{version}"
     if solve_status == SolveStatus.feasible:

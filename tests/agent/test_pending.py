@@ -124,3 +124,52 @@ def test_pending_change_rejects_wrong_version() -> None:
             base_version=1,
             changes=[],
         )
+
+
+# --- P6: swap (D-43) -----------------------------------------------------------------
+
+
+def _swap(**overrides: object) -> PendingChange:
+    values: dict[str, object] = {
+        "kind": PendingChangeKind.swap,
+        "rota": _rota(status=RotaStatus.proposed, version=2),
+        "solve_status": None,
+        "shifts": [_shift()],
+        "base_version": 1,
+        "changes": [ShiftChange(shift_id="v1:lunch:2026-12-07", removed=["pt1"], added=["ft1"])],
+    }
+    values.update(overrides)
+    return PendingChange.model_validate(values)
+
+
+def test_pending_change_swap_is_valid() -> None:
+    pending = _swap()
+
+    assert pending.kind == PendingChangeKind.swap
+    assert pending.solve_status is None
+    assert pending.base_version == 1
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"solve_status": SolveStatus.optimal},
+        {"base_version": None, "rota": _rota(status=RotaStatus.proposed, version=1)},
+        {"changes": []},
+    ],
+)
+def test_pending_change_rejects_an_invalid_swap(overrides: dict[str, object]) -> None:
+    with pytest.raises(ValidationError, match="a swap needs a base version and changes"):
+        _swap(**overrides)
+
+
+def test_pending_change_rota_proposal_needs_a_solve_status() -> None:
+    with pytest.raises(ValidationError, match="a rota proposal needs a solve status"):
+        PendingChange(
+            kind=PendingChangeKind.rota_proposal,
+            rota=_rota(status=RotaStatus.proposed, version=1),
+            solve_status=None,
+            shifts=[_shift()],
+            base_version=None,
+            changes=[],
+        )

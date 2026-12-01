@@ -417,6 +417,14 @@ def test_plan_status_label_proposed_without_solve_status_raises() -> None:
         plan_status_label(RotaStatus.proposed, 1)
 
 
+def test_plan_status_label_swap() -> None:
+    assert plan_status_label(RotaStatus.proposed, 2, swap=True) == "Swap · proposed v2"
+
+
+def test_plan_status_label_published_ignores_swap_flag() -> None:
+    assert plan_status_label(RotaStatus.published, 2, swap=True) == "Published v2"
+
+
 # --- G1: removed [employee], added [None] ---------------------------------------
 
 
