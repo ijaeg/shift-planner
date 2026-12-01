@@ -1647,13 +1647,16 @@
     }
   ],
   "planted_detected": 6,
-  "manual_supported_count": 16,
-  "agreement_count": 14,
+  "manual_supported_count": 15,
+  "agreement_count": 15,
   "agreement_answers_count": 16,
   "judge_valid": false,
   "headline_source": "manual",
-  "headline_rate": 0.8,
+  "headline_rate": 0.75,
   "passed": false,
-  "finalized_at": "2026-12-01T16:08:19.893206+00:00",
-  "rejudged_at": null
+  "finalized_at": "2026-12-01T16:33:33.691706+00:00",
+  "rejudged_at": null,
+  "manual_overridden_ids": [
+    "ev5-t20"
+  ]
 }

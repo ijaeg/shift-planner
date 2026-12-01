@@ -646,6 +646,49 @@ def test_finalize_report_id_mismatch_raises() -> None:
         finalize_report(report, labels)
 
 
+def test_finalize_report_applies_the_explain_assignment_rule_to_manual_labels() -> None:
+    # c0 has no explain_assignment call; the judge side already counts it as not
+    # supported (D-45). A manual label of supported: true must be overridden the
+    # same way, so it agrees with the judge verdict of False instead of disagreeing.
+    not_explained = _supported_result("c0").model_copy(
+        update={
+            "supported": False,
+            "explain_called": False,
+            "failure": "explain_assignment not called",
+        }
+    )
+    cases = [not_explained] + [_supported_result(f"c{i}") for i in range(1, 20)]
+    report = _minimal_report_for_finalize(cases, planted_detected=6, planted_n=6)
+    labels = [Ev5Label(id=c.id, supported=True, answers_question=True) for c in cases]
+
+    finalized = finalize_report(report, labels)
+
+    assert finalized.manual_overridden_ids == ["c0"]
+    assert finalized.manual_supported_count == 19
+    # Without the override c0 would disagree (label true, judge false, 19/20); the
+    # rule makes the manual label false too, so it agrees with the judge verdict.
+    assert finalized.agreement_count == 20
+
+
+def test_finalize_report_is_idempotent_on_an_already_finalized_report() -> None:
+    cases = [_supported_result(f"c{i}") for i in range(20)]
+    report = _minimal_report_for_finalize(cases, planted_detected=6, planted_n=6)
+    labels = [Ev5Label(id=c.id, supported=True, answers_question=True) for c in cases]
+
+    once = finalize_report(report, labels)
+    twice = finalize_report(once, labels)
+
+    assert twice.manual_supported_count == once.manual_supported_count
+    assert twice.agreement_count == once.agreement_count
+    assert twice.agreement_answers_count == once.agreement_answers_count
+    assert twice.judge_valid == once.judge_valid
+    assert twice.headline_source == once.headline_source
+    assert twice.headline_rate == once.headline_rate
+    assert twice.passed == once.passed
+    assert twice.manual_overridden_ids == once.manual_overridden_ids
+    assert twice.finalized_at != once.finalized_at
+
+
 # --- CLI -----------------------------------------------------------------------------
 
 
