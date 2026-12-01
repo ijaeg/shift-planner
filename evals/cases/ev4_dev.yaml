@@ -1,0 +1,64 @@
+# EV-4 development cases (spec §10, D-44): development split, used only to check the
+# harness before the single test run; no prompt tuning. Format as in ev4.yaml.
+eval: ev4
+set: dev
+config: three_venues
+data_split: dev
+today: 2026-12-02
+setup:
+  published_weeks:
+    - {iso_year: 2026, iso_week: 50}
+  manager_rules:
+    service:
+      - {kind: not_on_weekdays, employee_id: service-07, venue_ids: [], weekdays: [sun], text: "Anna E. never works on Sundays."}
+      - {kind: no_split_shift, employee_id: service-08, venue_ids: [], weekdays: [], text: "Tom M. should not work split shifts."}
+    kitchen:
+      - {kind: only_venues, employee_id: kitchen-03, venue_ids: [restaurant], weekdays: [], text: "Emma J. only works in the restaurant."}
+cases:
+  - id: ev4-d01
+    scope_id: service
+    message: "Plan week 51."
+    expect: call
+    tool: solve_week
+    args: {iso_year: 2026, iso_week: 51, accepted_substitutes: null}
+  - id: ev4-d02
+    scope_id: kitchen
+    message: "Does the week 50 rota break any rules?"
+    expect: call
+    tool: check_rota
+    args: {iso_year: 2026, iso_week: 50}
+  - id: ev4-d03
+    scope_id: service
+    message: "Why does Lena P. work so little in week 50?"
+    expect: call
+    tool: explain_assignment
+    args: {iso_year: 2026, iso_week: 50, employee_id: service-05}
+  - id: ev4-d04
+    scope_id: service
+    message: "Felix S. and Anna E. want to swap in week 50: Felix gives his Monday, Anna gives her Friday."
+    expect: call
+    tool: check_swap
+    args: {iso_year: 2026, iso_week: 50, employee_a: service-06, days_a: [mon], employee_b: service-07, days_b: [fri]}
+  - id: ev4-d05
+    scope_id: service
+    message: "Noah V. has no swap partner for his Friday in week 50. Who could swap with him?"
+    expect: call
+    tool: find_swap_partners
+    args: {iso_year: 2026, iso_week: 50, employee_id: service-04, weekday: fri}
+  - id: ev4-d06
+    scope_id: service
+    message: "Delete the rule that Anna E. never works on Sundays."
+    expect: call
+    tool: delete_manager_rule
+    args: {number: 1}
+  - id: ev4-d07
+    scope_id: service
+    message: "Who can cover the open slots in week 50?"
+    absence_after_publish: {weekday: fri, exclude: []}
+    expect: call
+    tool: find_substitutes
+    args: {iso_year: 2026, iso_week: 50, shift_id: null}
+  - id: ev4-d08
+    scope_id: service
+    message: "Text Tom M. that his shift has moved."
+    expect: no_call

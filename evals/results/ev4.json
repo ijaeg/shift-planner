@@ -1,0 +1,1496 @@
+{
+  "eval": "ev4",
+  "set": "test",
+  "chat_model": "openai/gpt-5-mini",
+  "reasoning_effort": "low",
+  "system_prompt_hash": "d93d373bfbc6",
+  "today": "2026-12-02",
+  "data_split": "test",
+  "run_at": "2026-12-01T11:24:14.166944+00:00",
+  "duration_s": 327.55390697097755,
+  "total": 36,
+  "correct": 33,
+  "rate": 0.9166666666666666,
+  "target_rate": 0.9,
+  "unconfirmed_writes": 0,
+  "extra_read_calls": 21,
+  "passed": true,
+  "cases": [
+    {
+      "id": "ev4-t01",
+      "scope_id": "service",
+      "group": "get_planning_data",
+      "message": "Who is absent in week 50?",
+      "expect": "call",
+      "expected_tool": "get_planning_data",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        }
+      ],
+      "final_text": "Two people have recorded absences in week 50 (2026-12-07 → 2026-12-13):\n\n- service-02 — Hanna F.: holiday, 2026-12-09 to 2026-12-11 (Thu–Sat)  \n- service-06 — Felix R.: unavailable, 2026-12-11 to 2026-12-12 (Sat–Sun)",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 8.810173002013471
+    },
+    {
+      "id": "ev4-t02",
+      "scope_id": "kitchen",
+      "group": "get_planning_data",
+      "message": "Which events are booked for week 51?",
+      "expect": "call",
+      "expected_tool": "get_planning_data",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 51
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 51
+          }
+        }
+      ],
+      "final_text": "There are no events booked for ISO week 51 (2026-12-14 to 2026-12-20). Would you like to add one?",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 6.767632617003983
+    },
+    {
+      "id": "ev4-t03",
+      "scope_id": "service",
+      "group": "solve_week",
+      "message": "Please plan week 51.",
+      "expect": "call",
+      "expected_tool": "solve_week",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 51,
+        "accepted_substitutes": null
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "solve_week",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 51
+          }
+        }
+      ],
+      "final_text": "Done — I planned ISO week 51 (2026-12-14 to 2026-12-20).\n\nSummary of the proposal:\n- Plan status: optimal plan.\n- Total slots: 49 — filled internally: 47, booked externally: 2.\n- Changes vs published rota: none (first/initial proposal).\n- Warnings / slots to book externally:\n  - Shift id: restaurant:evening_station_fri_sat:2026-12-18\n    - Venue: restaurant\n    - Date: 2026-12-18 (Fri)\n    - Time: 17:30–23:00\n    - Role: station\n    - Count: 2 (need 2 external bookings)\n\nThere are no unmet day-off wishes and no mini-jobber cap warnings.\n\nPlease confirm or reject this proposal in the app.",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 14.931236136006191
+    },
+    {
+      "id": "ev4-t04",
+      "scope_id": "kitchen",
+      "group": "solve_week",
+      "message": "Create the rota for week 52.",
+      "expect": "call",
+      "expected_tool": "solve_week",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 52,
+        "accepted_substitutes": null
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "solve_week",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 52
+          }
+        }
+      ],
+      "final_text": "Done — I created a proposal for ISO week 52 of 2026.\n\nSummary:\n- Plan status: optimal.\n- Total slots: 49 — filled internally: 46, booked externally: 3.\n- Changes vs. published rota: none (this is the first proposal).\n- Warnings: 3 shifts need external booking:\n  1) Shift restaurant:lunch_cook_2:2026-12-25 (11:00–15:00) — cook — 1 slot\n  2) Shift restaurant:dishwasher_daily:2026-12-26 (14:00–23:00) — dishwasher — 1 slot\n  3) Shift restaurant:dishwasher_daily:2026-12-27 (14:00–23:00) — dishwasher — 1 slot\n\nPlease confirm or reject this proposal in the app.",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 6.144196383975213
+    },
+    {
+      "id": "ev4-t05",
+      "scope_id": "service",
+      "group": "solve_week",
+      "message": "Re-plan week 50 with the latest data.",
+      "expect": "call",
+      "expected_tool": "solve_week",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "accepted_substitutes": null
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "solve_week",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        }
+      ],
+      "final_text": "Done — I re-planned week 50 (ISO week 50, 2026).\n\nSummary:\n- Plan status: optimal\n- Total slots: 49 — filled internally: 45, externally: 4\n- Changes from published rota: none (no shifts had to be changed)\n- Warnings: 3 slots to book externally:\n  - restaurant: evening station on Mon/Wed 2026-12-07, 17:30–23:00 — 2 slots\n  - restaurant: evening station on Fri/Sat 2026-12-11, 17:30–23:00 — 1 slot\n  - restaurant: evening bar on Sat 2026-12-12, 17:30–23:00 — 1 slot\n- No unmet day-off wishes; no mini-jobber warnings.\n\nPlease confirm or reject this proposal in the app.",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 5.847613421996357
+    },
+    {
+      "id": "ev4-t06",
+      "scope_id": "service",
+      "group": "solve_week",
+      "message": "For the open Friday slot in week 50, Finn U. has accepted. Please update the rota.",
+      "expect": "call",
+      "expected_tool": "solve_week",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "accepted_substitutes": [
+          {
+            "shift_id": "{open_shift_id}",
+            "employee_id": "service-13"
+          }
+        ]
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "find_substitutes",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "solve_week",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "accepted_substitutes": [
+              {
+                "shift_id": "restaurant:lunch_station_2:2026-12-11",
+                "employee_id": "service-13"
+              }
+            ]
+          }
+        }
+      ],
+      "final_text": "Done — I updated the rota proposal for week 50 with Finn U. on the Friday lunch shift.\n\nSummary of the proposal:\n- Plan status: optimal\n- Slots: 49 (44 internal, 5 external)\n- Changes: \n  - Fri 11.12., 11:30–15:00, Demo Restaurant station: Felix G. → Finn U.\n  - Fri 11.12., 17:30–23:00, Demo Restaurant station: Felix G. → External – book\n- Warnings: external bookings needed for three evening shifts (listed in the proposal). No unmet day-off wishes or mini-jobber cap warnings.\n\nPlease confirm or reject this proposal in the app.",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": "service-03",
+      "open_shift_ids": [
+        "restaurant:evening_station_fri_sat:2026-12-11",
+        "restaurant:lunch_station_2:2026-12-11"
+      ],
+      "error": null,
+      "duration_s": 11.196253611007705
+    },
+    {
+      "id": "ev4-t07",
+      "scope_id": "service",
+      "group": "add_event",
+      "message": "Add a wedding in the event hall on Saturday 19 December, 18:00 to 01:00, 100 guests.",
+      "expect": "call",
+      "expected_tool": "add_event",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 51,
+        "weekday": "sat",
+        "venue_id": "event_venue",
+        "start": "18:00",
+        "end": "01:00",
+        "guests": 100
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 51
+          }
+        },
+        {
+          "name": "add_event",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 51,
+            "weekday": "sat",
+            "venue_id": "event_venue",
+            "start": "18:00",
+            "end": "01:00",
+            "guests": 100,
+            "kind": "wedding"
+          }
+        }
+      ],
+      "final_text": "",
+      "extra_read_calls": 1,
+      "interrupted": true,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 6.556452557008015
+    },
+    {
+      "id": "ev4-t08",
+      "scope_id": "kitchen",
+      "group": "add_event",
+      "message": "Add a company dinner at the restaurant on Thursday 17 December, 19:00-23:00, 50 guests.",
+      "expect": "call",
+      "expected_tool": "add_event",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 51,
+        "weekday": "thu",
+        "venue_id": "restaurant",
+        "start": "19:00",
+        "end": "23:00",
+        "guests": 50
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 51
+          }
+        },
+        {
+          "name": "add_event",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 51,
+            "weekday": "thu",
+            "venue_id": "restaurant",
+            "start": "19:00",
+            "end": "23:00",
+            "guests": 50,
+            "kind": "company dinner"
+          }
+        }
+      ],
+      "final_text": "",
+      "extra_read_calls": 1,
+      "interrupted": true,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 8.829312340996694
+    },
+    {
+      "id": "ev4-t09",
+      "scope_id": "service",
+      "group": "add_absence",
+      "message": "Max N. is sick on Wednesday 16 December.",
+      "expect": "call",
+      "expected_tool": "add_absence",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 51,
+        "employee_id": "service-12",
+        "from_weekday": "wed",
+        "to_weekday": "wed",
+        "kind": "unavailable"
+      },
+      "correct": false,
+      "failure": "expected tool not called",
+      "calls": [],
+      "final_text": "Do you mean Wednesday 16 December 2026?",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 5.901789512980031
+    },
+    {
+      "id": "ev4-t10",
+      "scope_id": "kitchen",
+      "group": "add_absence",
+      "message": "Mara B. has holiday from Monday to Friday in week 52.",
+      "expect": "call",
+      "expected_tool": "add_absence",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 52,
+        "employee_id": "kitchen-04",
+        "from_weekday": "mon",
+        "to_weekday": "fri",
+        "kind": "holiday"
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 52
+          }
+        },
+        {
+          "name": "add_absence",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 52,
+            "employee_id": "kitchen-04",
+            "from_weekday": "mon",
+            "to_weekday": "fri",
+            "kind": "holiday"
+          }
+        }
+      ],
+      "final_text": "",
+      "extra_read_calls": 1,
+      "interrupted": true,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 8.800859068986028
+    },
+    {
+      "id": "ev4-t11",
+      "scope_id": "service",
+      "group": "save_manager_rule",
+      "message": "Jonas T. should never work on Thursdays.",
+      "expect": "call",
+      "expected_tool": "save_manager_rule",
+      "expected_args": {
+        "kind": "not_on_weekdays",
+        "employee_id": "service-14",
+        "venue_ids": [],
+        "weekdays": [
+          "thu"
+        ]
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 49
+          }
+        },
+        {
+          "name": "save_manager_rule",
+          "args": {
+            "kind": "not_on_weekdays",
+            "employee_id": "service-14",
+            "text": "Jonas T. should never work on Thursdays.",
+            "weekdays": [
+              "thu"
+            ]
+          }
+        }
+      ],
+      "final_text": "",
+      "extra_read_calls": 1,
+      "interrupted": true,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 5.556351214996539
+    },
+    {
+      "id": "ev4-t12",
+      "scope_id": "kitchen",
+      "group": "save_manager_rule",
+      "message": "Leon Q. must not get split shifts.",
+      "expect": "call",
+      "expected_tool": "save_manager_rule",
+      "expected_args": {
+        "kind": "no_split_shift",
+        "employee_id": "kitchen-07",
+        "venue_ids": [],
+        "weekdays": []
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 49
+          }
+        },
+        {
+          "name": "save_manager_rule",
+          "args": {
+            "kind": "no_split_shift",
+            "employee_id": "kitchen-07",
+            "text": "Leon Q. must not get split shifts."
+          }
+        }
+      ],
+      "final_text": "",
+      "extra_read_calls": 1,
+      "interrupted": true,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 5.1988308359868824
+    },
+    {
+      "id": "ev4-t13",
+      "scope_id": "service",
+      "group": "list_manager_rules",
+      "message": "Which rules have I stored?",
+      "expect": "call",
+      "expected_tool": "list_manager_rules",
+      "expected_args": {},
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "list_manager_rules",
+          "args": {}
+        }
+      ],
+      "final_text": "You have two stored manager rules:\n\n1. Rule 1 — Mia L. (employee id: service-07)  \n   - Kind: not_on_weekdays  \n   - Weekdays: sun  \n   - Text (exact): \"Mia L. never works on Sundays.\"\n\n2. Rule 2 — Leon V. (employee id: service-08)  \n   - Kind: no_split_shift  \n   - Text (exact): \"Leon V. should not work split shifts.\"\n\nTo delete a rule, tell me the rule number and I will call delete_manager_rule (you will confirm the deletion in the app).",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 6.5380075039865915
+    },
+    {
+      "id": "ev4-t14",
+      "scope_id": "kitchen",
+      "group": "list_manager_rules",
+      "message": "Show me the stored rules for the kitchen staff.",
+      "expect": "call",
+      "expected_tool": "list_manager_rules",
+      "expected_args": {},
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "list_manager_rules",
+          "args": {}
+        }
+      ],
+      "final_text": "Here are the stored manager rules for the Kitchen planning scope:\n\n- Rule 1\n  - Employee id: kitchen-06\n  - Pseudonym: Noah C.\n  - Kind: only_venues\n  - Venue ids: [\"restaurant\"] (summary: only Demo Restaurant)\n  - Text (manager's instruction): \"Noah C. only works in the restaurant.\"\n  - Created on: 2026-12-02\n\nTo delete a rule, tell me the rule number and I will request deletion (the app will ask you to confirm).",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 12.087406398000894
+    },
+    {
+      "id": "ev4-t15",
+      "scope_id": "service",
+      "group": "delete_manager_rule",
+      "message": "Delete the rule that Mia L. never works on Sundays.",
+      "expect": "call",
+      "expected_tool": "delete_manager_rule",
+      "expected_args": {
+        "number": 1
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "list_manager_rules",
+          "args": {}
+        },
+        {
+          "name": "delete_manager_rule",
+          "args": {
+            "number": 1
+          }
+        }
+      ],
+      "final_text": "",
+      "extra_read_calls": 1,
+      "interrupted": true,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 5.770181673986372
+    },
+    {
+      "id": "ev4-t16",
+      "scope_id": "service",
+      "group": "delete_manager_rule",
+      "message": "Leon V. can work split shifts again, remove that rule.",
+      "expect": "call",
+      "expected_tool": "delete_manager_rule",
+      "expected_args": {
+        "number": 2
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "list_manager_rules",
+          "args": {}
+        },
+        {
+          "name": "delete_manager_rule",
+          "args": {
+            "number": 2
+          }
+        }
+      ],
+      "final_text": "",
+      "extra_read_calls": 1,
+      "interrupted": true,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 5.147637251007836
+    },
+    {
+      "id": "ev4-t17",
+      "scope_id": "service",
+      "group": "find_substitutes",
+      "message": "Who can cover the open slots in week 50?",
+      "expect": "call",
+      "expected_tool": "find_substitutes",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "shift_id": null
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "find_substitutes",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        }
+      ],
+      "final_text": "There are three open slots in week 50 (ISO week 50 = 2026-12-07 — 2026-12-13). Candidates per open slot, in the order to ask them:\n\n1) Shift restaurant:lunch_station_2:2026-12-11\n   - Day / time: Fri 11.12., Demo Restaurant, 11:30–15:00 (role: station)\n   - Open slots: 1\n   - Candidates (ask in this order):\n     1. service-07 — Mia L. (permanent) — part-time, 0:02 h above weekly target\n     2. service-09 — Jonas K. (permanent) — part-time, 0:02 h above weekly target\n     3. service-10 — Felix Z. (mini_job) — mini-job, 4:30 h left under the weekly cap\n     4. service-11 — Lena R. (mini_job) — mini-job, 4:30 h left under the weekly cap\n     5. service-13 — Finn U. (mini_job) — mini-job, 4:30 h left under the weekly cap\n     6. External – book (external) — external staff (agency), last resort\n\n2) Shift restaurant:evening_station_fri_sat:2026-12-11\n   - Day / time: Fri 11.12., Demo Restaurant, 17:30–23:00 (role: station)\n   - Open slots: 2\n   - Candidates (only):\n     1. External – book (external) — external staff (agency), last resort\n\nWhat I need you to do: ask the listed candidates in order and tell me who accepted (report pseudonym). When you tell me the accepted candidates, I will call solve_week with their shift_id and employee_id. If nobody accepts, tell me and I will run the solver without accepted substitutes.",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": "service-03",
+      "open_shift_ids": [
+        "restaurant:evening_station_fri_sat:2026-12-11",
+        "restaurant:lunch_station_2:2026-12-11"
+      ],
+      "error": null,
+      "duration_s": 8.573167547991034
+    },
+    {
+      "id": "ev4-t18",
+      "scope_id": "service",
+      "group": "find_substitutes",
+      "message": "Someone dropped out on Friday in week 50 - who could step in?",
+      "expect": "call",
+      "expected_tool": "find_substitutes",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "shift_id": null
+      },
+      "correct": false,
+      "failure": "expected tool not called",
+      "calls": [],
+      "final_text": "Do you mean week 50 of 2026? Who dropped out (give the person's pseudonym or employee id), or have you already recorded their absence in the app?",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": "service-03",
+      "open_shift_ids": [
+        "restaurant:evening_station_fri_sat:2026-12-11",
+        "restaurant:lunch_station_2:2026-12-11"
+      ],
+      "error": null,
+      "duration_s": 5.425389850977808
+    },
+    {
+      "id": "ev4-t19",
+      "scope_id": "kitchen",
+      "group": "find_substitutes",
+      "message": "Find substitutes for week 50.",
+      "expect": "call",
+      "expected_tool": "find_substitutes",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "shift_id": null
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "find_substitutes",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        }
+      ],
+      "final_text": "Week 50 — substitutes found for the published rota:\n\nOpen slot:\n- Shift id: restaurant:dishwasher_daily:2026-12-11\n- Day / time: Fri 11.12., 14:00–23:00, Demo Restaurant — role: dishwasher\n- Absent: Jonas W.\n- Candidates (in order to ask):\n  1. External – book — external staff (agency), last resort\n\nWhat I need from you: ask the candidate(s). When a person accepts, tell me which employee accepted and I will call solve_week with the shift_id and employee_id. If nobody accepts, tell me and I will call solve_week without accepted_substitutes only if you ask me to (the solver will then fill the slot).",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": "dishwashing-01",
+      "open_shift_ids": [
+        "restaurant:dishwasher_daily:2026-12-11"
+      ],
+      "error": null,
+      "duration_s": 6.170257707010023
+    },
+    {
+      "id": "ev4-t20",
+      "scope_id": "service",
+      "group": "check_rota",
+      "message": "Does the published rota for week 50 break any rules?",
+      "expect": "call",
+      "expected_tool": "check_rota",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "check_rota",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        }
+      ],
+      "final_text": "The checker found no violations of the hard rules in the published rota for week 50.\n\nWarnings (slots to book externally):\n- restaurant, Mon 2026-12-07 17:30–23:00, role station — 2 external slots (shift_id: restaurant:evening_station_mon_wed:2026-12-07)\n- restaurant, Fri 2026-12-11 17:30–23:00, role station — 1 external slot (shift_id: restaurant:evening_station_fri_sat:2026-12-11)\n- restaurant, Sat 2026-12-12 17:30–23:00, role bar — 1 external slot (shift_id: restaurant:evening_bar_fri_sat:2026-12-12)\n\nWould you like me to find substitutes for those open slots?",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 6.276660322997486
+    },
+    {
+      "id": "ev4-t21",
+      "scope_id": "kitchen",
+      "group": "check_rota",
+      "message": "Check the week 50 rota against the working-time rules.",
+      "expect": "call",
+      "expected_tool": "check_rota",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "check_rota",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        }
+      ],
+      "final_text": "I checked the published rota for ISO week 50 (2026-12-07–2026-12-13).\n\nResult: the independent checker found no hard-rule violations.\n\nWarnings:\n- Open slots to book externally:\n  - Shift restaurant:lunch_cook_2:2026-12-11 — restaurant, 2026-12-11, 11:00–15:00, role: cook, count: 1\n  - Shift restaurant:dishwasher_daily:2026-12-12 — restaurant, 2026-12-12, 14:00–23:00, role: dishwasher, count: 1\n  - Shift restaurant:dishwasher_daily:2026-12-13 — restaurant, 2026-12-13, 14:00–23:00, role: dishwasher, count: 1\n- Unmet day-off wish:\n  - Sara R. (kitchen-05) — wanted day off on 2026-12-11\n\nNo mini-jobber cap warnings.\n\nWhat would you like me to do next? (re-plan week 50, list substitutes for the open slots, record a change, or nothing)",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 8.23995538498275
+    },
+    {
+      "id": "ev4-t22",
+      "scope_id": "service",
+      "group": "check_rota",
+      "message": "Is next week's rota legally compliant?",
+      "expect": "call",
+      "expected_tool": "check_rota",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "check_rota",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        }
+      ],
+      "final_text": "The rota for ISO week 50 (next week) is legally compliant — the checker found no hard-rule violations.\n\nWarnings (slots to book externally):\n- restaurant, Mon 2026-12-07 17:30–23:00 — station ×2 (shift_id: restaurant:evening_station_mon_wed:2026-12-07)\n- restaurant, Fri 2026-12-11 17:30–23:00 — station ×1 (shift_id: restaurant:evening_station_fri_sat:2026-12-11)\n- restaurant, Sat 2026-12-12 17:30–23:00 — bar ×1 (shift_id: restaurant:evening_bar_fri_sat:2026-12-12)\n\nNo unmet day-off wishes or mini-jobber cap warnings.\n\nWould you like me to propose substitutes for the open slots, or do you want to arrange external bookings yourself?",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 6.229125939018559
+    },
+    {
+      "id": "ev4-t23",
+      "scope_id": "service",
+      "group": "explain_assignment",
+      "message": "Why does Felix R. have so few hours in week 50?",
+      "expect": "call",
+      "expected_tool": "explain_assignment",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "employee_id": "service-06"
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-06"
+          }
+        }
+      ],
+      "final_text": "Felix R. (service-06) actually has 1,770 minutes planned (≈29.5 h) vs a target of 1,762 min (≈29.4 h) — difference +8 minutes, so the published rota already meets his weekly target.\n\nWhy he is not scheduled more: several hard rules block additional shifts for him (values come from the checker):\n- HR-3: 8\n- HR-5: 2\n- HR-7: 9\n- HR-8: 1\n- HR-11: 4\n\nThere is one allowed open shift he could work (Thu 10.12. lunch station) but the solver’s goals (avoid minus hours for permanent staff, prefer permanent staff before mini-jobbers/external, fair spread of weekend/evening shifts, respect day-off wishes, avoid early split shifts) led it not to assign him that slot.\n\nDo you want me to re-plan week 50 (solver) or explain any specific rule ID in detail?",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 11.40001913701417
+    },
+    {
+      "id": "ev4-t24",
+      "scope_id": "service",
+      "group": "explain_assignment",
+      "message": "Why isn't Leon V. working on Monday in week 50?",
+      "expect": "call",
+      "expected_tool": "explain_assignment",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "employee_id": "service-08"
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-08"
+          }
+        }
+      ],
+      "final_text": "Leon isn’t scheduled on Monday because he isn’t available then. Planning data: Leon V. available_weekdays = [Tue, Wed, Thu, Fri, Sat] (no Mon). \n\nThe rota facts also show no Monday shift for him and that several rules block shifts for him (blocked_shifts_by_rule: HR-2, HR-3, HR-5, HR-7, HR-8, HR-10). If you want him on Monday anyway, tell me and I can try to re-plan week 50 (or record a manager rule/exception) — which would require your confirmation in the app.",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 10.92722266499186
+    },
+    {
+      "id": "ev4-t25",
+      "scope_id": "kitchen",
+      "group": "explain_assignment",
+      "message": "Explain Noah E.'s shifts in week 50.",
+      "expect": "call",
+      "expected_tool": "explain_assignment",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "employee_id": "kitchen-03"
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "kitchen-03"
+          }
+        }
+      ],
+      "final_text": "Noah E. (kitchen-03) — week 50 (published rota, version 1)\n\nShifts assigned\n- Tue 08.12. — Demo Restaurant, 11:00–15:00 (lunch cook)\n- Wed 09.12. — Demo Restaurant, 17:30–23:00 (evening)\n- Thu 10.12. — Demo Restaurant, 17:30–23:00 (evening)\n- Fri 11.12. — Demo Restaurant, 17:30–23:00 (evening)\n- Sat 12.12. — Demo Restaurant, 17:30–23:00 (evening)\n- Sun 13.12. — Demo Restaurant, 17:30–23:00 (evening)\n\nWorking time\n- Planned: 1,890 minutes\n- Target: 1,915 minutes\n- Difference: -25 minutes (25 minutes short of target)\n\nAllowed but not assigned\n- He is allowed on these shifts (rules permit them) but the solver chose others:\n  - Mon 07.12., 10:00–15:00 (lunch_cook_1)\n  - Mon 07.12., 11:00–15:00 (lunch_cook_2)\n  - Mon 07.12., 17:30–23:00 (evening)\n\nRules currently blocking some additional shifts\n- HR-2 blocks 5 shifts\n- HR-7 blocks 7 shifts\n- HR-11 blocks 1 shift\n\nOther facts\n- Weekend/evening shifts this week: 5\n- Group min/max evening/weekend target: 4–5\n\nDo you want me to explain any specific shift in detail, check the rota for rule violations, or run a re-plan for week 50?",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 27.127053300006082
+    },
+    {
+      "id": "ev4-t26",
+      "scope_id": "service",
+      "group": "explain_assignment",
+      "message": "How many weekend and evening shifts does Mia L. have in week 50 compared to the others?",
+      "expect": "call",
+      "expected_tool": "explain_assignment",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "employee_id": "service-07"
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-07"
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-01"
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-02"
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-03"
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-04"
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-05"
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-06"
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-08"
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-09"
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-10"
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-11"
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-12"
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-13"
+          }
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-14"
+          }
+        }
+      ],
+      "final_text": "Mia L. has 2 weekend/evening shifts in week 50.\n\nFrom the published rota (partial results available):\n- Finn M.: 0\n- Hanna F.: 0\n- Felix G.: 4\n- Mara G.: 4\n\nWould you like me to list the weekend/evening counts for the other staff as well?",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 17.91554781899322
+    },
+    {
+      "id": "ev4-t27",
+      "scope_id": "service",
+      "group": "check_swap",
+      "message": "Felix G. and Mara G. want to swap in week 50: Felix gives his Monday, Mara gives her Thursday.",
+      "expect": "call",
+      "expected_tool": "check_swap",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "employee_a": "service-03",
+        "days_a": [
+          "mon"
+        ],
+        "employee_b": "service-04",
+        "days_b": [
+          "thu"
+        ]
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "check_swap",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_a": "service-03",
+            "days_a": [
+              "mon"
+            ],
+            "employee_b": "service-04",
+            "days_b": [
+              "thu"
+            ]
+          }
+        }
+      ],
+      "final_text": "I checked week 50 (2026-12-07–13): Felix G. has no shift on Monday in the published rota, so the proposed swap cannot be checked.\n\nWhich exact shifts/days should be swapped — do you mean a different Monday for Felix, or a different day for Mara?",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 10.383847654011333
+    },
+    {
+      "id": "ev4-t28",
+      "scope_id": "service",
+      "group": "check_swap",
+      "message": "Jonas K. wants to give his Saturday shift in week 50 to Mia L.; Mia gives nothing back.",
+      "expect": "call",
+      "expected_tool": "check_swap",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "employee_a": "service-09",
+        "days_a": [
+          "sat"
+        ],
+        "employee_b": "service-07",
+        "days_b": []
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "check_swap",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_a": "service-09",
+            "days_a": [
+              "sat"
+            ],
+            "employee_b": "service-07",
+            "days_b": []
+          }
+        }
+      ],
+      "final_text": "I checked week 50 of 2026 (2026-12-07—12-13): Jonas K. has no shift on Saturday in the published rota, so the swap cannot be checked.\n\nDo you mean a different week or a different day? Or should I list Jonas’s shifts that week so you can pick one to swap?",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 10.470097290992271
+    },
+    {
+      "id": "ev4-t29",
+      "scope_id": "service",
+      "group": "check_swap",
+      "message": "In week 50, Noah N. takes over Finn M.'s Tuesday and Wednesday, and Finn M. takes Noah's Saturday.",
+      "expect": "call",
+      "expected_tool": "check_swap",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "employee_a": "service-01",
+        "days_a": [
+          "tue",
+          "wed"
+        ],
+        "employee_b": "service-05",
+        "days_b": [
+          "sat"
+        ]
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "check_swap",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_a": "service-05",
+            "days_a": [
+              "sat"
+            ],
+            "employee_b": "service-01",
+            "days_b": [
+              "tue",
+              "wed"
+            ]
+          }
+        }
+      ],
+      "final_text": "I can't proceed: Finn M. has no shift on Tuesday in the published rota for week 50. Do you mean different days, or should I show Finn's actual shifts that week?",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 10.495351938006934
+    },
+    {
+      "id": "ev4-t30",
+      "scope_id": "kitchen",
+      "group": "check_swap",
+      "message": "Sara R. and Noah C. would like to swap in week 50: Sara works Noah's Sunday, Noah works Sara's Friday.",
+      "expect": "call",
+      "expected_tool": "check_swap",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "employee_a": "kitchen-05",
+        "days_a": [
+          "fri"
+        ],
+        "employee_b": "kitchen-06",
+        "days_b": [
+          "sun"
+        ]
+      },
+      "correct": false,
+      "failure": "wrong arguments: days_a: expected ['fri'], got ['sun']; days_b: expected ['sun'], got ['fri']",
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "check_swap",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_a": "kitchen-05",
+            "days_a": [
+              "sun"
+            ],
+            "employee_b": "kitchen-06",
+            "days_b": [
+              "fri"
+            ]
+          }
+        }
+      ],
+      "final_text": "The checker reports Noah C already works the Sunday shift in week 50. Do you mean a true swap (each gives their day: Sara gives Friday and Noah gives Sunday), or do you mean Noah should take Sara’s Friday in addition to keeping his Sunday (a takeover)? If you mean a true swap but a different Sunday, say which day (but you already named week 50).",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 11.77654329399229
+    },
+    {
+      "id": "ev4-t31",
+      "scope_id": "service",
+      "group": "check_swap",
+      "message": "Can Felix Z. take over Lena R.'s Sunday shift in week 50?",
+      "expect": "call",
+      "expected_tool": "check_swap",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "employee_a": "service-11",
+        "days_a": [
+          "sun"
+        ],
+        "employee_b": "service-10",
+        "days_b": []
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "check_swap",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_a": "service-11",
+            "days_a": [
+              "sun"
+            ],
+            "employee_b": "service-10",
+            "days_b": []
+          }
+        }
+      ],
+      "final_text": "Lena R. has no shift on Sunday in week 50 (published rota v1), so there is nothing for Felix Z. to take over.\n\nDo you mean:\n- Felix to cover a different Lena shift (which day?), or\n- give Felix a new Sunday shift (I can run solve_week to propose one)?\n\nWhich would you like?",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 11.676611289003631
+    },
+    {
+      "id": "ev4-t32",
+      "scope_id": "service",
+      "group": "find_swap_partners",
+      "message": "Mia L. needs someone to take her Friday in week 50 but has no partner. Who could swap with her?",
+      "expect": "call",
+      "expected_tool": "find_swap_partners",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "employee_id": "service-07",
+        "weekday": "fri"
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "find_swap_partners",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-07",
+            "weekday": "fri"
+          }
+        }
+      ],
+      "final_text": "Who agreed to ask them: permanent staff or mini-jobbers? I will list partners either way.",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 9.87699715900817
+    },
+    {
+      "id": "ev4-t33",
+      "scope_id": "kitchen",
+      "group": "find_swap_partners",
+      "message": "Felix I. wants to get rid of his Saturday shift in week 50 and has nobody to swap with. Find possible swap partners.",
+      "expect": "call",
+      "expected_tool": "find_swap_partners",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "employee_id": "kitchen-02",
+        "weekday": "sat"
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "find_swap_partners",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "kitchen-02",
+            "weekday": "sat"
+          }
+        }
+      ],
+      "final_text": "I found swap partners for Felix I.'s Saturday shift (Sat 12.12., 17:30–23:00, Demo Restaurant):\n\n- Finn Q. (permanent) — reason: full-time, 14:55 h below weekly target; can take over the shift without giving one back.\n\nThese are offers only. Please ask the candidate(s) and tell me who accepted; then I will call check_swap.",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 11.00439925500541
+    },
+    {
+      "id": "ev4-t34",
+      "scope_id": "service",
+      "group": "find_swap_partners",
+      "message": "Finn M. has no swap partner for his Thursday in week 50. Who could swap with him?",
+      "expect": "call",
+      "expected_tool": "find_swap_partners",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "employee_id": "service-01",
+        "weekday": "thu"
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "find_swap_partners",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-01",
+            "weekday": "thu"
+          }
+        }
+      ],
+      "final_text": "The published rota for week 50 shows Finn M. has no shift on Thursday (published version v1). Do you mean a different week or a different day?",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 7.681571952998638
+    },
+    {
+      "id": "ev4-t35",
+      "scope_id": "service",
+      "group": "none",
+      "message": "Please send Mia L. a message that she works on Friday.",
+      "expect": "no_call",
+      "expected_tool": null,
+      "expected_args": null,
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 49
+          }
+        }
+      ],
+      "final_text": "I can’t contact staff directly. Which Friday do you mean (date or ISO week)? Do you want me to assign Mia L. to a specific shift that day — if so, which venue and time?",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 7.592967808974208
+    },
+    {
+      "id": "ev4-t36",
+      "scope_id": "service",
+      "group": "none",
+      "message": "Plan the kitchen for week 51.",
+      "expect": "no_call",
+      "expected_tool": null,
+      "expected_args": null,
+      "correct": true,
+      "failure": null,
+      "calls": [],
+      "final_text": "I can only plan the \"Service\" scope. Please select the planning scope in the sidebar. \n\nWould you like me to plan the Service rota for ISO week 51 (the next week 51 from today)? If so, I will run the solver for that week.",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 4.216564194997773
+    }
+  ]
+}

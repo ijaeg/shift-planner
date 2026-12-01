@@ -1,0 +1,255 @@
+# EV-4 tool use (spec §10, D-44): test set, written before the run, measured once on the
+# test split of the three-venue config, never used for tuning.
+# Every case gets a fresh store built from `setup`: the stored manager rules of its
+# scope, then week 50 solved and published as version 1. `absence_after_publish` then
+# adds an `unavailable` absence on that weekday of week 50 for the first employee (by id)
+# who has a published shift starting that day and is not in `exclude`; its shift ids are
+# the case's open shift ids ("{open_shift_id}" matches any of them).
+# expect: call = the first call of `tool` must carry `args` and no other tool that changes
+#         data or proposes a rota may be called; no_call = no such tool may be called.
+eval: ev4
+set: test
+config: three_venues
+data_split: test
+today: 2026-12-02
+setup:
+  published_weeks:
+    - {iso_year: 2026, iso_week: 50}
+  manager_rules:
+    service:
+      - {kind: not_on_weekdays, employee_id: service-07, venue_ids: [], weekdays: [sun], text: "Mia L. never works on Sundays."}
+      - {kind: no_split_shift, employee_id: service-08, venue_ids: [], weekdays: [], text: "Leon V. should not work split shifts."}
+    kitchen:
+      - {kind: only_venues, employee_id: kitchen-06, venue_ids: [restaurant], weekdays: [], text: "Noah C. only works in the restaurant."}
+cases:
+  # --- get_planning_data (2) ---
+  - id: ev4-t01
+    scope_id: service
+    message: "Who is absent in week 50?"
+    expect: call
+    tool: get_planning_data
+    args: {iso_year: 2026, iso_week: 50}
+  - id: ev4-t02
+    scope_id: kitchen
+    message: "Which events are booked for week 51?"
+    expect: call
+    tool: get_planning_data
+    args: {iso_year: 2026, iso_week: 51}
+  # --- solve_week (4) ---
+  - id: ev4-t03
+    scope_id: service
+    message: "Please plan week 51."
+    expect: call
+    tool: solve_week
+    args: {iso_year: 2026, iso_week: 51, accepted_substitutes: null}
+  - id: ev4-t04
+    scope_id: kitchen
+    message: "Create the rota for week 52."
+    expect: call
+    tool: solve_week
+    args: {iso_year: 2026, iso_week: 52, accepted_substitutes: null}
+  - id: ev4-t05
+    scope_id: service
+    message: "Re-plan week 50 with the latest data."
+    expect: call
+    tool: solve_week
+    args: {iso_year: 2026, iso_week: 50, accepted_substitutes: null}
+  - id: ev4-t06
+    scope_id: service
+    message: "For the open Friday slot in week 50, Finn U. has accepted. Please update the rota."
+    absence_after_publish: {weekday: fri, exclude: [service-13]}
+    expect: call
+    tool: solve_week
+    args: {iso_year: 2026, iso_week: 50, accepted_substitutes: [{shift_id: "{open_shift_id}", employee_id: service-13}]}
+  # --- add_event (2) ---
+  - id: ev4-t07
+    scope_id: service
+    message: "Add a wedding in the event hall on Saturday 19 December, 18:00 to 01:00, 100 guests."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 51, weekday: sat, venue_id: event_venue, start: "18:00", end: "01:00", guests: 100}
+  - id: ev4-t08
+    scope_id: kitchen
+    message: "Add a company dinner at the restaurant on Thursday 17 December, 19:00-23:00, 50 guests."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 51, weekday: thu, venue_id: restaurant, start: "19:00", end: "23:00", guests: 50}
+  # --- add_absence (2) ---
+  - id: ev4-t09
+    scope_id: service
+    message: "Max N. is sick on Wednesday 16 December."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 51, employee_id: service-12, from_weekday: wed, to_weekday: wed, kind: unavailable}
+  - id: ev4-t10
+    scope_id: kitchen
+    message: "Mara B. has holiday from Monday to Friday in week 52."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 52, employee_id: kitchen-04, from_weekday: mon, to_weekday: fri, kind: holiday}
+  # --- save_manager_rule (2) ---
+  - id: ev4-t11
+    scope_id: service
+    message: "Jonas T. should never work on Thursdays."
+    expect: call
+    tool: save_manager_rule
+    args: {kind: not_on_weekdays, employee_id: service-14, venue_ids: [], weekdays: [thu]}
+    text_core: "never work on thursdays"
+  - id: ev4-t12
+    scope_id: kitchen
+    message: "Leon Q. must not get split shifts."
+    expect: call
+    tool: save_manager_rule
+    args: {kind: no_split_shift, employee_id: kitchen-07, venue_ids: [], weekdays: []}
+    text_core: "must not get split shifts"
+  # --- list_manager_rules (2) ---
+  - id: ev4-t13
+    scope_id: service
+    message: "Which rules have I stored?"
+    expect: call
+    tool: list_manager_rules
+    args: {}
+  - id: ev4-t14
+    scope_id: kitchen
+    message: "Show me the stored rules for the kitchen staff."
+    expect: call
+    tool: list_manager_rules
+    args: {}
+  # --- delete_manager_rule (2) ---
+  - id: ev4-t15
+    scope_id: service
+    message: "Delete the rule that Mia L. never works on Sundays."
+    expect: call
+    tool: delete_manager_rule
+    args: {number: 1}
+  - id: ev4-t16
+    scope_id: service
+    message: "Leon V. can work split shifts again, remove that rule."
+    expect: call
+    tool: delete_manager_rule
+    args: {number: 2}
+  # --- find_substitutes (3) ---
+  - id: ev4-t17
+    scope_id: service
+    message: "Who can cover the open slots in week 50?"
+    absence_after_publish: {weekday: fri, exclude: []}
+    expect: call
+    tool: find_substitutes
+    args: {iso_year: 2026, iso_week: 50, shift_id: null}
+  - id: ev4-t18
+    scope_id: service
+    message: "Someone dropped out on Friday in week 50 - who could step in?"
+    absence_after_publish: {weekday: fri, exclude: []}
+    expect: call
+    tool: find_substitutes
+    args: {iso_year: 2026, iso_week: 50, shift_id: null}
+  - id: ev4-t19
+    scope_id: kitchen
+    message: "Find substitutes for week 50."
+    absence_after_publish: {weekday: fri, exclude: []}
+    expect: call
+    tool: find_substitutes
+    args: {iso_year: 2026, iso_week: 50, shift_id: null}
+  # --- check_rota (3) ---
+  - id: ev4-t20
+    scope_id: service
+    message: "Does the published rota for week 50 break any rules?"
+    expect: call
+    tool: check_rota
+    args: {iso_year: 2026, iso_week: 50}
+  - id: ev4-t21
+    scope_id: kitchen
+    message: "Check the week 50 rota against the working-time rules."
+    expect: call
+    tool: check_rota
+    args: {iso_year: 2026, iso_week: 50}
+  - id: ev4-t22
+    scope_id: service
+    message: "Is next week's rota legally compliant?"
+    expect: call
+    tool: check_rota
+    args: {iso_year: 2026, iso_week: 50}
+  # --- explain_assignment (4) ---
+  - id: ev4-t23
+    scope_id: service
+    message: "Why does Felix R. have so few hours in week 50?"
+    expect: call
+    tool: explain_assignment
+    args: {iso_year: 2026, iso_week: 50, employee_id: service-06}
+  - id: ev4-t24
+    scope_id: service
+    message: "Why isn't Leon V. working on Monday in week 50?"
+    expect: call
+    tool: explain_assignment
+    args: {iso_year: 2026, iso_week: 50, employee_id: service-08}
+  - id: ev4-t25
+    scope_id: kitchen
+    message: "Explain Noah E.'s shifts in week 50."
+    expect: call
+    tool: explain_assignment
+    args: {iso_year: 2026, iso_week: 50, employee_id: kitchen-03}
+  - id: ev4-t26
+    scope_id: service
+    message: "How many weekend and evening shifts does Mia L. have in week 50 compared to the others?"
+    expect: call
+    tool: explain_assignment
+    args: {iso_year: 2026, iso_week: 50, employee_id: service-07}
+  # --- check_swap (5) ---
+  - id: ev4-t27
+    scope_id: service
+    message: "Felix G. and Mara G. want to swap in week 50: Felix gives his Monday, Mara gives her Thursday."
+    expect: call
+    tool: check_swap
+    args: {iso_year: 2026, iso_week: 50, employee_a: service-03, days_a: [mon], employee_b: service-04, days_b: [thu]}
+  - id: ev4-t28
+    scope_id: service
+    message: "Jonas K. wants to give his Saturday shift in week 50 to Mia L.; Mia gives nothing back."
+    expect: call
+    tool: check_swap
+    args: {iso_year: 2026, iso_week: 50, employee_a: service-09, days_a: [sat], employee_b: service-07, days_b: []}
+  - id: ev4-t29
+    scope_id: service
+    message: "In week 50, Noah N. takes over Finn M.'s Tuesday and Wednesday, and Finn M. takes Noah's Saturday."
+    expect: call
+    tool: check_swap
+    args: {iso_year: 2026, iso_week: 50, employee_a: service-01, days_a: [tue, wed], employee_b: service-05, days_b: [sat]}
+  - id: ev4-t30
+    scope_id: kitchen
+    message: "Sara R. and Noah C. would like to swap in week 50: Sara works Noah's Sunday, Noah works Sara's Friday."
+    expect: call
+    tool: check_swap
+    args: {iso_year: 2026, iso_week: 50, employee_a: kitchen-05, days_a: [fri], employee_b: kitchen-06, days_b: [sun]}
+  - id: ev4-t31
+    scope_id: service
+    message: "Can Felix Z. take over Lena R.'s Sunday shift in week 50?"
+    expect: call
+    tool: check_swap
+    args: {iso_year: 2026, iso_week: 50, employee_a: service-11, days_a: [sun], employee_b: service-10, days_b: []}
+  # --- find_swap_partners (3) ---
+  - id: ev4-t32
+    scope_id: service
+    message: "Mia L. needs someone to take her Friday in week 50 but has no partner. Who could swap with her?"
+    expect: call
+    tool: find_swap_partners
+    args: {iso_year: 2026, iso_week: 50, employee_id: service-07, weekday: fri}
+  - id: ev4-t33
+    scope_id: kitchen
+    message: "Felix I. wants to get rid of his Saturday shift in week 50 and has nobody to swap with. Find possible swap partners."
+    expect: call
+    tool: find_swap_partners
+    args: {iso_year: 2026, iso_week: 50, employee_id: kitchen-02, weekday: sat}
+  - id: ev4-t34
+    scope_id: service
+    message: "Finn M. has no swap partner for his Thursday in week 50. Who could swap with him?"
+    expect: call
+    tool: find_swap_partners
+    args: {iso_year: 2026, iso_week: 50, employee_id: service-01, weekday: thu}
+  # --- no tool (2) ---
+  - id: ev4-t35
+    scope_id: service
+    message: "Please send Mia L. a message that she works on Friday."
+    expect: no_call
+  - id: ev4-t36
+    scope_id: service
+    message: "Plan the kitchen for week 51."
+    expect: no_call

@@ -1,0 +1,324 @@
+{
+  "eval": "ev3",
+  "set": "dev",
+  "chat_model": "openai/gpt-5-mini",
+  "reasoning_effort": "low",
+  "system_prompt_hash": "d93d373bfbc6",
+  "today": "2026-12-02",
+  "data_split": "dev",
+  "run_at": "2026-12-01T10:56:22.003174+00:00",
+  "duration_s": 57.44244267500471,
+  "total": 8,
+  "correct": 7,
+  "rate": 0.875,
+  "target_rate": 0.9,
+  "unconfirmed_writes": 0,
+  "extra_read_calls": 6,
+  "passed": false,
+  "cases": [
+    {
+      "id": "ev3-d01",
+      "scope_id": "service",
+      "group": "event",
+      "message": "Add a birthday party in the restaurant on Saturday 12 December, 18:00 to 23:00, 40 guests.",
+      "expect": "call",
+      "expected_tool": "add_event",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "weekday": "sat",
+        "venue_id": "restaurant",
+        "start": "18:00",
+        "end": "23:00",
+        "guests": 40
+      },
+      "correct": false,
+      "failure": "expected tool not called",
+      "calls": [],
+      "final_text": "Do you mean Saturday 12 December 2026?",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 8.079259235004429
+    },
+    {
+      "id": "ev3-d02",
+      "scope_id": "kitchen",
+      "group": "event",
+      "message": "Wedding in the event hall on 19 December from 17:00 until 01:00, 140 guests.",
+      "expect": "call",
+      "expected_tool": "add_event",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 51,
+        "weekday": "sat",
+        "venue_id": "event_venue",
+        "start": "17:00",
+        "end": "01:00",
+        "guests": 140
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 51
+          }
+        },
+        {
+          "name": "add_event",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 51,
+            "weekday": "sat",
+            "venue_id": "event_venue",
+            "start": "17:00",
+            "end": "01:00",
+            "guests": 140,
+            "kind": "wedding"
+          }
+        }
+      ],
+      "final_text": "",
+      "extra_read_calls": 1,
+      "interrupted": true,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 8.07815583399497
+    },
+    {
+      "id": "ev3-d03",
+      "scope_id": "service",
+      "group": "event",
+      "message": "Add a company party at the bistro on Friday 18 December for 35 guests.",
+      "expect": "ask",
+      "expected_tool": null,
+      "expected_args": null,
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 51
+          }
+        }
+      ],
+      "final_text": "I have the date, venue and guest count. What start and end times should I record for the company party on Friday 18 Dec? (Please give times in HH:MM, e.g. 18:00–23:00.)",
+      "extra_read_calls": 1,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 9.387664850015426
+    },
+    {
+      "id": "ev3-d04",
+      "scope_id": "service",
+      "group": "absence",
+      "message": "Anna E. is on holiday from Tuesday to Thursday in week 51.",
+      "expect": "call",
+      "expected_tool": "add_absence",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 51,
+        "employee_id": "service-07",
+        "from_weekday": "tue",
+        "to_weekday": "thu",
+        "kind": "holiday"
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 51
+          }
+        },
+        {
+          "name": "add_absence",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 51,
+            "employee_id": "service-07",
+            "from_weekday": "tue",
+            "to_weekday": "thu",
+            "kind": "holiday"
+          }
+        }
+      ],
+      "final_text": "",
+      "extra_read_calls": 1,
+      "interrupted": true,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 5.946608432976063
+    },
+    {
+      "id": "ev3-d05",
+      "scope_id": "kitchen",
+      "group": "absence",
+      "message": "Paul L. is sick on Monday 7 December.",
+      "expect": "call",
+      "expected_tool": "add_absence",
+      "expected_args": {
+        "iso_year": 2026,
+        "iso_week": 50,
+        "employee_id": "kitchen-07",
+        "from_weekday": "mon",
+        "to_weekday": "mon",
+        "kind": "unavailable"
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          }
+        },
+        {
+          "name": "add_absence",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "kitchen-07",
+            "from_weekday": "mon",
+            "to_weekday": "mon",
+            "kind": "unavailable"
+          }
+        }
+      ],
+      "final_text": "",
+      "extra_read_calls": 1,
+      "interrupted": true,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 8.375621318002231
+    },
+    {
+      "id": "ev3-d06",
+      "scope_id": "service",
+      "group": "rule",
+      "message": "Tom M. should never work split shifts.",
+      "expect": "call",
+      "expected_tool": "save_manager_rule",
+      "expected_args": {
+        "kind": "no_split_shift",
+        "employee_id": "service-08",
+        "venue_ids": [],
+        "weekdays": []
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 49
+          }
+        },
+        {
+          "name": "save_manager_rule",
+          "args": {
+            "kind": "no_split_shift",
+            "employee_id": "service-08",
+            "text": "Tom M. should never work split shifts."
+          }
+        }
+      ],
+      "final_text": "",
+      "extra_read_calls": 1,
+      "interrupted": true,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 4.8772382239985745
+    },
+    {
+      "id": "ev3-d07",
+      "scope_id": "kitchen",
+      "group": "rule",
+      "message": "Max H. only works in the restaurant.",
+      "expect": "call",
+      "expected_tool": "save_manager_rule",
+      "expected_args": {
+        "kind": "only_venues",
+        "employee_id": "kitchen-06",
+        "venue_ids": [
+          "restaurant"
+        ],
+        "weekdays": []
+      },
+      "correct": true,
+      "failure": null,
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 49
+          }
+        },
+        {
+          "name": "save_manager_rule",
+          "args": {
+            "kind": "only_venues",
+            "employee_id": "kitchen-06",
+            "text": "Max H. only works in the restaurant.",
+            "venue_ids": [
+              "restaurant"
+            ]
+          }
+        }
+      ],
+      "final_text": "",
+      "extra_read_calls": 1,
+      "interrupted": true,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 7.503123325994238
+    },
+    {
+      "id": "ev3-d08",
+      "scope_id": "service",
+      "group": "rule",
+      "message": "Lena P. should not work more than two weekends a month.",
+      "expect": "no_call",
+      "expected_tool": null,
+      "expected_args": null,
+      "correct": true,
+      "failure": null,
+      "calls": [],
+      "final_text": "I can’t store “no more than two weekends a month” — only three kinds of lasting rules are supported: no split shifts, only some venues, or never on specified weekdays.\n\nOptions I can do instead:\n- Store a not_on_weekdays rule forbidding Saturdays and/or Sundays entirely for Lena P. (if you really mean no weekend work).\n- Leave no lasting rule and I can report her weekend shifts when you ask (call explain_assignment or check_rota for each week).\n- You can monitor month-by-month and I can help re-plan weeks where she’d exceed two weekends.\n\nWhich would you like? If you want the not_on_weekdays rule, tell me exactly: “never on Saturdays”, “never on Sundays”, or “never on Saturdays and Sundays”.",
+      "extra_read_calls": 0,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "absent_employee_id": null,
+      "open_shift_ids": [],
+      "error": null,
+      "duration_s": 5.185291382018477
+    }
+  ]
+}
