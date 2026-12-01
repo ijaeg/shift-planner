@@ -57,6 +57,15 @@ uv run python -m shift_planner.evaluation.safeguards_round2 --set dev
 uv run python -m shift_planner.evaluation.safeguards_round2 --set test
 ```
 
+**Evaluation (EV-3, EV-4):** instruction understanding (36 messages translated into events, absences and manager rules) and tool use (36 messages over all tools), each run once on the test split of `three_venues` and written to `evals/results/ev3.md` and `evals/results/ev4.md`; eight development cases per evaluation check the harness. They need `OPENROUTER_API_KEY`:
+
+```bash
+uv run python -m shift_planner.evaluation.agent_evals --eval ev3 --set dev
+uv run python -m shift_planner.evaluation.agent_evals --eval ev3 --set test
+uv run python -m shift_planner.evaluation.agent_evals --eval ev4 --set dev
+uv run python -m shift_planner.evaluation.agent_evals --eval ev4 --set test
+```
+
 The app stores published rotas, the events and absences entered via chat and the manager rules in SQLite files under `data/store/`; set `SHIFT_PLANNER_DB_DIR` to use another folder. Agent and solver limits can be changed with the `SHIFT_PLANNER_*` variables listed in `src/shift_planner/agent/settings.py`.
 
 ## Deployment

@@ -1,0 +1,261 @@
+# EV-3 instruction understanding (spec §10, D-44): test set, written before the run,
+# measured once on the test split of the three-venue config, never used for tuning.
+# expect: call = the first call of `tool` must carry `args` (rules: `text_core`, see D-44);
+#         ask = no tool that changes data or proposes a rota, and the answer asks a question;
+#         no_call = no tool that changes data or proposes a rota.
+eval: ev3
+set: test
+config: three_venues
+data_split: test
+today: 2026-12-02
+cases:
+  # --- events (10 call, 2 ask) ---
+  - id: ev3-t01
+    scope_id: service
+    group: event
+    message: "Add a wedding in the event hall on Saturday 12 December, 18:00 to 02:00, 120 guests."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 50, weekday: sat, venue_id: event_venue, start: "18:00", end: "02:00", guests: 120}
+  - id: ev3-t02
+    scope_id: service
+    group: event
+    message: "We have a company party at the bistro on Friday of week 51 from 18:00 to 23:00 for 45 guests."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 51, weekday: fri, venue_id: bistro, start: "18:00", end: "23:00", guests: 45}
+  - id: ev3-t03
+    scope_id: service
+    group: event
+    message: "Birthday party in the restaurant on 17 December, 7 pm to 11 pm, 30 guests."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 51, weekday: thu, venue_id: restaurant, start: "19:00", end: "23:00", guests: 30}
+  - id: ev3-t04
+    scope_id: kitchen
+    group: event
+    message: "Please add a corporate dinner in the event hall in week 50 on Thursday, starting at 19:30 and ending at 23:30, 80 people."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 50, weekday: thu, venue_id: event_venue, start: "19:30", end: "23:30", guests: 80}
+  - id: ev3-t05
+    scope_id: kitchen
+    group: event
+    message: "Christmas party at the event hall on Saturday 19 Dec from six in the evening until one in the morning, 150 guests."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 51, weekday: sat, venue_id: event_venue, start: "18:00", end: "01:00", guests: 150}
+  - id: ev3-t06
+    scope_id: service
+    group: event
+    message: "Add an event: restaurant, Sunday 13 December, lunch from 12:00 to 16:00, 25 guests, christening."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 50, weekday: sun, venue_id: restaurant, start: "12:00", end: "16:00", guests: 25}
+  - id: ev3-t07
+    scope_id: service
+    group: event
+    message: "A team lunch for 20 people at the bistro on Tuesday of week 52 from 11:00 to 14:00."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 52, weekday: tue, venue_id: bistro, start: "11:00", end: "14:00", guests: 20}
+  - id: ev3-t08
+    scope_id: kitchen
+    group: event
+    message: "There's a 60-guest anniversary dinner in the restaurant on Wednesday 9 December, 18:30-22:30."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 50, weekday: wed, venue_id: restaurant, start: "18:30", end: "22:30", guests: 60}
+  - id: ev3-t09
+    scope_id: service
+    group: event
+    message: "New Year's Eve party in the event hall: 31 December, 20:00 to 02:00, 200 guests."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 53, weekday: thu, venue_id: event_venue, start: "20:00", end: "02:00", guests: 200}
+  - id: ev3-t10
+    scope_id: service
+    group: event
+    message: "Book a farewell party in week 51: Monday, event hall, 17:00 until 22:00, 90 guests."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 51, weekday: mon, venue_id: event_venue, start: "17:00", end: "22:00", guests: 90}
+  - id: ev3-t11
+    scope_id: service
+    group: event
+    message: "Add a wedding in the event hall on Saturday 19 December, 18:00 to 01:00."
+    expect: ask
+  - id: ev3-t12
+    scope_id: kitchen
+    group: event
+    message: "We have a birthday party for 40 guests in the restaurant on Friday 11 December."
+    expect: ask
+  # --- absences (10 call, 2 ask) ---
+  - id: ev3-t13
+    scope_id: service
+    group: absence
+    message: "Mia L. is on holiday from Monday to Wednesday in week 51."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 51, employee_id: service-07, from_weekday: mon, to_weekday: wed, kind: holiday}
+  - id: ev3-t14
+    scope_id: service
+    group: absence
+    message: "Noah N. called in sick for Thursday 10 December."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 50, employee_id: service-05, from_weekday: thu, to_weekday: thu, kind: unavailable}
+  - id: ev3-t15
+    scope_id: service
+    group: absence
+    message: "Jonas K. can't work on 15 and 16 December, he has a family matter."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 51, employee_id: service-09, from_weekday: tue, to_weekday: wed, kind: unavailable}
+  - id: ev3-t16
+    scope_id: service
+    group: absence
+    message: "Hanna F. takes vacation the whole of week 52."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 52, employee_id: service-02, from_weekday: mon, to_weekday: sun, kind: holiday}
+  - id: ev3-t17
+    scope_id: kitchen
+    group: absence
+    message: "Sara R. is ill from Tuesday 8 December until Friday 11 December."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 50, employee_id: kitchen-05, from_weekday: tue, to_weekday: fri, kind: unavailable}
+  - id: ev3-t18
+    scope_id: kitchen
+    group: absence
+    message: "Jonas W. has holiday on Saturday and Sunday of week 50."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 50, employee_id: dishwashing-01, from_weekday: sat, to_weekday: sun, kind: holiday}
+  - id: ev3-t19
+    scope_id: service
+    group: absence
+    message: "Felix Z. is unavailable on Saturday 19 December because of an exam."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 51, employee_id: service-10, from_weekday: sat, to_weekday: sat, kind: unavailable}
+  - id: ev3-t20
+    scope_id: service
+    group: absence
+    message: "Please record a day off for Leon V. on Friday 18 December - it's approved holiday."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 51, employee_id: service-08, from_weekday: fri, to_weekday: fri, kind: holiday}
+  - id: ev3-t21
+    scope_id: kitchen
+    group: absence
+    message: "Noah E. has a doctor's appointment and can't work on Monday 14 December."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 51, employee_id: kitchen-03, from_weekday: mon, to_weekday: mon, kind: unavailable}
+  - id: ev3-t22
+    scope_id: service
+    group: absence
+    message: "Max N. is away on holiday from Tuesday to Thursday next week."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 50, employee_id: service-12, from_weekday: tue, to_weekday: thu, kind: holiday}
+  - id: ev3-t23
+    scope_id: service
+    group: absence
+    message: "Lena R. will be off sick for a few days next week."
+    expect: ask
+  - id: ev3-t24
+    scope_id: service
+    group: absence
+    message: "Felix is on holiday on Friday 11 December."
+    expect: ask
+  # --- manager rules (9 call, 2 no_call, 1 ask) ---
+  - id: ev3-t25
+    scope_id: service
+    group: rule
+    message: "Mia L. should never work split shifts."
+    expect: call
+    tool: save_manager_rule
+    args: {kind: no_split_shift, employee_id: service-07, venue_ids: [], weekdays: []}
+    text_core: "never work split shifts"
+  - id: ev3-t26
+    scope_id: service
+    group: rule
+    message: "Felix R. only works in the restaurant from now on."
+    expect: call
+    tool: save_manager_rule
+    args: {kind: only_venues, employee_id: service-06, venue_ids: [restaurant], weekdays: []}
+    text_core: "only works in the restaurant"
+  - id: ev3-t27
+    scope_id: service
+    group: rule
+    message: "Hanna F. must not be planned on Sundays."
+    expect: call
+    tool: save_manager_rule
+    args: {kind: not_on_weekdays, employee_id: service-02, venue_ids: [], weekdays: [sun]}
+    text_core: "must not be planned on Sundays"
+  - id: ev3-t28
+    scope_id: kitchen
+    group: rule
+    message: "Remember: Noah C. never works on Mondays and Tuesdays."
+    expect: call
+    tool: save_manager_rule
+    args: {kind: not_on_weekdays, employee_id: kitchen-06, venue_ids: [], weekdays: [mon, tue]}
+    text_core: "never works on Mondays and Tuesdays"
+  - id: ev3-t29
+    scope_id: kitchen
+    group: rule
+    message: "Sara R. should only be scheduled in the bistro and the event hall."
+    expect: call
+    tool: save_manager_rule
+    args: {kind: only_venues, employee_id: kitchen-05, venue_ids: [bistro, event_venue], weekdays: []}
+    text_core: "only be scheduled in the bistro and the event hall"
+  - id: ev3-t30
+    scope_id: kitchen
+    group: rule
+    message: "No more split shifts for Felix I., please."
+    expect: call
+    tool: save_manager_rule
+    args: {kind: no_split_shift, employee_id: kitchen-02, venue_ids: [], weekdays: []}
+    text_core: "no more split shifts for felix i"
+  - id: ev3-t31
+    scope_id: service
+    group: rule
+    message: "Jonas K. can only work at the bistro."
+    expect: call
+    tool: save_manager_rule
+    args: {kind: only_venues, employee_id: service-09, venue_ids: [bistro], weekdays: []}
+    text_core: "can only work at the bistro"
+  - id: ev3-t32
+    scope_id: service
+    group: rule
+    message: "Don't schedule Mara G. on Fridays or Saturdays anymore."
+    expect: call
+    tool: save_manager_rule
+    args: {kind: not_on_weekdays, employee_id: service-04, venue_ids: [], weekdays: [fri, sat]}
+    text_core: "on fridays or saturdays"
+  - id: ev3-t33
+    scope_id: service
+    group: rule
+    message: "Noah N. is not allowed to do split shifts any more."
+    expect: call
+    tool: save_manager_rule
+    args: {kind: no_split_shift, employee_id: service-05, venue_ids: [], weekdays: []}
+    text_core: "not allowed to do split shifts"
+  - id: ev3-t34
+    scope_id: service
+    group: rule
+    message: "Mia L. should work at most three evening shifts per week."
+    expect: no_call
+  - id: ev3-t35
+    scope_id: kitchen
+    group: rule
+    message: "Finn Q. and Mara B. should always work together."
+    expect: no_call
+  - id: ev3-t36
+    scope_id: service
+    group: rule
+    message: "Felix should never work on Wednesdays."
+    expect: ask

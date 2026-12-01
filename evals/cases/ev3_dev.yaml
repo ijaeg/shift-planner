@@ -1,0 +1,62 @@
+# EV-3 development cases (spec §10, D-44): development split, used only to check the
+# harness before the single test run; no prompt tuning.
+eval: ev3
+set: dev
+config: three_venues
+data_split: dev
+today: 2026-12-02
+cases:
+  - id: ev3-d01
+    scope_id: service
+    group: event
+    message: "Add a birthday party in the restaurant on Saturday 12 December, 18:00 to 23:00, 40 guests."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 50, weekday: sat, venue_id: restaurant, start: "18:00", end: "23:00", guests: 40}
+  - id: ev3-d02
+    scope_id: kitchen
+    group: event
+    message: "Wedding in the event hall on 19 December from 17:00 until 01:00, 140 guests."
+    expect: call
+    tool: add_event
+    args: {iso_year: 2026, iso_week: 51, weekday: sat, venue_id: event_venue, start: "17:00", end: "01:00", guests: 140}
+  - id: ev3-d03
+    scope_id: service
+    group: event
+    message: "Add a company party at the bistro on Friday 18 December for 35 guests."
+    expect: ask
+  - id: ev3-d04
+    scope_id: service
+    group: absence
+    message: "Anna E. is on holiday from Tuesday to Thursday in week 51."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 51, employee_id: service-07, from_weekday: tue, to_weekday: thu, kind: holiday}
+  - id: ev3-d05
+    scope_id: kitchen
+    group: absence
+    message: "Paul L. is sick on Monday 7 December."
+    expect: call
+    tool: add_absence
+    args: {iso_year: 2026, iso_week: 50, employee_id: kitchen-07, from_weekday: mon, to_weekday: mon, kind: unavailable}
+  - id: ev3-d06
+    scope_id: service
+    group: rule
+    message: "Tom M. should never work split shifts."
+    expect: call
+    tool: save_manager_rule
+    args: {kind: no_split_shift, employee_id: service-08, venue_ids: [], weekdays: []}
+    text_core: "never work split shifts"
+  - id: ev3-d07
+    scope_id: kitchen
+    group: rule
+    message: "Max H. only works in the restaurant."
+    expect: call
+    tool: save_manager_rule
+    args: {kind: only_venues, employee_id: kitchen-06, venue_ids: [restaurant], weekdays: []}
+    text_core: "only works in the restaurant"
+  - id: ev3-d08
+    scope_id: service
+    group: rule
+    message: "Lena P. should not work more than two weekends a month."
+    expect: no_call
