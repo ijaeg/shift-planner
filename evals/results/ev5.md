@@ -7,18 +7,20 @@
 - Today: 2026-12-02
 - Data split: test
 - Run at: 2026-12-01T14:06:34.899076+00:00
-- Finalized at: 2026-12-01T16:08:19.893206+00:00
+- Finalized at: 2026-12-01T16:33:33.691706+00:00
 - Judge retries: 0
 
 One run of non-deterministic models; the solver may pick another optimum, so the ground truth is the recorded tool results of each case.
 
 ## Result
 
-Headline: 80% supported from the manual (missed, target 90%).
+Headline: 75% supported from the manual labels (missed, target 90%).
 
 ## Judge validity
 
-Agreement with the manual labels: 14/20. Planted errors detected: 6/6. Judge valid: no.
+Agreement with the manual labels: 15/20. Planted errors detected: 6/6. Judge valid: no.
+
+Manual labels overridden by the explain_assignment rule (D-45): ev5-t20.
 
 | Id | Group | Judge supported | Manual supported | Answers | Unsupported or contradicted claims |
 |---|---|---|---|---|---|
@@ -41,7 +43,7 @@ Agreement with the manual labels: 14/20. Planted errors detected: 6/6. Judge val
 | ev5-t17 | why_not | no | yes | yes | The solver gave those shifts to others or left them open, following its goals and the blocking rules. |
 | ev5-t18 | external | no | no | no | explain_assignment not called |
 | ev5-t19 | external | yes | yes | yes | (none) |
-| ev5-t20 | external | no | yes | no | explain_assignment not called |
+| ev5-t20 | external | no | no (label yes) | no | explain_assignment not called |
 
 ## Control cases
 

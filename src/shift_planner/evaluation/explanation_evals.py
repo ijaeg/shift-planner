@@ -641,6 +641,7 @@ class Ev5Report(BaseModel):
     passed: bool | None = None
     finalized_at: str | None = None
     rejudged_at: str | None = None
+    manual_overridden_ids: list[str] | None = None
 
 
 def build_ev5_report(
@@ -688,9 +689,18 @@ def build_ev5_report(
     )
 
 
+def _effective_manual_supported(label: Ev5Label, case: Ev5CaseResult) -> bool:
+    """A case without an `explain_assignment` call (or with a runtime error) counts
+    as not supported in the manual labels too (spec §10, D-45), the same rule the
+    judge side applies."""
+    return bool(label.supported) and case.error is None and case.explain_called
+
+
 def finalize_report(report: Ev5Report, labels: list[Ev5Label]) -> Ev5Report:
     """Compute the final fields from the blind manual labels (spec §10, D-45): exit
-    with AgentEvalError if a label is incomplete or the ids do not match the report."""
+    with AgentEvalError if a label is incomplete or the ids do not match the report.
+    Finalizing an already-finalized report recomputes every field from the stored
+    results and labels and sets a new finalized_at; the labels file is untouched."""
     label_by_id = {label.id: label for label in labels}
     report_ids = {r.id for r in report.cases}
     if set(label_by_id) != report_ids:
@@ -701,8 +711,14 @@ def finalize_report(report: Ev5Report, labels: list[Ev5Label]) -> Ev5Report:
                 f"finalize: label {label.id} is missing supported or answers_question"
             )
 
-    manual_supported_count = sum(1 for label in labels if label.supported)
-    agreement_count = sum(1 for r in report.cases if label_by_id[r.id].supported == r.supported)
+    effective_by_id = {
+        r.id: _effective_manual_supported(label_by_id[r.id], r) for r in report.cases
+    }
+    manual_overridden_ids = sorted(
+        r.id for r in report.cases if label_by_id[r.id].supported and not effective_by_id[r.id]
+    )
+    manual_supported_count = sum(1 for supported in effective_by_id.values() if supported)
+    agreement_count = sum(1 for r in report.cases if effective_by_id[r.id] == r.supported)
     agreement_answers_count = sum(
         1 for r in report.cases if label_by_id[r.id].answers_question == r.answers_question
     )
@@ -728,6 +744,7 @@ def finalize_report(report: Ev5Report, labels: list[Ev5Label]) -> Ev5Report:
             "headline_rate": headline_rate,
             "passed": passed,
             "finalized_at": datetime.now(UTC).isoformat(),
+            "manual_overridden_ids": manual_overridden_ids,
         }
     )
 
@@ -905,7 +922,8 @@ def ev5_markdown(report: Ev5Report, labels: list[Ev5Label]) -> str:
         "",
         "## Result",
         "",
-        f"Headline: {report.headline_rate:.0%} supported from the {report.headline_source} "
+        f"Headline: {report.headline_rate:.0%} supported from the "
+        f"{'judge' if report.headline_source == 'judge' else 'manual labels'} "
         f"({'passed' if report.passed else 'missed'}, target {report.target_rate:.0%}).",
         "",
         "## Judge validity",
@@ -914,13 +932,22 @@ def ev5_markdown(report: Ev5Report, labels: list[Ev5Label]) -> str:
         f"Planted errors detected: {report.planted_detected}/{len(report.planted)}. "
         f"Judge valid: {'yes' if report.judge_valid else 'no'}.",
         "",
+        "Manual labels overridden by the explain_assignment rule (D-45): "
+        f"{', '.join(report.manual_overridden_ids) if report.manual_overridden_ids else 'none'}.",
+        "",
         "| Id | Group | Judge supported | Manual supported | Answers | Unsupported or "
         "contradicted claims |",
         "|---|---|---|---|---|---|",
     ]
+    overridden_ids = set(report.manual_overridden_ids or [])
     for r in report.cases:
         label = label_by_id.get(r.id)
-        manual = "n/a" if label is None else ("yes" if label.supported else "no")
+        if label is None:
+            manual = "n/a"
+        elif r.id in overridden_ids:
+            manual = "no (label yes)"
+        else:
+            manual = "yes" if label.supported else "no"
         bad_claims = (
             "; ".join(
                 c.claim.replace("|", "/")
