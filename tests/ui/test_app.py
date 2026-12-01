@@ -569,6 +569,77 @@ def test_app_chat_solve_week_creates_pending_change(
     assert store.versions("service", WEEK_START) == []
 
 
+# --- B1b: a swap through the chat becomes a pending change (S-6, AC-6.3, D-43) -----
+
+
+def test_app_chat_check_swap_creates_swap_pending_change_then_confirm(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    config, employees, absences = _load_three_venues()
+    solved = solve_week(
+        config,
+        "service",
+        WEEK_START,
+        employees=employees,
+        absences=absences,
+        events=[],
+        time_limit_s=20.0,
+        num_workers=1,
+        random_seed=0,
+    )
+    assert solved.rota is not None
+    store = RotaStore(tmp_path / "three_venues.db")
+    store.publish(
+        solved.rota.model_copy(update={"version": 1}),
+        config=config,
+        employees=employees,
+        absences=absences,
+        events=[],
+    )
+    script = _write_script(
+        tmp_path,
+        [
+            [
+                {
+                    "name": "check_swap",
+                    "args": {
+                        "iso_year": 2026,
+                        "iso_week": 50,
+                        "employee_a": "service-06",
+                        "days_a": ["mon"],
+                        "employee_b": "service-07",
+                        "days_b": ["fri"],
+                    },
+                }
+            ],
+            "The swap passes every hard rule. Please confirm or reject it in the app.",
+        ],
+    )
+    monkeypatch.setenv("SHIFT_PLANNER_SCRIPTED_MODEL", str(script))
+
+    at = _run_to_service_week_from_base(tmp_path)
+    at.chat_input[0].set_value("Felix and Anna swap Monday for Friday in week 50.").run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert at.session_state["week"] == WEEK_START
+    assert any(caption.value == "Tool: check_swap · week 50/2026" for caption in at.caption)
+    assert any("Swap · proposed v2" in md.value for md in at.markdown)
+    assert any(caption.value == "Swap compared to published v1" for caption in at.caption)
+    df = at.dataframe[0].value
+    assert list(df["before"]) == ["Felix S.", "Anna E."]
+    assert list(df["after"]) == ["Anna E.", "Felix S."]
+    assert store.versions("service", WEEK_START) == [1]
+
+    at.get_by_key("confirm_pending").click().run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any("Published v2" in md.value for md in at.markdown)
+    assert store.versions("service", WEEK_START) == [1, 2]
+
+
 # --- B2: clarifying question, new chat, per-scope conversations (UX-7, D-27) -----
 
 

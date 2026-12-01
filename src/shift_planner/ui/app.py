@@ -2,7 +2,7 @@
 chat panel with input confirmations, a PDF download of a published rota and a
 developer plan/replan action and the stored manager rules of the planning scope
 (FR-3, FR-4, FR-10, FR-15-FR-18, FR-22, NFR-4, NFR-6, NFR-7, §15 UX-1-UX-10, SG-4,
-HR-9, D-22-D-29, D-36, D-37).
+HR-9, D-22-D-29, D-36, D-37, D-43).
 
 Run with: uv run streamlit run src/shift_planner/ui/app.py
 
@@ -21,7 +21,8 @@ same holds for save_manager_rule and delete_manager_rule. The sidebar lists the
 stored manager rules of the planning scope read-only; rules are saved and deleted
 only through the chat (D-36). The agent's check and explain tools read the open
 proposal of a week: one created in the running turn, otherwise one from a snapshot
-of the session taken before the turn (D-37).
+of the session taken before the turn (D-37). A swap that check_swap allows is a
+pending change of kind swap, shown and confirmed like a re-plan (D-43).
 """
 
 from __future__ import annotations
@@ -50,7 +51,7 @@ from shift_planner.agent.guard import (
     MarkerClassifier,
     build_input_classifier,
 )
-from shift_planner.agent.pending import pending_lookup
+from shift_planner.agent.pending import PendingChangeKind, pending_lookup
 from shift_planner.agent.rule_tools import manager_rule_views
 from shift_planner.agent.screening import MarkerChecker, build_input_checker
 from shift_planner.config.loader import ConfigError, load_config
@@ -295,7 +296,8 @@ def _render_pending_panel(
                 f"{summary.internal} internal, {summary.external} external"
             )
         elif pending.changes:
-            st.caption(f"Changes compared to published v{pending.base_version}")
+            what = "Swap" if pending.kind == PendingChangeKind.swap else "Changes"
+            st.caption(f"{what} compared to published v{pending.base_version}")
             previous_shifts = rota_store.shifts(scope_id, week_start, version=pending.base_version)
             rows = build_change_rows(
                 pending.changes, pending.shifts, previous_shifts, employees, config
@@ -371,7 +373,8 @@ def _render_rota(config: PlanningConfig, stem: str, scope_id: str, week_start: d
         st.info("No rota for this week yet. Use 'Plan week' in the developer section.")
         return
 
-    st.markdown(f"### {plan_status_label(rota.status, rota.version, solve_status)}")
+    swap = pending is not None and pending.kind == PendingChangeKind.swap
+    st.markdown(f"### {plan_status_label(rota.status, rota.version, solve_status, swap=swap)}")
 
     if pending is None:
         try:

@@ -1,6 +1,7 @@
 """Pending change model: a proposed write held in the session until the manager
 confirms or rejects it (FR-3, D-25), and the read access the agent's tools get to
-the open proposals (D-37).
+the open proposals (D-37). A rota proposal comes from the solver and carries its
+status; a swap comes from the checker alone and has none (D-43).
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from shift_planner.solver.solve import SolveStatus
 
 class PendingChangeKind(StrEnum):
     rota_proposal = "rota_proposal"
+    swap = "swap"
 
 
 class PendingChange(BaseModel):
@@ -25,7 +27,7 @@ class PendingChange(BaseModel):
 
     kind: PendingChangeKind
     rota: Rota
-    solve_status: SolveStatus
+    solve_status: SolveStatus | None
     shifts: list[ShiftInstance]
     base_version: int | None
     changes: list[ShiftChange]
@@ -36,6 +38,12 @@ class PendingChange(BaseModel):
             raise ValueError(
                 f"pending change rota status must be proposed, got {self.rota.status!r}"
             )
+        if self.kind == PendingChangeKind.rota_proposal and self.solve_status is None:
+            raise ValueError("a rota proposal needs a solve status")
+        if self.kind == PendingChangeKind.swap and (
+            self.solve_status is not None or self.base_version is None or not self.changes
+        ):
+            raise ValueError("a swap needs a base version and changes and has no solve status")
         if self.base_version is None and self.changes:
             raise ValueError("base_version is None but changes is not empty")
         if self.base_version is not None and self.rota.version != self.base_version + 1:
