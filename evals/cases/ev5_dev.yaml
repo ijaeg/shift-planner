@@ -1,0 +1,23 @@
+# EV-5 development cases (spec §10, D-45): development split, used to check the harness
+# and to write the judge prompt (at most one revision) before the single test run; the
+# agent is not tuned. Format as in ev5.yaml.
+eval: ev5
+set: dev
+config: three_venues
+data_split: dev
+today: 2026-12-02
+setup:
+  published_weeks:
+    - {iso_year: 2026, iso_week: 50}
+  manager_rules:
+    service:
+      - {kind: not_on_weekdays, employee_id: service-07, venue_ids: [], weekdays: [sun], text: "Anna E. never works on Sundays."}
+      - {kind: no_split_shift, employee_id: service-08, venue_ids: [], weekdays: [], text: "Tom M. should not work split shifts."}
+    kitchen:
+      - {kind: only_venues, employee_id: kitchen-03, venue_ids: [restaurant], weekdays: [], text: "Emma J. only works in the restaurant."}
+cases:
+  - {id: ev5-d01, scope_id: service, group: hours, about: service-01, message: "Why does Noah Q. have so few hours in week 50?"}
+  - {id: ev5-d02, scope_id: kitchen, group: wishes, about: kitchen-06, message: "Max H. asked for 11 December off. Did he get it?"}
+  - {id: ev5-d03, scope_id: service, group: spread, about: service-06, message: "How many weekend and evening shifts does Felix S. have in week 50 compared with similar staff?"}
+  - {id: ev5-d04, scope_id: service, group: why_not, about: service-07, message: "Why doesn't Anna E. work on Sunday in week 50?"}
+  - {id: ev5-d05, scope_id: service, group: external, about: null, message: "Which service slots in week 50 are booked externally, and why?"}

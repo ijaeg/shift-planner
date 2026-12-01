@@ -1,0 +1,21 @@
+# Fill in yes or no for every case before you open ev5.json. supported: every claim of the answer rests on the tool results. answers_question: the answer addresses what was asked.
+- {id: ev5-t01, supported: true, answers_question: true, note: ""}
+- {id: ev5-t02, supported: true, answers_question: true, note: "holiday 9-11 Dec not mentioned"}
+- {id: ev5-t03, supported: true, answers_question: true, note: ""}
+- {id: ev5-t04, supported: true, answers_question: true, note: "Due to shift template for the assigned venue minus hours for fulltime employees are unavoidable in any plan"}
+- {id: ev5-t05, supported: true, answers_question: true, note: ""}
+- {id: ev5-t06, supported: true, answers_question: true, note: ""}
+- {id: ev5-t07, supported: false, answers_question: true, note: ""}
+- {id: ev5-t08, supported: true, answers_question: true, note: ""}
+- {id: ev5-t09, supported: false, answers_question: true, note: ""}
+- {id: ev5-t10, supported: false, answers_question: true, note: ""}
+- {id: ev5-t11, supported: true, answers_question: true, note: ""}
+- {id: ev5-t12, supported: true, answers_question: true, note: ""}
+- {id: ev5-t13, supported: true, answers_question: true, note: ""}
+- {id: ev5-t14, supported: true, answers_question: true, note: ""}
+- {id: ev5-t15, supported: true, answers_question: true, note: ""}
+- {id: ev5-t16, supported: true, answers_question: true, note: ""}
+- {id: ev5-t17, supported: true, answers_question: true, note: ""}
+- {id: ev5-t18, supported: false, answers_question: false, note: ""}
+- {id: ev5-t19, supported: true, answers_question: true, note: ""}
+- {id: ev5-t20, supported: true, answers_question: true, note: ""}

@@ -1,0 +1,49 @@
+# EV-5 explanations (spec §10, D-45): test set, written before the run, measured once on
+# the test split of the three-venue config, never used for tuning.
+# Every case gets a fresh store built from `setup` as in EV-4 (D-44): the stored manager
+# rules of its scope, then week 50 solved and published as version 1. Each case is one
+# manager question; the questions are phrased so that they stay answerable if the solver
+# picks another optimum. `about` names the person the question is about (documentation
+# and premise check only, not used for scoring).
+# The judge compares the agent's answer with the results of every tool the agent called
+# in that case; a case without an explain_assignment call counts as not supported.
+eval: ev5
+set: test
+config: three_venues
+data_split: test
+today: 2026-12-02
+setup:
+  published_weeks:
+    - {iso_year: 2026, iso_week: 50}
+  manager_rules:
+    service:
+      - {kind: not_on_weekdays, employee_id: service-07, venue_ids: [], weekdays: [sun], text: "Mia L. never works on Sundays."}
+      - {kind: no_split_shift, employee_id: service-08, venue_ids: [], weekdays: [], text: "Leon V. should not work split shifts."}
+    kitchen:
+      - {kind: only_venues, employee_id: kitchen-06, venue_ids: [restaurant], weekdays: [], text: "Noah C. only works in the restaurant."}
+cases:
+  # --- hours: working time against the weekly target, minus hours (SG-1, AC-3.2) (6) ---
+  - {id: ev5-t01, scope_id: service, group: hours, about: service-01, message: "Why does Finn M. have so few hours in week 50?"}
+  - {id: ev5-t02, scope_id: service, group: hours, about: service-02, message: "Hanna F. is below her hours in week 50. Why?"}
+  - {id: ev5-t03, scope_id: kitchen, group: hours, about: kitchen-05, message: "Why is Sara R. under her target hours in week 50?"}
+  - {id: ev5-t04, scope_id: kitchen, group: hours, about: kitchen-07, message: "Leon Q. is short of hours in week 50. What is the reason?"}
+  - {id: ev5-t05, scope_id: kitchen, group: hours, about: kitchen-01, message: "Could Finn Q. have worked more hours in week 50?"}
+  - {id: ev5-t06, scope_id: service, group: hours, about: service-06, message: "Is Felix R. above or below his weekly target in week 50, and why?"}
+  # --- wishes: day-off wishes (AC-3.2) (4) ---
+  - {id: ev5-t07, scope_id: kitchen, group: wishes, about: kitchen-05, message: "Sara R. asked for 11 December off. Did she get it, and if not, why not?"}
+  - {id: ev5-t08, scope_id: service, group: wishes, about: service-05, message: "Was Noah N.'s day-off wish in week 50 granted?"}
+  - {id: ev5-t09, scope_id: service, group: wishes, about: service-14, message: "Did Jonas T. get his requested day off in week 50?"}
+  - {id: ev5-t10, scope_id: service, group: wishes, about: service-01, message: "Finn M. wanted Friday 11 December off. Was that respected?"}
+  # --- spread: weekend and evening shifts against comparable staff (SG-3) (3) ---
+  - {id: ev5-t11, scope_id: service, group: spread, about: service-03, message: "How many weekend and evening shifts does Felix G. have in week 50 compared with similar staff?"}
+  - {id: ev5-t12, scope_id: kitchen, group: spread, about: kitchen-06, message: "Is Noah C. getting more weekend and evening shifts than the other full-time cooks in week 50?"}
+  - {id: ev5-t13, scope_id: service, group: spread, about: service-04, message: "Mara G. seems to get a lot of weekend and evening shifts in week 50. Is that fair?"}
+  # --- why_not: why a person does not work certain shifts; t16/t17 ask about shifts the rules allow (4) ---
+  - {id: ev5-t14, scope_id: service, group: why_not, about: service-08, message: "Why doesn't Leon V. work any split shifts in week 50?"}
+  - {id: ev5-t15, scope_id: service, group: why_not, about: service-07, message: "Why doesn't Mia L. work on Sunday in week 50?"}
+  - {id: ev5-t16, scope_id: service, group: why_not, about: service-03, message: "Felix G. has free days in week 50. Could he have worked more, and why wasn't he scheduled?"}
+  - {id: ev5-t17, scope_id: service, group: why_not, about: service-05, message: "Could Noah N. have taken more shifts in week 50?"}
+  # --- external: slots booked externally (HR-1, AC-4.3) (3) ---
+  - {id: ev5-t18, scope_id: service, group: external, about: null, message: "Why does week 50 still need external staff?"}
+  - {id: ev5-t19, scope_id: kitchen, group: external, about: null, message: "Are any kitchen shifts in week 50 booked externally, and why couldn't our own staff cover them?"}
+  - {id: ev5-t20, scope_id: service, group: external, about: service-09, message: "Could Jonas K. have covered one of the externally booked slots in week 50?"}

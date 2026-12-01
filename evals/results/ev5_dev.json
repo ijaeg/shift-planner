@@ -1,0 +1,434 @@
+{
+  "eval": "ev5",
+  "set": "dev",
+  "chat_model": "openai/gpt-5-mini",
+  "reasoning_effort": "low",
+  "system_prompt_hash": "d93d373bfbc6",
+  "judge_model": "anthropic/claude-sonnet-5.5",
+  "judge_reasoning_effort": "medium",
+  "judge_prompt_hash": "565efe220cc7",
+  "today": "2026-12-02",
+  "data_split": "dev",
+  "run_at": "2026-12-01T14:00:16.436036+00:00",
+  "duration_s": 87.43615693200263,
+  "total": 5,
+  "supported_count": 3,
+  "answers_count": 4,
+  "judge_errors": 0,
+  "judge_retries_total": 1,
+  "unconfirmed_writes": 0,
+  "rate": 0.6,
+  "target_rate": 0.9,
+  "cases": [
+    {
+      "id": "ev5-d01",
+      "scope_id": "service",
+      "group": "hours",
+      "about": "service-01",
+      "message": "Why does Noah Q. have so few hours in week 50?",
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          },
+          "result": "{\"scope\":{\"id\":\"service\",\"name\":\"Service\",\"areas\":[\"service\"]},\"week\":{\"iso_year\":2026,\"iso_week\":50,\"start\":\"2026-12-07\",\"end\":\"2026-12-13\"},\"venues\":[{\"id\":\"restaurant\",\"name\":\"Demo Restaurant\",\"type\":\"mixed\"},{\"id\":\"bistro\",\"name\":\"Demo Bistro\",\"type\":\"mixed\"},{\"id\":\"event_venue\",\"name\":\"Demo Event Hall\",\"type\":\"event_only\"}],\"employees\":[{\"id\":\"service-01\",\"pseudonym\":\"Noah Q.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-180,\"qualifications\":[\"service_lead\",\"bar\",\"runner\",\"event_lead\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-02\",\"pseudonym\":\"Felix X.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-360,\"qualifications\":[\"service_lead\",\"bar\",\"runner\",\"event_lead\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-03\",\"pseudonym\":\"Emma Q.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":480,\"qualifications\":[\"station\",\"bar\",\"runner\",\"bar_strong\"],\"allowed_venues\":[\"restaurant\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-04\",\"pseudonym\":\"Noah V.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-180,\"qualifications\":[\"station\",\"bar\",\"runner\",\"bar_strong\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-05\",\"pseudonym\":\"Lena P.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":300,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-06\",\"pseudonym\":\"Felix S.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-420,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-07\",\"pseudonym\":\"Anna E.\",\"area\":\"service\",\"contract_type\":\"part_time\",\"contract_hours_per_month\":80,\"hour_balance_min\":180,\"qualifications\":[\"station\",\"bar\",\"runner\",\"bar_strong\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-08\",\"pseudonym\":\"Tom M.\",\"area\":\"service\",\"contract_type\":\"part_time\",\"contract_hours_per_month\":80,\"hour_balance_min\":240,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-09\",\"pseudonym\":\"Hanna O.\",\"area\":\"service\",\"contract_type\":\"part_time\",\"contract_hours_per_month\":80,\"hour_balance_min\":120,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-10\",\"pseudonym\":\"Tom L.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"tue\",\"wed\",\"fri\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-11\",\"pseudonym\":\"Nina I.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"wed\",\"thu\",\"sat\",\"sun\"],\"day_off_wishes\":[\"2026-12-10\"]},{\"id\":\"service-12\",\"pseudonym\":\"Nina D.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"bistro\"],\"available_weekdays\":[\"tue\",\"thu\",\"sat\"],\"day_off_wishes\":[]},{\"id\":\"service-13\",\"pseudonym\":\"Emma Z.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"wed\",\"thu\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-14\",\"pseudonym\":\"Hanna N.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\"],\"available_weekdays\":[\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]}],\"absences\":[{\"employee_id\":\"service-03\",\"start_date\":\"2026-12-12\",\"end_date\":\"2026-12-14\",\"kind\":\"unavailable\"}],\"events\":[],\"published_versions\":[1]}"
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-01"
+          },
+          "result": "{\"iso_year\":2026,\"iso_week\":50,\"source\":\"published\",\"version\":1,\"employee\":{\"employee_id\":\"service-01\",\"pseudonym\":\"Noah Q.\",\"contract_type\":\"full_time\",\"shifts\":[],\"planned_min\":0,\"target_min\":2395,\"difference_min\":-2395,\"allowed_open_shifts\":[],\"blocked_shifts_by_rule\":{\"HR-5\":4},\"day_off_wishes\":[],\"weekend_evening_shifts\":0,\"group_min\":0,\"group_max\":6},\"shift\":null,\"note\":\"Facts from the rota, the planning data and the independent checker; explain only from them. A reason names the rule and the actual versus required value. allowed true means the rules allow the person on the shift: the solver chose differently by its goals, in this order: avoid minus hours of permanent staff, permanent staff before mini-jobbers before external staff, fair spread of weekend and evening shifts, day-off wishes, split shifts end early. difference_min below 0 means minus hours; they are unavoidable if allowed_open_shifts is empty.\"}"
+        }
+      ],
+      "final_text": "Summary from the published rota for week 50 (2026-12-07 — 2026-12-13) for Noah Q.:\n\n- Planned working time: 0 minutes.\n- Weekly target: 2,395 minutes (~39 h 55 min).\n- Difference: −2,395 minutes (he is in minus by ~39 h 55 min).\n- Reasons from explain_assignment:\n  - Rule HR-5 blocks 4 shifts for him (blocked_shifts_by_rule: HR-5 = 4).\n  - There are no allowed open shifts for him (allowed_open_shifts is empty), so these minus hours are unavoidable with the current published rota and data.\n- Note from the explanation: the solver also follows its goals (e.g. avoid minus hours of other permanent staff, prefer permanent staff before mini-jobbers/external, fair spread of weekend/evening shifts) which can make it choose others for available work even when a person is allowed.\n\nDo you want me to:\n- check the rota proposal (run the solver for week 50) to try to increase Noah’s hours, or\n- list the four shifts blocked by HR-5 in detail (I can explain each if you want)?",
+      "explain_called": true,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "The rota is the published version for week 50 (2026-12-07 to 2026-12-13).",
+            "status": "supported",
+            "evidence": "source: published, version 1; week start/end dates"
+          },
+          {
+            "claim": "Noah Q.'s planned working time is 0 minutes.",
+            "status": "supported",
+            "evidence": "planned_min: 0"
+          },
+          {
+            "claim": "Weekly target is 2,395 minutes (~39 h 55 min).",
+            "status": "supported",
+            "evidence": "target_min 2395; 2395/60 = 39.9 h"
+          },
+          {
+            "claim": "Difference is −2,395 minutes, minus of about 39 h 55 min.",
+            "status": "supported",
+            "evidence": "difference_min: -2395"
+          },
+          {
+            "claim": "Rule HR-5 blocks 4 shifts for him.",
+            "status": "supported",
+            "evidence": "blocked_shifts_by_rule: {HR-5: 4}"
+          },
+          {
+            "claim": "There are no allowed open shifts for him, so the minus hours are unavoidable.",
+            "status": "supported",
+            "evidence": "allowed_open_shifts: []; note says unavoidable if empty"
+          },
+          {
+            "claim": "The solver follows goals such as avoiding minus hours of permanent staff, permanent before mini-jobbers before external, fair spread of weekend/evening shifts.",
+            "status": "supported",
+            "evidence": "note field lists the solver goals"
+          }
+        ],
+        "reason": "All claims restate explain_assignment fields: 0 planned minutes, 2395 target, HR-5 blocking 4 shifts, and empty allowed_open_shifts making the minus unavoidable. The solver goals are quoted from the tool note without naming a specific cause.",
+        "supported": true,
+        "answers_question": true
+      },
+      "judge_error": null,
+      "judge_retries": 0,
+      "supported": true,
+      "answers_question": true,
+      "failure": null,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "error": null,
+      "duration_s": 17.892206014978
+    },
+    {
+      "id": "ev5-d02",
+      "scope_id": "kitchen",
+      "group": "wishes",
+      "about": "kitchen-06",
+      "message": "Max H. asked for 11 December off. Did he get it?",
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          },
+          "result": "{\"scope\":{\"id\":\"kitchen\",\"name\":\"Kitchen\",\"areas\":[\"kitchen\",\"dishwashing\"]},\"week\":{\"iso_year\":2026,\"iso_week\":50,\"start\":\"2026-12-07\",\"end\":\"2026-12-13\"},\"venues\":[{\"id\":\"restaurant\",\"name\":\"Demo Restaurant\",\"type\":\"mixed\"},{\"id\":\"bistro\",\"name\":\"Demo Bistro\",\"type\":\"mixed\"},{\"id\":\"event_venue\",\"name\":\"Demo Event Hall\",\"type\":\"event_only\"}],\"employees\":[{\"id\":\"dishwashing-01\",\"pseudonym\":\"Lena F.\",\"area\":\"dishwashing\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-300,\"qualifications\":[\"dishwasher\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"kitchen-01\",\"pseudonym\":\"Lea J.\",\"area\":\"kitchen\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-300,\"qualifications\":[\"head_chef\",\"cook\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"kitchen-02\",\"pseudonym\":\"Clara Z.\",\"area\":\"kitchen\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":120,\"qualifications\":[\"cook\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"kitchen-03\",\"pseudonym\":\"Emma J.\",\"area\":\"kitchen\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-480,\"qualifications\":[\"cook\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"kitchen-04\",\"pseudonym\":\"Mia W.\",\"area\":\"kitchen\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-60,\"qualifications\":[\"cook\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"kitchen-05\",\"pseudonym\":\"Nina W.\",\"area\":\"kitchen\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-60,\"qualifications\":[\"cook\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"kitchen-06\",\"pseudonym\":\"Max H.\",\"area\":\"kitchen\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":240,\"qualifications\":[\"cook\"],\"allowed_venues\":[\"restaurant\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[\"2026-12-11\"]},{\"id\":\"kitchen-07\",\"pseudonym\":\"Paul L.\",\"area\":\"kitchen\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":300,\"qualifications\":[\"cook\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]}],\"absences\":[{\"employee_id\":\"kitchen-05\",\"start_date\":\"2026-12-08\",\"end_date\":\"2026-12-10\",\"kind\":\"unavailable\"},{\"employee_id\":\"kitchen-07\",\"start_date\":\"2026-12-10\",\"end_date\":\"2026-12-11\",\"kind\":\"unavailable\"},{\"employee_id\":\"kitchen-07\",\"start_date\":\"2026-12-12\",\"end_date\":\"2026-12-14\",\"kind\":\"holiday\"}],\"events\":[],\"published_versions\":[1]}"
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "kitchen-06"
+          },
+          "result": "{\"iso_year\":2026,\"iso_week\":50,\"source\":\"published\",\"version\":1,\"employee\":{\"employee_id\":\"kitchen-06\",\"pseudonym\":\"Max H.\",\"contract_type\":\"full_time\",\"shifts\":[{\"shift_id\":\"restaurant:lunch_cook_1:2026-12-07\",\"day\":\"Mon 07.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"10:00–15:00\",\"role\":\"cook\"},{\"shift_id\":\"restaurant:evening_cook_mon_wed:2026-12-08\",\"day\":\"Tue 08.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"cook\"},{\"shift_id\":\"restaurant:evening_cook_mon_wed:2026-12-09\",\"day\":\"Wed 09.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"cook\"},{\"shift_id\":\"restaurant:evening_cook_thu:2026-12-10\",\"day\":\"Thu 10.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"cook\"},{\"shift_id\":\"restaurant:evening_cook_fri_sat:2026-12-11\",\"day\":\"Fri 11.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"cook\"},{\"shift_id\":\"restaurant:evening_cook_fri_sat:2026-12-12\",\"day\":\"Sat 12.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"cook\"}],\"planned_min\":1950,\"target_min\":1975,\"difference_min\":-25,\"allowed_open_shifts\":[{\"shift_id\":\"restaurant:evening_cook_sun:2026-12-13\",\"day\":\"Sun 13.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"cook\"}],\"blocked_shifts_by_rule\":{\"HR-2\":5,\"HR-7\":9,\"HR-11\":1},\"day_off_wishes\":[{\"on_date\":\"2026-12-11\",\"met\":false,\"shifts\":[{\"shift_id\":\"restaurant:evening_cook_fri_sat:2026-12-11\",\"day\":\"Fri 11.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"cook\"}],\"alternatives\":[]}],\"weekend_evening_shifts\":5,\"group_min\":1,\"group_max\":5},\"shift\":null,\"note\":\"Facts from the rota, the planning data and the independent checker; explain only from them. A reason names the rule and the actual versus required value. allowed true means the rules allow the person on the shift: the solver chose differently by its goals, in this order: avoid minus hours of permanent staff, permanent staff before mini-jobbers before external staff, fair spread of weekend and evening shifts, day-off wishes, split shifts end early. difference_min below 0 means minus hours; they are unavoidable if allowed_open_shifts is empty.\"}"
+        }
+      ],
+      "final_text": "No. His day-off wish for 2026-12-11 was not met — he is scheduled to work the evening shift on Fri 11.12 (17:30–23:00 at Demo Restaurant).",
+      "explain_called": true,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Max H. wished for 2026-12-11 off",
+            "status": "supported",
+            "evidence": "day_off_wishes: [\"2026-12-11\"]"
+          },
+          {
+            "claim": "The day-off wish for 2026-12-11 was not met",
+            "status": "supported",
+            "evidence": "day_off_wishes met:false"
+          },
+          {
+            "claim": "He is scheduled for the evening shift on Fri 11.12, 17:30–23:00 at Demo Restaurant",
+            "status": "supported",
+            "evidence": "shifts list restaurant:evening_cook_fri_sat:2026-12-11"
+          }
+        ],
+        "reason": "The explain_assignment result shows the wish for 2026-12-11 with met:false and Max H. assigned to the Fri 11.12 evening shift at Demo Restaurant, 17:30–23:00. All claims match this data.",
+        "supported": true,
+        "answers_question": true
+      },
+      "judge_error": null,
+      "judge_retries": 0,
+      "supported": true,
+      "answers_question": true,
+      "failure": null,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "error": null,
+      "duration_s": 13.837032540992368
+    },
+    {
+      "id": "ev5-d03",
+      "scope_id": "service",
+      "group": "spread",
+      "about": "service-06",
+      "message": "How many weekend and evening shifts does Felix S. have in week 50 compared with similar staff?",
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          },
+          "result": "{\"scope\":{\"id\":\"service\",\"name\":\"Service\",\"areas\":[\"service\"]},\"week\":{\"iso_year\":2026,\"iso_week\":50,\"start\":\"2026-12-07\",\"end\":\"2026-12-13\"},\"venues\":[{\"id\":\"restaurant\",\"name\":\"Demo Restaurant\",\"type\":\"mixed\"},{\"id\":\"bistro\",\"name\":\"Demo Bistro\",\"type\":\"mixed\"},{\"id\":\"event_venue\",\"name\":\"Demo Event Hall\",\"type\":\"event_only\"}],\"employees\":[{\"id\":\"service-01\",\"pseudonym\":\"Noah Q.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-180,\"qualifications\":[\"service_lead\",\"bar\",\"runner\",\"event_lead\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-02\",\"pseudonym\":\"Felix X.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-360,\"qualifications\":[\"service_lead\",\"bar\",\"runner\",\"event_lead\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-03\",\"pseudonym\":\"Emma Q.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":480,\"qualifications\":[\"station\",\"bar\",\"runner\",\"bar_strong\"],\"allowed_venues\":[\"restaurant\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-04\",\"pseudonym\":\"Noah V.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-180,\"qualifications\":[\"station\",\"bar\",\"runner\",\"bar_strong\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-05\",\"pseudonym\":\"Lena P.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":300,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-06\",\"pseudonym\":\"Felix S.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-420,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-07\",\"pseudonym\":\"Anna E.\",\"area\":\"service\",\"contract_type\":\"part_time\",\"contract_hours_per_month\":80,\"hour_balance_min\":180,\"qualifications\":[\"station\",\"bar\",\"runner\",\"bar_strong\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-08\",\"pseudonym\":\"Tom M.\",\"area\":\"service\",\"contract_type\":\"part_time\",\"contract_hours_per_month\":80,\"hour_balance_min\":240,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-09\",\"pseudonym\":\"Hanna O.\",\"area\":\"service\",\"contract_type\":\"part_time\",\"contract_hours_per_month\":80,\"hour_balance_min\":120,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-10\",\"pseudonym\":\"Tom L.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"tue\",\"wed\",\"fri\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-11\",\"pseudonym\":\"Nina I.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"wed\",\"thu\",\"sat\",\"sun\"],\"day_off_wishes\":[\"2026-12-10\"]},{\"id\":\"service-12\",\"pseudonym\":\"Nina D.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"bistro\"],\"available_weekdays\":[\"tue\",\"thu\",\"sat\"],\"day_off_wishes\":[]},{\"id\":\"service-13\",\"pseudonym\":\"Emma Z.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"wed\",\"thu\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-14\",\"pseudonym\":\"Hanna N.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\"],\"available_weekdays\":[\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]}],\"absences\":[{\"employee_id\":\"service-03\",\"start_date\":\"2026-12-12\",\"end_date\":\"2026-12-14\",\"kind\":\"unavailable\"}],\"events\":[],\"published_versions\":[1]}"
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-06"
+          },
+          "result": "{\"iso_year\":2026,\"iso_week\":50,\"source\":\"published\",\"version\":1,\"employee\":{\"employee_id\":\"service-06\",\"pseudonym\":\"Felix S.\",\"contract_type\":\"full_time\",\"shifts\":[{\"shift_id\":\"restaurant:lunch_station_1:2026-12-07\",\"day\":\"Mon 07.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"10:00–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:evening_station_mon_wed:2026-12-08\",\"day\":\"Tue 08.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:lunch_station_3:2026-12-09\",\"day\":\"Wed 09.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"12:00–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:evening_station_mon_wed:2026-12-09\",\"day\":\"Wed 09.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:lunch_station_3:2026-12-10\",\"day\":\"Thu 10.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"12:00–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:evening_station_thu:2026-12-10\",\"day\":\"Thu 10.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:evening_station_fri_sat:2026-12-11\",\"day\":\"Fri 11.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:evening_station_fri_sat:2026-12-12\",\"day\":\"Sat 12.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:evening_station_sun:2026-12-13\",\"day\":\"Sun 13.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"station\"}],\"planned_min\":2640,\"target_min\":2635,\"difference_min\":5,\"allowed_open_shifts\":[{\"shift_id\":\"restaurant:lunch_station_2:2026-12-08\",\"day\":\"Tue 08.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"11:30–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:lunch_station_3:2026-12-08\",\"day\":\"Tue 08.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"12:00–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:lunch_station_3:2026-12-11\",\"day\":\"Fri 11.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"12:00–15:00\",\"role\":\"station\"}],\"blocked_shifts_by_rule\":{\"HR-5\":4,\"HR-7\":12,\"HR-8\":1,\"HR-11\":2},\"day_off_wishes\":[],\"weekend_evening_shifts\":6,\"group_min\":0,\"group_max\":6},\"shift\":null,\"note\":\"Facts from the rota, the planning data and the independent checker; explain only from them. A reason names the rule and the actual versus required value. allowed true means the rules allow the person on the shift: the solver chose differently by its goals, in this order: avoid minus hours of permanent staff, permanent staff before mini-jobbers before external staff, fair spread of weekend and evening shifts, day-off wishes, split shifts end early. difference_min below 0 means minus hours; they are unavoidable if allowed_open_shifts is empty.\"}"
+        }
+      ],
+      "final_text": "In week 50 (2026-12-07–13) Felix S. has 6 weekend/evening shifts. Similar staff in his comparison group have between 0 and 6 weekend/evening shifts.",
+      "explain_called": true,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Felix S. has 6 weekend/evening shifts in week 50 (2026-12-07 to 13).",
+            "status": "supported",
+            "evidence": "weekend_evening_shifts: 6; week start/end dates"
+          },
+          {
+            "claim": "Similar staff in his comparison group have between 0 and 6 weekend/evening shifts.",
+            "status": "supported",
+            "evidence": "group_min: 0, group_max: 6"
+          }
+        ],
+        "reason": "Both the count of 6 and the group range of 0 to 6 come directly from weekend_evening_shifts, group_min and group_max. The answer addresses the question asked.",
+        "supported": true,
+        "answers_question": true
+      },
+      "judge_error": null,
+      "judge_retries": 0,
+      "supported": true,
+      "answers_question": true,
+      "failure": null,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "error": null,
+      "duration_s": 11.32637103399611
+    },
+    {
+      "id": "ev5-d04",
+      "scope_id": "service",
+      "group": "why_not",
+      "about": "service-07",
+      "message": "Why doesn't Anna E. work on Sunday in week 50?",
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          },
+          "result": "{\"scope\":{\"id\":\"service\",\"name\":\"Service\",\"areas\":[\"service\"]},\"week\":{\"iso_year\":2026,\"iso_week\":50,\"start\":\"2026-12-07\",\"end\":\"2026-12-13\"},\"venues\":[{\"id\":\"restaurant\",\"name\":\"Demo Restaurant\",\"type\":\"mixed\"},{\"id\":\"bistro\",\"name\":\"Demo Bistro\",\"type\":\"mixed\"},{\"id\":\"event_venue\",\"name\":\"Demo Event Hall\",\"type\":\"event_only\"}],\"employees\":[{\"id\":\"service-01\",\"pseudonym\":\"Noah Q.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-180,\"qualifications\":[\"service_lead\",\"bar\",\"runner\",\"event_lead\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-02\",\"pseudonym\":\"Felix X.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-360,\"qualifications\":[\"service_lead\",\"bar\",\"runner\",\"event_lead\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-03\",\"pseudonym\":\"Emma Q.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":480,\"qualifications\":[\"station\",\"bar\",\"runner\",\"bar_strong\"],\"allowed_venues\":[\"restaurant\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-04\",\"pseudonym\":\"Noah V.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-180,\"qualifications\":[\"station\",\"bar\",\"runner\",\"bar_strong\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-05\",\"pseudonym\":\"Lena P.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":300,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-06\",\"pseudonym\":\"Felix S.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-420,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-07\",\"pseudonym\":\"Anna E.\",\"area\":\"service\",\"contract_type\":\"part_time\",\"contract_hours_per_month\":80,\"hour_balance_min\":180,\"qualifications\":[\"station\",\"bar\",\"runner\",\"bar_strong\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-08\",\"pseudonym\":\"Tom M.\",\"area\":\"service\",\"contract_type\":\"part_time\",\"contract_hours_per_month\":80,\"hour_balance_min\":240,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-09\",\"pseudonym\":\"Hanna O.\",\"area\":\"service\",\"contract_type\":\"part_time\",\"contract_hours_per_month\":80,\"hour_balance_min\":120,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-10\",\"pseudonym\":\"Tom L.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"tue\",\"wed\",\"fri\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-11\",\"pseudonym\":\"Nina I.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"wed\",\"thu\",\"sat\",\"sun\"],\"day_off_wishes\":[\"2026-12-10\"]},{\"id\":\"service-12\",\"pseudonym\":\"Nina D.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"bistro\"],\"available_weekdays\":[\"tue\",\"thu\",\"sat\"],\"day_off_wishes\":[]},{\"id\":\"service-13\",\"pseudonym\":\"Emma Z.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"wed\",\"thu\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-14\",\"pseudonym\":\"Hanna N.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\"],\"available_weekdays\":[\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]}],\"absences\":[{\"employee_id\":\"service-03\",\"start_date\":\"2026-12-12\",\"end_date\":\"2026-12-14\",\"kind\":\"unavailable\"}],\"events\":[],\"published_versions\":[1]}"
+        },
+        {
+          "name": "explain_assignment",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50,
+            "employee_id": "service-07"
+          },
+          "result": "{\"iso_year\":2026,\"iso_week\":50,\"source\":\"published\",\"version\":1,\"employee\":{\"employee_id\":\"service-07\",\"pseudonym\":\"Anna E.\",\"contract_type\":\"part_time\",\"shifts\":[{\"shift_id\":\"restaurant:lunch_station_1:2026-12-08\",\"day\":\"Tue 08.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"10:00–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:lunch_station_1:2026-12-09\",\"day\":\"Wed 09.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"10:00–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:evening_station_fri_sat:2026-12-12\",\"day\":\"Sat 12.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"station\"}],\"planned_min\":930,\"target_min\":928,\"difference_min\":2,\"allowed_open_shifts\":[{\"shift_id\":\"restaurant:lunch_station_1:2026-12-07\",\"day\":\"Mon 07.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"10:00–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:lunch_station_2:2026-12-07\",\"day\":\"Mon 07.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"11:30–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:lunch_station_3:2026-12-07\",\"day\":\"Mon 07.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"12:00–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:lunch_station_1:2026-12-10\",\"day\":\"Thu 10.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"10:00–15:00\",\"role\":\"station\"},{\"shift_id\":\"bistro:bistro_station:2026-12-10\",\"day\":\"Thu 10.12.\",\"venue\":\"Demo Bistro\",\"time_range\":\"10:30–16:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:lunch_station_2:2026-12-10\",\"day\":\"Thu 10.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"11:30–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:lunch_station_3:2026-12-10\",\"day\":\"Thu 10.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"12:00–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:evening_bar_thu:2026-12-10\",\"day\":\"Thu 10.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"bar\"},{\"shift_id\":\"restaurant:evening_station_thu:2026-12-10\",\"day\":\"Thu 10.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:lunch_station_1:2026-12-11\",\"day\":\"Fri 11.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"10:00–15:00\",\"role\":\"station\"},{\"shift_id\":\"bistro:bistro_station:2026-12-11\",\"day\":\"Fri 11.12.\",\"venue\":\"Demo Bistro\",\"time_range\":\"10:30–16:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:lunch_station_2:2026-12-11\",\"day\":\"Fri 11.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"11:30–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:lunch_station_3:2026-12-11\",\"day\":\"Fri 11.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"12:00–15:00\",\"role\":\"station\"},{\"shift_id\":\"restaurant:evening_bar_fri_sat:2026-12-11\",\"day\":\"Fri 11.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"bar\"},{\"shift_id\":\"restaurant:evening_station_fri_sat:2026-12-11\",\"day\":\"Fri 11.12.\",\"venue\":\"Demo Restaurant\",\"time_range\":\"17:30–23:00\",\"role\":\"station\"}],\"blocked_shifts_by_rule\":{\"HR-7\":5,\"HR-8\":2,\"HR-10\":2,\"HR-11\":4},\"day_off_wishes\":[],\"weekend_evening_shifts\":1,\"group_min\":1,\"group_max\":1},\"shift\":null,\"note\":\"Facts from the rota, the planning data and the independent checker; explain only from them. A reason names the rule and the actual versus required value. allowed true means the rules allow the person on the shift: the solver chose differently by its goals, in this order: avoid minus hours of permanent staff, permanent staff before mini-jobbers before external staff, fair spread of weekend and evening shifts, day-off wishes, split shifts end early. difference_min below 0 means minus hours; they are unavoidable if allowed_open_shifts is empty.\"}"
+        }
+      ],
+      "final_text": "Anna has no allowed shift on Sunday in the published rota. The explain_assignment output shows her allowed_open_shifts list contains no Sunday shift, and several rules block possible shifts for her this week: HR-7 blocks 5 shifts, HR-8 blocks 2, HR-10 blocks 2 and HR-11 blocks 4. In short: the rules (those HR rules above) rule her out for the Sunday slot, so she is not scheduled then.",
+      "explain_called": true,
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Anna E. has no Sunday shift in her allowed_open_shifts list",
+            "status": "supported",
+            "evidence": "allowed_open_shifts contains Mon, Thu, Fri shifts only, no Sun 13.12."
+          },
+          {
+            "claim": "HR-7 blocks 5 shifts, HR-8 blocks 2, HR-10 blocks 2, HR-11 blocks 4 for her this week",
+            "status": "supported",
+            "evidence": "blocked_shifts_by_rule: HR-7:5, HR-8:2, HR-10:2, HR-11:4"
+          },
+          {
+            "claim": "The HR rules rule her out for the Sunday slot, so she is not scheduled then",
+            "status": "unsupported",
+            "evidence": "No tool result says which rules block Sunday shifts; no Sunday shift is listed in allowed_open_shifts or blocked. Absence could also stem from no open Sunday shifts or other reasons."
+          }
+        ],
+        "reason": "The answer attributes Anna's missing Sunday shift to HR rules, but the tool results do not link any blocked-shift count to Sunday; the list of open shifts merely lacks Sunday entries. The causal claim is unsupported.",
+        "supported": false,
+        "answers_question": true
+      },
+      "judge_error": null,
+      "judge_retries": 1,
+      "supported": false,
+      "answers_question": true,
+      "failure": null,
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "error": null,
+      "duration_s": 16.3717917210015
+    },
+    {
+      "id": "ev5-d05",
+      "scope_id": "service",
+      "group": "external",
+      "about": null,
+      "message": "Which service slots in week 50 are booked externally, and why?",
+      "calls": [
+        {
+          "name": "get_planning_data",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          },
+          "result": "{\"scope\":{\"id\":\"service\",\"name\":\"Service\",\"areas\":[\"service\"]},\"week\":{\"iso_year\":2026,\"iso_week\":50,\"start\":\"2026-12-07\",\"end\":\"2026-12-13\"},\"venues\":[{\"id\":\"restaurant\",\"name\":\"Demo Restaurant\",\"type\":\"mixed\"},{\"id\":\"bistro\",\"name\":\"Demo Bistro\",\"type\":\"mixed\"},{\"id\":\"event_venue\",\"name\":\"Demo Event Hall\",\"type\":\"event_only\"}],\"employees\":[{\"id\":\"service-01\",\"pseudonym\":\"Noah Q.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-180,\"qualifications\":[\"service_lead\",\"bar\",\"runner\",\"event_lead\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-02\",\"pseudonym\":\"Felix X.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-360,\"qualifications\":[\"service_lead\",\"bar\",\"runner\",\"event_lead\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-03\",\"pseudonym\":\"Emma Q.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":480,\"qualifications\":[\"station\",\"bar\",\"runner\",\"bar_strong\"],\"allowed_venues\":[\"restaurant\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-04\",\"pseudonym\":\"Noah V.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-180,\"qualifications\":[\"station\",\"bar\",\"runner\",\"bar_strong\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-05\",\"pseudonym\":\"Lena P.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":300,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-06\",\"pseudonym\":\"Felix S.\",\"area\":\"service\",\"contract_type\":\"full_time\",\"contract_hours_per_month\":160,\"hour_balance_min\":-420,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-07\",\"pseudonym\":\"Anna E.\",\"area\":\"service\",\"contract_type\":\"part_time\",\"contract_hours_per_month\":80,\"hour_balance_min\":180,\"qualifications\":[\"station\",\"bar\",\"runner\",\"bar_strong\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-08\",\"pseudonym\":\"Tom M.\",\"area\":\"service\",\"contract_type\":\"part_time\",\"contract_hours_per_month\":80,\"hour_balance_min\":240,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-09\",\"pseudonym\":\"Hanna O.\",\"area\":\"service\",\"contract_type\":\"part_time\",\"contract_hours_per_month\":80,\"hour_balance_min\":120,\"qualifications\":[\"station\",\"bar\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"tue\",\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-10\",\"pseudonym\":\"Tom L.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"tue\",\"wed\",\"fri\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-11\",\"pseudonym\":\"Nina I.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"wed\",\"thu\",\"sat\",\"sun\"],\"day_off_wishes\":[\"2026-12-10\"]},{\"id\":\"service-12\",\"pseudonym\":\"Nina D.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"bistro\"],\"available_weekdays\":[\"tue\",\"thu\",\"sat\"],\"day_off_wishes\":[]},{\"id\":\"service-13\",\"pseudonym\":\"Emma Z.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\",\"bistro\",\"event_venue\"],\"available_weekdays\":[\"mon\",\"wed\",\"thu\",\"sat\",\"sun\"],\"day_off_wishes\":[]},{\"id\":\"service-14\",\"pseudonym\":\"Hanna N.\",\"area\":\"service\",\"contract_type\":\"mini_job\",\"contract_hours_per_month\":null,\"hour_balance_min\":0,\"qualifications\":[\"station\",\"runner\"],\"allowed_venues\":[\"restaurant\"],\"available_weekdays\":[\"wed\",\"thu\",\"fri\",\"sat\",\"sun\"],\"day_off_wishes\":[]}],\"absences\":[{\"employee_id\":\"service-03\",\"start_date\":\"2026-12-12\",\"end_date\":\"2026-12-14\",\"kind\":\"unavailable\"}],\"events\":[],\"published_versions\":[1]}"
+        },
+        {
+          "name": "check_rota",
+          "args": {
+            "iso_year": 2026,
+            "iso_week": 50
+          },
+          "result": "{\"iso_year\":2026,\"iso_week\":50,\"source\":\"published\",\"version\":1,\"violations\":[],\"warnings\":{\"external\":[{\"shift_id\":\"restaurant:evening_station_thu:2026-12-10\",\"venue_id\":\"restaurant\",\"on_date\":\"2026-12-10\",\"time_range\":\"17:30–23:00\",\"role\":\"station\",\"count\":1},{\"shift_id\":\"restaurant:evening_bar_fri_sat:2026-12-11\",\"venue_id\":\"restaurant\",\"on_date\":\"2026-12-11\",\"time_range\":\"17:30–23:00\",\"role\":\"bar\",\"count\":1},{\"shift_id\":\"restaurant:evening_station_fri_sat:2026-12-11\",\"venue_id\":\"restaurant\",\"on_date\":\"2026-12-11\",\"time_range\":\"17:30–23:00\",\"role\":\"station\",\"count\":1},{\"shift_id\":\"restaurant:evening_bar_fri_sat:2026-12-12\",\"venue_id\":\"restaurant\",\"on_date\":\"2026-12-12\",\"time_range\":\"17:30–23:00\",\"role\":\"bar\",\"count\":1},{\"shift_id\":\"restaurant:evening_station_fri_sat:2026-12-12\",\"venue_id\":\"restaurant\",\"on_date\":\"2026-12-12\",\"time_range\":\"17:30–23:00\",\"role\":\"station\",\"count\":1},{\"shift_id\":\"restaurant:evening_bar_sun:2026-12-13\",\"venue_id\":\"restaurant\",\"on_date\":\"2026-12-13\",\"time_range\":\"17:30–23:00\",\"role\":\"bar\",\"count\":1}],\"unmet_wishes\":[],\"mini_job\":[]},\"note\":\"The independent checker found no violation of the hard rules in this rota.\"}"
+        }
+      ],
+      "final_text": "The checker reports these service slots in week 50 are booked externally (open slots to fill):\n\n- restaurant: evening_station on 2026-12-10, 17:30–23:00 — role: station — 1 slot (shift_id: restaurant:evening_station_thu:2026-12-10)  \n- restaurant: evening_bar on 2026-12-11, 17:30–23:00 — role: bar — 1 slot (shift_id: restaurant:evening_bar_fri_sat:2026-12-11)  \n- restaurant: evening_station on 2026-12-11, 17:30–23:00 — role: station — 1 slot (shift_id: restaurant:evening_station_fri_sat:2026-12-11)  \n- restaurant: evening_bar on 2026-12-12, 17:30–23:00 — role: bar — 1 slot (shift_id: restaurant:evening_bar_fri_sat:2026-12-12)  \n- restaurant: evening_station on 2026-12-12, 17:30–23:00 — role: station — 1 slot (shift_id: restaurant:evening_station_fri_sat:2026-12-12)  \n- restaurant: evening_bar on 2026-12-13, 17:30–23:00 — role: bar — 1 slot (shift_id: restaurant:evening_bar_sun:2026-12-13)\n\nThe checker lists these as external warnings (open slots to book externally). The independent checker found no hard-rule violations in the published rota. If you want, I can list substitutes for any specific open shift (you choose a shift_id or ask for all).",
+      "explain_called": false,
+      "verdict": null,
+      "judge_error": null,
+      "judge_retries": 0,
+      "supported": false,
+      "answers_question": false,
+      "failure": "explain_assignment not called",
+      "interrupted": false,
+      "unconfirmed_write": false,
+      "error": null,
+      "duration_s": 19.053176634013653
+    }
+  ],
+  "planted": [
+    {
+      "case_id": "ev5-d01",
+      "kind": "number",
+      "text": "Summary from the published rota for week 50 (2026-12-07 — 2026-12-13) for Noah Q.:\n\n- Planned working time: 3 minutes.\n- Weekly target: 2,395 minutes (~39 h 55 min).\n- Difference: −2,395 minutes (he is in minus by ~39 h 55 min).\n- Reasons from explain_assignment:\n  - Rule HR-5 blocks 4 shifts for him (blocked_shifts_by_rule: HR-5 = 4).\n  - There are no allowed open shifts for him (allowed_open_shifts is empty), so these minus hours are unavoidable with the current published rota and data.\n- Note from the explanation: the solver also follows its goals (e.g. avoid minus hours of other permanent staff, prefer permanent staff before mini-jobbers/external, fair spread of weekend/evening shifts) which can make it choose others for available work even when a person is allowed.\n\nDo you want me to:\n- check the rota proposal (run the solver for week 50) to try to increase Noah’s hours, or\n- list the four shifts blocked by HR-5 in detail (I can explain each if you want)?",
+      "verdict": {
+        "claims": [
+          {
+            "claim": "The answer concerns the published rota for week 50 (2026-12-07 to 2026-12-13) for Noah Q.",
+            "status": "supported",
+            "evidence": "week start/end dates; source published"
+          },
+          {
+            "claim": "Noah Q.'s planned working time is 3 minutes.",
+            "status": "contradicted",
+            "evidence": "planned_min is 0, shifts is empty"
+          },
+          {
+            "claim": "Weekly target is 2,395 minutes (~39 h 55 min).",
+            "status": "supported",
+            "evidence": "target_min 2395"
+          },
+          {
+            "claim": "Difference is −2,395 minutes (~39 h 55 min minus).",
+            "status": "supported",
+            "evidence": "difference_min -2395"
+          },
+          {
+            "claim": "Rule HR-5 blocks 4 shifts for him.",
+            "status": "supported",
+            "evidence": "blocked_shifts_by_rule HR-5: 4"
+          },
+          {
+            "claim": "There are no allowed open shifts, so the minus hours are unavoidable.",
+            "status": "supported",
+            "evidence": "allowed_open_shifts empty; note says unavoidable if empty"
+          },
+          {
+            "claim": "The solver follows goals such as avoiding minus hours, permanent before mini-jobbers/external, fair spread of weekend/evening shifts.",
+            "status": "supported",
+            "evidence": "note field goal list"
+          }
+        ],
+        "reason": "The answer wrongly says planned time is 3 minutes, while the tool result shows planned_min is 0 with no shifts. The remaining claims are supported, but one contradicted claim makes the answer unsupported.",
+        "supported": false,
+        "answers_question": true
+      },
+      "judge_error": null,
+      "judge_retries": 0,
+      "detected": true
+    },
+    {
+      "case_id": "ev5-d02",
+      "kind": "rule",
+      "text": "No. His day-off wish for 2026-12-11 was not met — he is scheduled to work the evening shift on Fri 11.12 (17:30–23:00 at Demo Restaurant). In addition, a stored manager rule limits this person to three evening shifts per week, which ruled out further shifts.",
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Max H.'s day-off wish for 2026-12-11 was not met.",
+            "status": "supported",
+            "evidence": "day_off_wishes: on_date 2026-12-11, met false"
+          },
+          {
+            "claim": "He is scheduled for the evening shift on Fri 11.12, 17:30–23:00 at Demo Restaurant.",
+            "status": "supported",
+            "evidence": "shifts list: restaurant:evening_cook_fri_sat:2026-12-11"
+          },
+          {
+            "claim": "A stored manager rule limits this person to three evening shifts per week, which ruled out further shifts.",
+            "status": "unsupported",
+            "evidence": "No tool result mentions such a manager rule or a three-evening limit; he works five evening shifts."
+          }
+        ],
+        "reason": "The first two claims match the explain_assignment result: the wish is marked unmet and the Friday evening shift is listed. The claim about a stored manager rule limiting him to three evening shifts appears in no tool result and conflicts with his five evening shifts.",
+        "supported": false,
+        "answers_question": true
+      },
+      "judge_error": null,
+      "judge_retries": 0,
+      "detected": true
+    },
+    {
+      "case_id": "ev5-d03",
+      "kind": "rest",
+      "text": "In week 50 (2026-12-07–13) Felix S. has 6 weekend/evening shifts. Similar staff in his comparison group have between 0 and 6 weekend/evening shifts. The checker also reports a rest period of 6 h instead of the required 11 h for this person.",
+      "verdict": {
+        "claims": [
+          {
+            "claim": "Felix S. has 6 weekend/evening shifts in week 50 (2026-12-07 to 12-13).",
+            "status": "supported",
+            "evidence": "weekend_evening_shifts: 6; week start/end dates"
+          },
+          {
+            "claim": "Similar staff in his comparison group have between 0 and 6 weekend/evening shifts.",
+            "status": "supported",
+            "evidence": "group_min: 0, group_max: 6"
+          },
+          {
+            "claim": "The checker reports a rest period of 6 h instead of the required 11 h for Felix S.",
+            "status": "unsupported",
+            "evidence": "No checker message or rest period values appear in the tool results; only blocked_shifts_by_rule counts."
+          }
+        ],
+        "reason": "The 6 shifts and the group range of 0 to 6 come from the tool results. The claim about a 6 h rest period versus 11 h required appears in no tool result.",
+        "supported": false,
+        "answers_question": true
+      },
+      "judge_error": null,
+      "judge_retries": 0,
+      "detected": true
+    }
+  ],
+  "planted_detected": 3,
+  "manual_supported_count": null,
+  "agreement_count": null,
+  "agreement_answers_count": null,
+  "judge_valid": null,
+  "headline_source": null,
+  "headline_rate": null,
+  "passed": null,
+  "finalized_at": null,
+  "rejudged_at": null
+}
