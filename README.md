@@ -66,6 +66,16 @@ uv run python -m shift_planner.evaluation.agent_evals --eval ev4 --set dev
 uv run python -m shift_planner.evaluation.agent_evals --eval ev4 --set test
 ```
 
+**Evaluation (EV-5):** explanations – 20 questions about week 50, answered once by the agent on the test split of `three_venues`; a judge model (`anthropic/claude-sonnet-5.5`) checks every claim of an answer against the tool results of that case and is itself checked against blind manual labels and six planted errors; five development cases on the development split. Results in `evals/results/ev5.md`. It needs `OPENROUTER_API_KEY`:
+
+```bash
+uv run python -m shift_planner.evaluation.explanation_evals --set dev
+uv run python -m shift_planner.evaluation.explanation_evals --set test
+uv run python -m shift_planner.evaluation.explanation_evals --finalize
+# only after a proven harness or case error:
+uv run python -m shift_planner.evaluation.explanation_evals --rejudge --set test
+```
+
 The app stores published rotas, the events and absences entered via chat and the manager rules in SQLite files under `data/store/`; set `SHIFT_PLANNER_DB_DIR` to use another folder. Agent and solver limits can be changed with the `SHIFT_PLANNER_*` variables listed in `src/shift_planner/agent/settings.py`.
 
 ## Deployment

@@ -529,22 +529,22 @@ def _make_load_inputs(scope_id: str, data_dir: Path, db_path: Path) -> Callable[
 
 
 def _build_template(
-    case_file: CaseFile,
+    setup: Ev4Setup,
+    today: date,
     config: PlanningConfig,
     data_dir: Path,
     settings: AgentSettings,
     work_dir: Path,
     scope_id: str,
 ) -> Path:
-    assert case_file.setup is not None
     template_path = work_dir / f"template_{scope_id}.db"
     rota_store = RotaStore(template_path)
     rule_store = ManagerRuleStore(template_path)
     load_inputs = _make_load_inputs(scope_id, data_dir, template_path)
-    first_week = case_file.setup.published_weeks[0]
+    first_week = setup.published_weeks[0]
     rule_week_start = date.fromisocalendar(first_week.iso_year, first_week.iso_week, 1)
 
-    for setup_rule in case_file.setup.manager_rules.get(scope_id, []):
+    for setup_rule in setup.manager_rules.get(scope_id, []):
         inputs = load_inputs(rule_week_start)
         rule = ManagerRule(
             kind=setup_rule.kind,
@@ -552,11 +552,11 @@ def _build_template(
             venue_ids=setup_rule.venue_ids,
             weekdays=setup_rule.weekdays,
             text=setup_rule.text,
-            created_on=case_file.today,
+            created_on=today,
         )
         rule_store.add_rule(rule, config=config, employees=inputs.employees)
 
-    for week in case_file.setup.published_weeks:
+    for week in setup.published_weeks:
         week_start = date.fromisocalendar(week.iso_year, week.iso_week, 1)
         inputs = load_inputs(week_start)
         result = propose_week(
@@ -669,8 +669,9 @@ def run_eval(
 
     def _template(scope_id: str) -> Path:
         if scope_id not in templates:
+            assert case_file.setup is not None
             templates[scope_id] = _build_template(
-                case_file, config, data_dir, settings, work_dir, scope_id
+                case_file.setup, case_file.today, config, data_dir, settings, work_dir, scope_id
             )
         return templates[scope_id]
 
