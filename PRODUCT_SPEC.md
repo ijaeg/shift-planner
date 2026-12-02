@@ -33,54 +33,54 @@ Questions ("Why does Anna work three weekends?") go through `explain_assignment`
 | Term | Meaning in this project |
 |---|---|
 | Agent | An LLM that works in a loop: it reads the manager's message, decides which tool to call, reads the tool result and either calls the next tool or answers. Built with LangChain (FR-1, D-26). |
-| LLM | Large language model; here a model from OpenRouter (default `openai/gpt-5-mini`). It understands and writes language, but it never decides whether a rota is legal. |
-| OpenRouter | A service that gives access to models of many providers through one API. The app only uses providers without data retention (ZDR, D-26). |
-| Tool | A Python function the agent may call, with a typed list of arguments (schema). The tools are listed in FR-2. |
-| Human-in-the-loop | Every change to stored data needs the manager's click on Confirm; the agent can only prepare changes (FR-3, NFR-5). |
-| Pending change | A prepared change that waits for the manager's decision: a proposed rota, a re-plan or an allowed swap (Confirm/Reject above the grid). Events, absences and manager rules are confirmed in a box in the chat. |
-| Solver | The part that computes the rota. It treats the hard rules as conditions that must hold and searches for the assignment of staff to shifts that is best for the soft goals. |
-| OR-Tools, CP-SAT | OR-Tools is Google's open-source library for optimisation problems; CP-SAT is its constraint solver. It searches through possible assignments, finds one that meets every constraint and is best for a goal, and can prove that no such assignment exists. |
-| Constraint | A condition the result must meet, e.g. "at least 11 h rest between two working days". Every hard rule becomes one or more constraints. |
-| Staged optimisation | The soft goals are improved one after another in priority order: first the best value for SG-1, then the best value for the next goal without making SG-1 worse, and so on (FR-6). |
-| Stage value | The number the solver minimises in one stage, e.g. for SG-4 the number of unmet day-off wishes. |
-| Optimal plan, good plan | Optimal: the solver proved that no better rota exists for the goals. Good: the time limit (30 s) ended the search before that proof; the rota still meets every hard rule (NFR-7). |
-| Infeasible, infeasibility core | Infeasible: no rota meets all hard rules at once. The infeasibility core is the set of rule groups and fixed assignments that together cause this; the agent reports them (FR-7, S-4). |
+| Area, role | Area: kitchen, service or dishwashing. Role: the job in a shift, e.g. cook, service lead, bar (§4). |
 | Assumption literal | A switch per rule group in phase 2 of the solver: CP-SAT reports which switches cannot all be on together, which yields the infeasibility core (FR-7). |
 | Checker | Plain Python code, written separately from the solver and without solver code, that checks a rota or a swap against all hard rules and lists every violation with its rule ID (FR-8). Two independent implementations must agree. |
-| Greedy baseline | A simple comparison planner without optimisation: it fills slot after slot by a rule of thumb (FR-9). EV-2 compares the solver's rotas with its rotas. |
-| Hard rule | A rule every rota must meet without exception (§5.1), e.g. the Working Hours Act. |
-| Soft goal | A goal the solver optimises as far as the hard rules allow (§5.2), e.g. few minus hours, fair weekends. |
-| Working Hours Act (ArbZG) | German law on daily working time, breaks and rest periods. Its limits are values in the labour-law profile of the config (HR-8). |
-| Labour-law profile | The section of the config with the legal limits: daily maximum, rest period, breaks, mini-job cap (§4, FR-20). |
-| Venue | A location of the business: restaurant, bistro or event venue, defined in the config. |
-| Area, role | Area: kitchen, service or dishwashing. Role: the job in a shift, e.g. cook, service lead, bar (§4). |
-| Planning scope | The areas that are planned together as one rota, e.g. "Service" or "Kitchen + dishwashing". The manager selects it in the sidebar (FR-21). |
-| Shift, shift template, slot | A shift is a working period at a venue on a date (e.g. Fri 17:30–23:00, service). Shift templates in the config define the regular shifts per weekday. A shift with headcount 3 has three slots; each slot is filled by one person or the external placeholder. |
-| Split shift | Two shifts of one person on the same day with a gap, e.g. 12:00–15:00 and 17:30–22:00 (HR-7). |
-| External placeholder ("book external") | Marks a slot no internal person can fill; the manager books agency staff for it (HR-1). Agency staff are never employee records. |
-| Rota, proposed, published, version | The weekly plan for one planning scope. Proposed: computed but not confirmed (only in the session). Published: confirmed and stored. Each confirmed re-plan becomes the next version of that week. |
-| Re-plan | A new version of a published rota after a change (absence, accepted substitute, swap, new rule) that keeps all unaffected assignments (FR-22). |
-| Substitute | A person who can take over a slot after an absence; the tool lists candidates in a fixed order, the manager asks them (S-2). |
-| Swap, takeover | Two people exchange shifts; in a takeover one person only takes over shifts of the other (S-6, D-42). |
-| Manager rule | A lasting rule for one person that the manager gives in the chat, e.g. "no split shifts"; stored and applied to all later rotas (S-5, HR-10). |
-| Contract hours, hour balance, minus hours | Contract hours: hours per month in the employment contract. Hour balance: plus or minus hours from the hour account. Minus hours: contract hours that were not scheduled; permanent staff are paid for them anyway (SG-1). |
-| Mini-job, mini-job cap | A marginal job with a legal monthly earnings limit; the solver keeps each mini-jobber's weekly earnings below the weekly share of that limit (HR-9). |
-| ISO week | Week from Monday to Sunday, numbered by ISO 8601; e.g. week 50 of 2026 is 7–13 Dec. |
+| CI, ruff, mypy, pytest, Playwright | CI runs automatic checks on every pull request: ruff (code style), mypy (types), pytest (tests), Playwright (tests in a real browser) (NFR-8). |
 | Config | YAML file per business with venues, areas, roles, shift templates and the labour-law profile; validated with Pydantic at start-up. Two sample configs exist (FR-14). |
-| Pydantic | Python library that checks data against a declared structure (config, tool arguments). |
-| Store | The SQLite database file of the app with published rotas, events and absences entered in the chat, and manager rules (FR-10, D-22). |
+| Constraint | A condition the result must meet, e.g. "at least 11 h rest between two working days". Every hard rule becomes one or more constraints. |
+| Contract hours, hour balance, minus hours | Contract hours: hours per month in the employment contract. Hour balance: plus or minus hours from the hour account. Minus hours: contract hours that were not scheduled; permanent staff are paid for them anyway (SG-1). |
 | Data source, ports and adapters | The core reads staff, absences and events through interfaces (ports); an adapter connects a concrete source, e.g. the generated files. A different source needs only a new adapter (FR-11). |
-| Generator, sample data, pseudonym | A script produces fictional staff and absences from fixed settings; names are invented pseudonyms (FR-13, §9). |
 | Development and test split | Two separately generated datasets: development data for building and tuning, test data only for the final evaluation run (§10). |
 | Evaluation (EV) | A measurement with a fixed test set and a target value, decided before the run (§10). |
-| LLM-as-a-judge | A second LLM that grades the agent's answers against fixed criteria; it is itself checked against manual labels and planted errors (EV-5). |
-| Scripted model | A stand-in for the LLM that replays prepared answers, so tests run without an API key and give the same result every time (NFR-8). |
-| Prompt injection, input screening | Prompt injection: a message that tries to make the agent ignore its instructions. Input screening checks every message first with Llama Prompt Guard 2 (a small classifier model, run locally), then with a small LLM (NFR-3, D-38, D-41). |
-| Middleware | Code that runs before or after the agent's model calls; the input screening runs as middleware on every new message. |
+| External placeholder ("book external") | Marks a slot no internal person can fill; the manager books agency staff for it (HR-1). Agency staff are never employee records. |
+| Generator, sample data, pseudonym | A script produces fictional staff and absences from fixed settings; names are invented pseudonyms (FR-13, §9). |
+| Greedy baseline | A simple comparison planner without optimisation: it fills slot after slot by a rule of thumb (FR-9). EV-2 compares the solver's rotas with its rotas. |
+| Hard rule | A rule every rota must meet without exception (§5.1), e.g. the Working Hours Act. |
+| Human-in-the-loop | Every change to stored data needs the manager's click on Confirm; the agent can only prepare changes (FR-3, NFR-5). |
+| Infeasible, infeasibility core | Infeasible: no rota meets all hard rules at once. The infeasibility core is the set of rule groups and fixed assignments that together cause this; the agent reports them (FR-7, S-4). |
+| ISO week | Week from Monday to Sunday, numbered by ISO 8601; e.g. week 50 of 2026 is 7–13 Dec. |
+| Labour-law profile | The section of the config with the legal limits: daily maximum, rest period, breaks, mini-job cap (§4, FR-20). |
 | LangChain, LangGraph | Python libraries for building LLM agents; LangGraph provides the pause for confirmation (interrupt) and the conversation memory. |
 | LangSmith, trace | LangSmith records every model request and tool call (a trace) with latency, tokens and cost (NFR-2). |
+| LLM | Large language model; here a model from OpenRouter (default `openai/gpt-5-mini`). It understands and writes language, but it never decides whether a rota is legal. |
+| LLM-as-a-judge | A second LLM that grades the agent's answers against fixed criteria; it is itself checked against manual labels and planted errors (EV-5). |
+| Manager rule | A lasting rule for one person that the manager gives in the chat, e.g. "no split shifts"; stored and applied to all later rotas (S-5, HR-10). |
+| Middleware | Code that runs before or after the agent's model calls; the input screening runs as middleware on every new message. |
+| Mini-job, mini-job cap | A marginal job with a legal monthly earnings limit; the solver keeps each mini-jobber's weekly earnings below the weekly share of that limit (HR-9). |
+| OpenRouter | A service that gives access to models of many providers through one API. The app only uses providers without data retention (ZDR, D-26). |
+| Optimal plan, good plan | Optimal: the solver proved that no better rota exists for the goals. Good: the time limit (30 s) ended the search before that proof; the rota still meets every hard rule (NFR-7). |
+| OR-Tools, CP-SAT | OR-Tools is Google's open-source library for optimisation problems; CP-SAT is its constraint solver. It searches through possible assignments, finds one that meets every constraint and is best for a goal, and can prove that no such assignment exists. |
+| Pending change | A prepared change that waits for the manager's decision: a proposed rota, a re-plan or an allowed swap (Confirm/Reject above the grid). Events, absences and manager rules are confirmed in a box in the chat. |
+| Planning scope | The areas that are planned together as one rota, e.g. "Service" or "Kitchen + dishwashing". The manager selects it in the sidebar (FR-21). |
+| Prompt injection, input screening | Prompt injection: a message that tries to make the agent ignore its instructions. Input screening checks every message first with Llama Prompt Guard 2 (a small classifier model, run locally), then with a small LLM (NFR-3, D-38, D-41). |
+| Pydantic | Python library that checks data against a declared structure (config, tool arguments). |
+| Re-plan | A new version of a published rota after a change (absence, accepted substitute, swap, new rule) that keeps all unaffected assignments (FR-22). |
+| Rota, proposed, published, version | The weekly plan for one planning scope. Proposed: computed but not confirmed (only in the session). Published: confirmed and stored. Each confirmed re-plan becomes the next version of that week. |
+| Scripted model | A stand-in for the LLM that replays prepared answers, so tests run without an API key and give the same result every time (NFR-8). |
+| Shift, shift template, slot | A shift is a working period at a venue on a date (e.g. Fri 17:30–23:00, service). Shift templates in the config define the regular shifts per weekday. A shift with headcount 3 has three slots; each slot is filled by one person or the external placeholder. |
+| Soft goal | A goal the solver optimises as far as the hard rules allow (§5.2), e.g. few minus hours, fair weekends. |
+| Solver | The part that computes the rota. It treats the hard rules as conditions that must hold and searches for the assignment of staff to shifts that is best for the soft goals. |
+| Split shift | Two shifts of one person on the same day with a gap, e.g. 12:00–15:00 and 17:30–22:00 (HR-7). |
+| Stage value | The number the solver minimises in one stage, e.g. for SG-4 the number of unmet day-off wishes. |
+| Staged optimisation | The soft goals are improved one after another in priority order: first the best value for SG-1, then the best value for the next goal without making SG-1 worse, and so on (FR-6). |
+| Store | The SQLite database file of the app with published rotas, events and absences entered in the chat, and manager rules (FR-10, D-22). |
 | Streamlit, Streamlit Community Cloud | Streamlit: Python framework for the web app. Community Cloud: its hosting platform, where the app runs as a private app (NFR-1). |
-| CI, ruff, mypy, pytest, Playwright | CI runs automatic checks on every pull request: ruff (code style), mypy (types), pytest (tests), Playwright (tests in a real browser) (NFR-8). |
+| Substitute | A person who can take over a slot after an absence; the tool lists candidates in a fixed order, the manager asks them (S-2). |
+| Swap, takeover | Two people exchange shifts; in a takeover one person only takes over shifts of the other (S-6, D-42). |
+| Tool | A Python function the agent may call, with a typed list of arguments (schema). The tools are listed in FR-2. |
+| Venue | A location of the business: restaurant, bistro or event venue, defined in the config. |
+| Working Hours Act (ArbZG) | German law on daily working time, breaks and rest periods. Its limits are values in the labour-law profile of the config (HR-8). |
 
 ## 2. Problem and users
 
