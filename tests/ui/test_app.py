@@ -17,6 +17,18 @@ from shift_planner.domain.staff import Absence
 from shift_planner.memory import ManagerRuleStore
 from shift_planner.solver.solve import SolveStatus, solve_week
 from shift_planner.store import AbsenceStore, EventStore, RotaStore
+from shift_planner.ui.help_texts import (
+    CONFIG_HELP,
+    CONFIRM_PENDING_HELP,
+    GRID_CAPTION,
+    PLAN_STATUS_CAPTION,
+    REJECT_PENDING_HELP,
+    SCOPE_HELP,
+    WARNINGS_CAPTION,
+    WEEK_HELP,
+    config_label,
+    no_rota_message,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 APP_PATH = REPO_ROOT / "src" / "shift_planner" / "ui" / "app.py"
@@ -1091,3 +1103,78 @@ def test_app_chat_shows_a_screening_model_load_error(
     )
     assert len(at.chat_message) == 0
     assert "agent" not in at.session_state
+
+
+# --- UX-11, D-46: in-app help ----------------------------------------------------
+
+
+def test_app_sidebar_has_how_to_use_expander(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    at = AppTest.from_file(str(APP_PATH))
+    at.run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert "How to use" in [expander.label for expander in at.sidebar.expander]
+    assert any("What the assistant does not do" in md.value for md in at.sidebar.markdown)
+
+
+def test_app_sidebar_selector_help_texts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    at = AppTest.from_file(str(APP_PATH))
+    at.run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    config_box = at.get_by_key("config")
+    assert config_box.proto.help == CONFIG_HELP
+    assert [config_label(option) for option in config_box.options] == [
+        "Single venue",
+        "Three venues",
+    ]
+
+    config_box.select("three_venues").run(timeout=60)
+    assert not at.exception
+    assert at.get_by_key("config").value == "three_venues"
+    assert at.get_by_key("scope").proto.help == SCOPE_HELP
+    assert at.get_by_key("week").proto.help == WEEK_HELP
+
+
+def test_app_no_rota_message_includes_iso_week(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    at = _run_to_service_week_from_base(tmp_path)
+
+    assert not at.exception
+    assert not at.error
+    assert any(info.value == no_rota_message(BASE_WEEK.isocalendar().week) for info in at.info)
+
+
+def test_app_plan_week_shows_help_captions_and_tooltips(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    config = load_config(REPO_ROOT / "config" / "three_venues.yaml")
+    event_store = EventStore(tmp_path / "three_venues.db")
+    for event in _three_venues_events():
+        event_store.add_event(event, config=config)
+
+    at = _run_to_service_week(tmp_path)
+    at.get_by_key("plan_week").click().run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    captions = [caption.value for caption in at.caption]
+    assert PLAN_STATUS_CAPTION in captions
+    assert GRID_CAPTION in captions
+    assert WARNINGS_CAPTION in captions
+    assert at.get_by_key("confirm_pending").proto.help == CONFIRM_PENDING_HELP
+    assert at.get_by_key("reject_pending").proto.help == REJECT_PENDING_HELP
+
+
+def test_config_label() -> None:
+    assert config_label("three_venues") == "Three venues"
+    assert config_label("single_venue") == "Single venue"

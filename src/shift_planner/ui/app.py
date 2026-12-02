@@ -91,6 +91,29 @@ from shift_planner.ui.grid import (
     plan_status_label,
     summarize_rota,
 )
+from shift_planner.ui.help_texts import (
+    CHAT_CAPTION,
+    CONFIG_HELP,
+    CONFIRM_INPUT_HELP,
+    CONFIRM_PENDING_HELP,
+    DEVELOPER_CAPTION,
+    DOWNLOAD_PDF_HELP,
+    GRID_CAPTION,
+    HOW_TO_USE,
+    HOW_TO_USE_TITLE,
+    MANAGER_RULES_CAPTION,
+    NEW_CHAT_HELP,
+    PLAN_STATUS_CAPTION,
+    PLAN_WEEK_HELP,
+    REJECT_INPUT_HELP,
+    REJECT_PENDING_HELP,
+    REPLAN_WEEK_HELP,
+    SCOPE_HELP,
+    WARNINGS_CAPTION,
+    WEEK_HELP,
+    config_label,
+    no_rota_message,
+)
 from shift_planner.ui.pdf import RotaExportError, build_rota_pdf, rota_pdf_filename
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -191,6 +214,7 @@ def _render_warnings(warnings: RotaWarnings, config: PlanningConfig) -> None:
     venues_by_id = {venue.id: venue for venue in config.venues}
     with st.container(border=True):
         st.markdown("**Warnings**")
+        st.caption(WARNINGS_CAPTION)
 
         st.markdown("External – book")
         if warnings.external:
@@ -320,9 +344,14 @@ def _render_pending_panel(
         confirm_disabled = pending.base_version is not None and not pending.changes
         confirm_col, reject_col, _spacer_col = st.columns([1, 1, 6])
         with confirm_col:
-            confirm_clicked = st.button("Confirm", key="confirm_pending", disabled=confirm_disabled)
+            confirm_clicked = st.button(
+                "Confirm",
+                key="confirm_pending",
+                disabled=confirm_disabled,
+                help=CONFIRM_PENDING_HELP,
+            )
         with reject_col:
-            reject_clicked = st.button("Reject", key="reject_pending")
+            reject_clicked = st.button("Reject", key="reject_pending", help=REJECT_PENDING_HELP)
 
     if confirm_clicked:
         try:
@@ -370,11 +399,12 @@ def _render_rota(config: PlanningConfig, stem: str, scope_id: str, week_start: d
         solve_status = None
 
     if rota is None:
-        st.info("No rota for this week yet. Use 'Plan week' in the developer section.")
+        st.info(no_rota_message(week_start.isocalendar().week))
         return
 
     swap = pending is not None and pending.kind == PendingChangeKind.swap
     st.markdown(f"### {plan_status_label(rota.status, rota.version, solve_status, swap=swap)}")
+    st.caption(PLAN_STATUS_CAPTION)
 
     if pending is None:
         try:
@@ -388,8 +418,10 @@ def _render_rota(config: PlanningConfig, stem: str, scope_id: str, week_start: d
                 file_name=rota_pdf_filename(stem, rota),
                 mime="application/pdf",
                 key="download_pdf",
+                help=DOWNLOAD_PDF_HELP,
             )
 
+    st.caption(GRID_CAPTION)
     tabs = st.tabs([venue.name for venue in config.venues])
     for tab, venue in zip(tabs, config.venues, strict=True):
         with tab:
@@ -410,6 +442,7 @@ def _render_manager_rules(config: PlanningConfig, stem: str, scope_id: str) -> N
         scope_id,
     )
     with st.expander(f"Manager rules ({len(views)})"):
+        st.caption(MANAGER_RULES_CAPTION)
         if not views:
             st.caption("No manager rules for this planning scope.")
         for view in views:
@@ -500,6 +533,7 @@ def _finish_turn(error: str | None, created: list[PendingChange], stem: str, sco
 
 def _render_chat(config: PlanningConfig, stem: str, scope_id: str, settings: AgentSettings) -> None:
     st.markdown("### Chat")
+    st.caption(CHAT_CAPTION)
     thread_id = _thread_id(stem, scope_id)
 
     agent = st.session_state.get("agent")
@@ -529,9 +563,9 @@ def _render_chat(config: PlanningConfig, stem: str, scope_id: str, settings: Age
                 st.markdown(confirmation.confirmation.text)
             confirm_col, reject_col = st.columns(2)
             with confirm_col:
-                confirm_clicked = st.button("Confirm", key="confirm_input")
+                confirm_clicked = st.button("Confirm", key="confirm_input", help=CONFIRM_INPUT_HELP)
             with reject_col:
-                reject_clicked = st.button("Reject", key="reject_input")
+                reject_clicked = st.button("Reject", key="reject_input", help=REJECT_INPUT_HELP)
 
         if confirm_clicked or reject_clicked:
             created: list[PendingChange] = []
@@ -542,7 +576,7 @@ def _render_chat(config: PlanningConfig, stem: str, scope_id: str, settings: Age
                 )
             _finish_turn(error, created, stem, scope_id)
 
-    if st.button("New chat", key="new_chat", disabled=not items):
+    if st.button("New chat", key="new_chat", disabled=not items, help=NEW_CHAT_HELP):
         current = st.session_state["chat_generations"].get((stem, scope_id), 0)
         st.session_state["chat_generations"][(stem, scope_id)] = current + 1
         st.rerun()
@@ -590,7 +624,12 @@ def main() -> None:
     replan_clicked = False
 
     with st.sidebar:
-        stem = st.selectbox("Config", _configs(), key="config")
+        with st.expander(HOW_TO_USE_TITLE):
+            st.markdown(HOW_TO_USE)
+
+        stem = st.selectbox(
+            "Config", _configs(), key="config", format_func=config_label, help=CONFIG_HELP
+        )
 
         try:
             config = load_config(CONFIG_DIR / f"{stem}.yaml")
@@ -599,10 +638,12 @@ def main() -> None:
 
         if config is not None:
             scope_name_to_id = {scope.name: scope.id for scope in config.planning_scopes}
-            chosen_scope_name = st.selectbox("Scope", list(scope_name_to_id), key="scope")
+            chosen_scope_name = st.selectbox(
+                "Scope", list(scope_name_to_id), key="scope", help=SCOPE_HELP
+            )
             scope_id = scope_name_to_id[chosen_scope_name]
 
-        chosen_week = st.date_input("Week", key="week")
+        chosen_week = st.date_input("Week", key="week", help=WEEK_HELP)
         if isinstance(chosen_week, date):
             week_start = _week_start_of(chosen_week)
         week_end = week_start + timedelta(days=6)
@@ -618,6 +659,7 @@ def main() -> None:
                 st.error(str(exc))
 
         with st.expander("Developer"):
+            st.caption(DEVELOPER_CAPTION)
             try:
                 settings = load_agent_settings()
             except AgentConfigError as exc:
@@ -633,11 +675,13 @@ def main() -> None:
                 "Plan week (solver only, no agent)",
                 key="plan_week",
                 disabled=bool(published_versions),
+                help=PLAN_WEEK_HELP,
             )
             replan_clicked = st.button(
                 "Replan week (solver only, no agent)",
                 key="replan_week",
                 disabled=not published_versions,
+                help=REPLAN_WEEK_HELP,
             )
 
     if plan_clicked and config is not None and scope_id is not None and settings is not None:

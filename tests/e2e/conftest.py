@@ -156,7 +156,7 @@ def _select_combobox(page: Page, key: str, option_name: str, attempts: int = 20)
 def open_service_scope(page: Page, base_url: str) -> None:
     page.goto(base_url)
     expect(page.locator(".st-key-config").get_by_role("combobox")).to_be_visible()
-    _select_combobox(page, "config", "three_venues")
+    _select_combobox(page, "config", "Three venues")
     _select_combobox(page, "scope", "Service")
 
 

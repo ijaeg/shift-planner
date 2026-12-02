@@ -24,6 +24,8 @@ Start the app:
 uv run streamlit run src/shift_planner/ui/app.py
 ```
 
+The sidebar section "How to use" explains the app; the tooltips (?) next to the controls explain each one.
+
 Run the same checks as CI (the tests need no API key):
 
 ```bash
