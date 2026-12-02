@@ -152,24 +152,26 @@ Each scenario lists its acceptance criteria (AC). ACs become automated tests or 
 
 ## 4. Domain model
 
+The entities are listed from the basics to the result: venues and organisation, staff, work demand, rules, and finally the rota that combines them.
+
 | Entity | Content |
 |---|---|
 | Venue | Name, type, opening hours per weekday. Defined in a config file (YAML), validated with Pydantic at start-up. No venue names in code, prompts or tool schemas. |
 | Venue type | `fixed_hours`, `event_only`, or `mixed` (fixed hours plus events). |
-| Shift template | Per venue and weekday: start, end, area, role, headcount, optional required qualification (e.g. `bar_strong` for HR-5). Staggered starts allowed (e.g. service at 10:00, 11:30, 12:00). Shifts may end after midnight. |
-| Split shift | Two shifts of the same person on the same day (typically 12:00–15:00 and 17:30–22:00). |
 | Area | `kitchen`, `service`, `dishwashing`. Substitution only within an area. Each area lists its roles in the config. |
-| Planning scope | Named group of areas planned together as one rota, e.g. service, or kitchen plus dishwashing. Defined in the config. |
 | Role | Kitchen: head chef, cook. Service: service lead, station, bar/counter, runner. Dishwashing: dishwasher. |
-| Qualification | Roles a person may fill, plus `bar_strong` (bar on peak evenings). |
-| Demand | Headcount per venue, shift and role; higher on peak days (Thu–Sun evenings). Events: per area either one staff per configured number of guests (rounded up) or a fixed headcount, each area in its configured event role, plus 1 lead holding the `event_lead` qualification (D-17). |
-| Event | Venue, date, start, end, guest count, type. Entered via chat. |
+| Planning scope | Named group of areas planned together as one rota, e.g. service, or kitchen plus dishwashing. Defined in the config. |
 | Employee | Pseudonym, area, qualifications, allowed venues, contract type, contract hours per month, hour balance from the hour account, availability pattern, wishes, hourly wage (mini-jobbers, for HR-9). |
 | Contract type | `full_time`, `part_time`, `mini_job`; `external` (agency, no hour account, last resort). `external` is never an employee record; agency staff appear only as the HR-1 placeholder (D-15). |
+| Qualification | Roles a person may fill, plus `bar_strong` (bar on peak evenings). |
 | Absence | Employee, date range, kind (`holiday`, `unavailable`). Sick notes are stored only as `unavailable`. |
+| Shift template | Per venue and weekday: start, end, area, role, headcount, optional required qualification (e.g. `bar_strong` for HR-5). Staggered starts allowed (e.g. service at 10:00, 11:30, 12:00). Shifts may end after midnight. |
+| Split shift | Two shifts of the same person on the same day (typically 12:00–15:00 and 17:30–22:00). |
+| Demand | Headcount per venue, shift and role; higher on peak days (Thu–Sun evenings). Events: per area either one staff per configured number of guests (rounded up) or a fixed headcount, each area in its configured event role, plus 1 lead holding the `event_lead` qualification (D-17). |
+| Event | Venue, date, start, end, guest count, type. Entered via chat. |
+| Labour-law profile | Config section with the legal limits used by HR-7 to HR-9: daily maximum, rest period, breaks, mini-job cap, and deviations permitted by the hospitality collective agreement (e.g. shortened rest with compensation, longer daily hours with a balancing period). **(verify)** |
 | Manager rule | Structured constraint from S-5, with the original instruction text and creation date. |
 | Rota | Assignments (employee, venue, date, shift, role) for one week and one planning scope, status `proposed` or `published`, version. Each assignment fills one slot of a shift; an empty slot is assigned to the external placeholder (HR-1). |
-| Labour-law profile | Config section with the legal limits used by HR-7 to HR-9: daily maximum, rest period, breaks, mini-job cap, and deviations permitted by the hospitality collective agreement (e.g. shortened rest with compensation, longer daily hours with a balancing period). **(verify)** |
 
 ## 5. Rules
 
