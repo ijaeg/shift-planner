@@ -1,0 +1,15 @@
+{
+  "plan_a": "solver",
+  "plan_b": "greedy",
+  "config": "three_venues",
+  "scope_id": "service",
+  "iso_year": 2026,
+  "iso_week": 50,
+  "split": "test",
+  "solver_status": "optimal",
+  "time_limit_s": 30.0,
+  "num_workers": 8,
+  "random_seed": 0,
+  "external_slots_a": 10,
+  "external_slots_b": 4
+}
