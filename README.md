@@ -78,6 +78,12 @@ uv run python -m shift_planner.evaluation.explanation_evals --finalize
 uv run python -m shift_planner.evaluation.explanation_evals --rejudge --set test
 ```
 
+**User-test material (EV-7):** two neutral PDFs of the same week (EV-2 week, Service) planned by the solver and by the greedy baseline, for a blind comparison by the domain expert; the assignment is stored in `evals/ev7/ev7_key.json`:
+
+```bash
+uv run python -m shift_planner.evaluation.ev7_material --plan-a solver
+```
+
 The app stores published rotas, the events and absences entered via chat and the manager rules in SQLite files under `data/store/`; set `SHIFT_PLANNER_DB_DIR` to use another folder. Agent and solver limits can be changed with the `SHIFT_PLANNER_*` variables listed in `src/shift_planner/agent/settings.py`.
 
 ## Deployment
