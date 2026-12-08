@@ -20,6 +20,7 @@ the box in the chat; rotas and swaps in the panel above the rota.
 
 **What you can ask** (replace the parts in brackets)
 - Plan a week: *Plan week [n]. [Day]: event at [venue], [start] to [end], [guests] guests.*
+  Staff shifts use the event times, so include clean-up: guests until 01:00 → *to 02:00*.
 - Absence and substitutes: *[name] is unavailable on [day].* · *[name] accepted the shift.*
 - Explanations: *Why does [name] work on [day]?* · *Why does [name] have minus hours?*
 - Lasting rules: *[name] does no split shifts.* · *[name] works only in [venue].*
@@ -65,6 +66,11 @@ MANAGER_RULES_CAPTION = (
 CHAT_CAPTION = "Write in English. Each 'Tool: …' line shows a step the assistant took."
 DEVELOPER_CAPTION = "For developers: the assistant's limits, and solver runs without the assistant."
 
+EVENT_TIMES_CAPTION = (
+    "Staff shifts for the event use these times. "
+    "Include clean-up, e.g. guests until 01:00 → enter 02:00."
+)
+
 DOWNLOAD_PDF_HELP = "The published rota as a PDF: one A4 page per venue, without external slots."
 CONFIRM_PENDING_HELP = (
     "Store this change as the next published version. The rota is checked against "
@@ -91,6 +97,19 @@ REPLAN_WEEK_HELP = (
 
 def no_rota_message(iso_week: int) -> str:
     return f'No rota for this week yet. Ask the assistant in the chat, e.g. "Plan week {iso_week}."'
+
+
+def pending_notice(iso_week: int, *, shown: bool) -> str:
+    """Chat-column notice for an open proposal; `shown` is True when the rota shows its week."""
+    if shown:
+        return (
+            f"A proposal for week {iso_week} is waiting. "
+            "Confirm or reject it in the panel above the rota."
+        )
+    return (
+        f"A proposal for week {iso_week} is waiting. "
+        f"Select week {iso_week} to confirm or reject it in the panel above the rota."
+    )
 
 
 def config_label(stem: str) -> str:
