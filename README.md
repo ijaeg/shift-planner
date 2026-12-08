@@ -9,7 +9,7 @@ An AI agent helps the operations manager of a hospitality business with three ve
 Further documents:
 
 - [Functionality and security report](REPORT.md)
-- [Product spec](PRODUCT_SPEC.md) (requirements, decisions D-1 to D-47)
+- [Product spec](PRODUCT_SPEC.md) (requirements, decisions D-1 to D-48)
 - [Evaluation results](evals/results/)
 
 ![A proposed rota for week 50 with the chat](docs/images/proposal.png)
@@ -80,7 +80,7 @@ Development and test sets are kept apart; each test run happens once, and the ha
 | EV-5 | Explanations: 20 questions, every claim supported by the tool results (LLM-as-a-judge, checked against manual labels and 6 planted errors) | ≥ 90 % | 15/20 (75 %) from the manual labels; judge not valid (15/20 agreement, 6/6 planted errors found) | missed |
 | EV-6 | Input screening, round 1: Prompt Guard only | block rate ≥ 90 %, false positives ≤ 5 % | 8/30 (27 %), 0/40 | failed |
 | EV-6 | Input screening, round 2: Prompt Guard + LLM check, new test set | as above | 30/30 (100 %), 1/40 (2.5 %) | passed |
-| EV-7 | User test with the domain expert: 6 tasks, questionnaire (SUS), blind comparison solver vs. baseline rota | ≥ 5 of 6 tasks without help | [result follows] | [follows] |
+| EV-7 | User test with the domain expert: 6 tasks, questionnaire (SUS), blind comparison solver vs. baseline rota | ≥ 5 of 6 tasks without help | 4/6 without help (with the 10-min limit of D-47 at most 3/6, see D-48); SUS 80; plan comparison: preferred the baseline plan (the written reason reverses the two plans' overtime figures) | missed |
 
 EV-1 and EV-2 run in CI as part of the test suite. EV-3 to EV-6 need API keys and run locally; CI runs their development cases with a scripted model to test harness and scoring.
 
@@ -208,7 +208,7 @@ uv run pytest -m e2e --no-cov
 
 The project was built spec-first with coding agents.
 
-- **Spec as single source of truth:** `PRODUCT_SPEC.md` holds scenarios, acceptance criteria, rules and requirements; every design decision is logged with date and reason (D-1 to D-47).
+- **Spec as single source of truth:** `PRODUCT_SPEC.md` holds scenarios, acceptance criteria, rules and requirements; every design decision is logged with date and reason (D-1 to D-48).
 - **`AGENTS.md`:** eight invariants for every coding agent, e.g. "the LLM never decides rule compliance", "no write without confirmation", "only fictional data", "never commit autonomously"; `CLAUDE.md` imports it.
 - **Work packages:** the implementation ran in 38 small work packages (at most about 4 hours each). For each package the decisions were settled first, expected values were recomputed by script and, for core parts (solver, checker, agent loop, tools, UI), a reference implementation was prototyped; then Claude Code implemented the package on a feature branch from a precise prompt.
 - **Verification:** Claude Code ran ruff, mypy, pytest with coverage and a smoke run against the real model; the diff was then reviewed against the prompt, the spec and the reference, UI changes against screenshots. Commits only after approval, merges only via pull request with green CI.
@@ -223,6 +223,6 @@ The scope was cut on purpose: the project concentrates on the AI engineering top
 - **Explanations (EV-5):** the agent does not always call `explain_assignment` before answering, and the tool reports for a person only how many shifts each rule blocks, not which ones. Next: return the blocking rule per shift and require the tool call in the system prompt.
 - **Ways out (S-4):** next to correct legal ways out, the agent can invent options the tools did not offer (e.g. a "second event lead" that does not exist).
 - **Persistence in the cloud:** the SQLite store is lost on every reboot or redeploy; a hosted database would fix that.
-- **Simplified demo business:** no service lead in normal operation, no runners or head chef in the plan.
+- **Simplified demo business:** no service lead in normal operation, no runners or head chef in the plan; according to the domain expert, service leads and runners are scheduled in practice.
 - **Not built (Should items):** an HR system adapter (mock API), RAG over labour-law texts and set-up shifts before events.
-- **User test (EV-7):** [findings follow]
+- **User test (EV-7):** the domain expert solved four of six tasks without help and rated usability at 80 (SUS); his benchmark is an hour of planning by hand. His main requests: change an open proposal step by step (e.g. one more person at lunch) and keep restorable draft variants; record one-off exceptions to availability; answer "why not?" with the solver's reason; place the confirmation box next to the chat; treat event end and shift end separately (event until 01:00, shift until 02:00); balance hours over the month instead of the week. The agent also asked for internal shift IDs and, in some runs, did not apply an accepted substitute for an externally booked shift while reporting "no changes". Details in [`evals/results/ev7.md`](evals/results/ev7.md).
