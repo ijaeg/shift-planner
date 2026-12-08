@@ -575,7 +575,8 @@ def _render_chat(
                 st.caption(f"Tool: {item.text}")
             else:
                 st.error(item.text)
-        _render_pending_notices(stem, scope_id, week_start)
+
+    _render_pending_notices(stem, scope_id, week_start)
 
     if confirmations:
         with st.container(border=True):
