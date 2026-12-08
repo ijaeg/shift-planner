@@ -31,7 +31,7 @@ The app supports one operations manager in planning weekly staff rotas for a hos
 | S-5 Remember manager rules | done | tests of rule storage, solver and checker, EV-3, EV-7 task 3 |
 | S-6 Check a swap (Should) | done | tests of the swap check and swap partners, EV-4, EV-7 task 4 |
 
-The test suite has 876 unit and integration tests and 3 end-to-end browser tests; CI runs ruff, mypy and pytest on every pull request.
+The test suite has 880 unit and integration tests and 3 end-to-end browser tests; CI runs ruff, mypy and pytest on every pull request.
 
 ### 2.3 Tools
 
@@ -53,6 +53,8 @@ The test suite has 876 unit and integration tests and 3 end-to-end browser tests
 | User test (EV-7) | 4/6 tasks without help, at most 3/6 with the 10-minute limit of D-47, which was not applied (D-48); target 5/6 missed; SUS 80; trust in rule compliance 5/5 | The domain expert finds the app useful and easy to learn. Both failed tasks are agent issues: an explanation of "why not" (S-3) and an accepted substitute for an externally booked shift (S-4); no rota with a violation was produced. |
 
 All results were reported as measured; no test set was used for tuning. The three missed targets are the main items in "what's next".
+
+**Fixed after the user test:** a notice in the chat column now points to an open proposal in the panel above the rota, and the hints for events say that staff shifts use the event times, so clean-up must be included. Both are UI changes only; the EV-7 result was measured before them and stays as reported (D-49).
 
 ## 3. Security
 
@@ -106,6 +108,6 @@ All results were reported as measured; no test set was used for tuning. The thre
 | Data protection | a data-processing agreement with the model provider, a hosting location in the EU, a privacy notice for staff, deletion periods |
 | Legal | review of the rules still marked "verify" in the spec (e.g. collective agreement for split shifts, staff in dishwashing), the EU AI Act classification, works-council involvement where one exists |
 | Quality | reach the EV-3 and EV-5 targets (date handling, mandatory `explain_assignment`, per-shift rule reasons), an evaluation on real anonymised weeks |
-| Usability | German interface and answers; edit an open proposal step by step and keep restorable draft variants; confirmation box next to the chat; no internal IDs in questions to the user (findings of the user test) |
-| Planning model | one-off exceptions to availability, an hour balance over the month, explicit handling of event end vs. shift end, service lead and runners in normal operation (confirmed by the domain expert) |
+| Usability | German interface and answers; edit an open proposal step by step and keep restorable draft variants; no internal IDs in questions to the user (findings of the user test) |
+| Planning model | one-off exceptions to availability, an hour balance over the month, an automatic clean-up time after events (today only a hint), service lead and runners in normal operation (confirmed by the domain expert) |
 | Operations | monitoring and alerting on top of the existing LangSmith traces and solver logs |

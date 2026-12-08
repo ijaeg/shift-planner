@@ -9,7 +9,7 @@ An AI agent helps the operations manager of a hospitality business with three ve
 Further documents:
 
 - [Functionality and security report](REPORT.md)
-- [Product spec](PRODUCT_SPEC.md) (requirements, decisions D-1 to D-48)
+- [Product spec](PRODUCT_SPEC.md) (requirements, decisions D-1 to D-49)
 - [Evaluation results](evals/results/)
 
 ![A proposed rota for week 50 with the chat](docs/images/proposal.png)
@@ -208,11 +208,11 @@ uv run pytest -m e2e --no-cov
 
 The project was built spec-first with coding agents.
 
-- **Spec as single source of truth:** `PRODUCT_SPEC.md` holds scenarios, acceptance criteria, rules and requirements; every design decision is logged with date and reason (D-1 to D-48).
+- **Spec as single source of truth:** `PRODUCT_SPEC.md` holds scenarios, acceptance criteria, rules and requirements; every design decision is logged with date and reason (D-1 to D-49).
 - **`AGENTS.md`:** eight invariants for every coding agent, e.g. "the LLM never decides rule compliance", "no write without confirmation", "only fictional data", "never commit autonomously"; `CLAUDE.md` imports it.
-- **Work packages:** the implementation ran in 38 small work packages (at most about 4 hours each). For each package the decisions were settled first, expected values were recomputed by script and, for core parts (solver, checker, agent loop, tools, UI), a reference implementation was prototyped; then Claude Code implemented the package on a feature branch from a precise prompt.
+- **Work packages:** the implementation ran in 39 small work packages (at most about 4 hours each). For each package the decisions were settled first, expected values were recomputed by script and, for core parts (solver, checker, agent loop, tools, UI), a reference implementation was prototyped; then Claude Code implemented the package on a feature branch from a precise prompt.
 - **Verification:** Claude Code ran ruff, mypy, pytest with coverage and a smoke run against the real model; the diff was then reviewed against the prompt, the spec and the reference, UI changes against screenshots. Commits only after approval, merges only via pull request with green CI.
-- **Tests:** 876 unit and integration tests plus 3 end-to-end browser tests; no skipped tests (`xfail(strict=True)` instead).
+- **Tests:** 880 unit and integration tests plus 3 end-to-end browser tests; no skipped tests (`xfail(strict=True)` instead).
 
 ## Limitations and what's next
 
@@ -225,4 +225,5 @@ The scope was cut on purpose: the project concentrates on the AI engineering top
 - **Persistence in the cloud:** the SQLite store is lost on every reboot or redeploy; a hosted database would fix that.
 - **Simplified demo business:** no service lead in normal operation, no runners or head chef in the plan; according to the domain expert, service leads and runners are scheduled in practice.
 - **Not built (Should items):** an HR system adapter (mock API), RAG over labour-law texts and set-up shifts before events.
-- **User test (EV-7):** the domain expert solved four of six tasks without help and rated usability at 80 (SUS); his benchmark is an hour of planning by hand. His main requests: change an open proposal step by step (e.g. one more person at lunch) and keep restorable draft variants; record one-off exceptions to availability; answer "why not?" with the solver's reason; place the confirmation box next to the chat; treat event end and shift end separately (event until 01:00, shift until 02:00); balance hours over the month instead of the week. The agent also asked for internal shift IDs and, in some runs, did not apply an accepted substitute for an externally booked shift while reporting "no changes". Details in [`evals/results/ev7.md`](evals/results/ev7.md).
+- **User test (EV-7):** the domain expert solved four of six tasks without help and rated usability at 80 (SUS); his benchmark is an hour of planning by hand. His main requests: change an open proposal step by step (e.g. one more person at lunch) and keep restorable draft variants; record one-off exceptions to availability; answer "why not?" with the solver's reason; balance hours over the month instead of the week. The agent also asked for internal shift IDs and, in some runs, did not apply an accepted substitute for an externally booked shift while reporting "no changes". Details in [`evals/results/ev7.md`](evals/results/ev7.md).
+- **Fixed after the user test (D-49):** two findings were fixed in the UI before the freeze. A notice in the chat column now points to an open proposal in the panel above the rota, or names the week to select, because the expert found the panel easy to miss while working in the chat. The "How to use" example and the confirmation box of an event now say that staff shifts use the event times, so clean-up must be included (guests until 01:00 → enter 02:00); an automatic clean-up time is not built. The EV-7 result above was measured before these fixes and was not repeated.
