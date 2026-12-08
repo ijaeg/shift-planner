@@ -45,6 +45,7 @@ from shift_planner.agent import (
     propose_week,
     scripted_model_path,
 )
+from shift_planner.agent.confirmation import InputChangeKind
 from shift_planner.agent.guard import (
     GUARD_MODEL_LABEL,
     InputClassifier,
@@ -98,6 +99,7 @@ from shift_planner.ui.help_texts import (
     CONFIRM_PENDING_HELP,
     DEVELOPER_CAPTION,
     DOWNLOAD_PDF_HELP,
+    EVENT_TIMES_CAPTION,
     GRID_CAPTION,
     HOW_TO_USE,
     HOW_TO_USE_TITLE,
@@ -113,6 +115,7 @@ from shift_planner.ui.help_texts import (
     WEEK_HELP,
     config_label,
     no_rota_message,
+    pending_notice,
 )
 from shift_planner.ui.pdf import RotaExportError, build_rota_pdf, rota_pdf_filename
 
@@ -531,7 +534,24 @@ def _finish_turn(error: str | None, created: list[PendingChange], stem: str, sco
     st.rerun()
 
 
-def _render_chat(config: PlanningConfig, stem: str, scope_id: str, settings: AgentSettings) -> None:
+def _render_pending_notices(stem: str, scope_id: str, week_start: date) -> None:
+    """Point to open proposals of this config and scope from the chat column (UX-11, D-49)."""
+    weeks = sorted(
+        week
+        for (key_stem, key_scope, week) in st.session_state["pending"]
+        if key_stem == stem and key_scope == scope_id
+    )
+    for week in weeks:
+        st.warning(pending_notice(week.isocalendar().week, shown=week == week_start))
+
+
+def _render_chat(
+    config: PlanningConfig,
+    stem: str,
+    scope_id: str,
+    week_start: date,
+    settings: AgentSettings,
+) -> None:
     st.markdown("### Chat")
     st.caption(CHAT_CAPTION)
     thread_id = _thread_id(stem, scope_id)
@@ -556,11 +576,18 @@ def _render_chat(config: PlanningConfig, stem: str, scope_id: str, settings: Age
             else:
                 st.error(item.text)
 
+    _render_pending_notices(stem, scope_id, week_start)
+
     if confirmations:
         with st.container(border=True):
             st.markdown("**Confirm change**")
             for confirmation in confirmations:
                 st.markdown(confirmation.confirmation.text)
+            if any(
+                confirmation.confirmation.kind == InputChangeKind.add_event
+                for confirmation in confirmations
+            ):
+                st.caption(EVENT_TIMES_CAPTION)
             confirm_col, reject_col = st.columns(2)
             with confirm_col:
                 confirm_clicked = st.button("Confirm", key="confirm_input", help=CONFIRM_INPUT_HELP)
@@ -713,7 +740,7 @@ def main() -> None:
 
     with right:
         if config is not None and scope_id is not None and settings is not None:
-            _render_chat(config, stem, scope_id, settings)
+            _render_chat(config, stem, scope_id, week_start, settings)
 
 
 if __name__ == "__main__":

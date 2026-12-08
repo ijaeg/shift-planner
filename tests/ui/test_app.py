@@ -20,6 +20,7 @@ from shift_planner.store import AbsenceStore, EventStore, RotaStore
 from shift_planner.ui.help_texts import (
     CONFIG_HELP,
     CONFIRM_PENDING_HELP,
+    EVENT_TIMES_CAPTION,
     GRID_CAPTION,
     PLAN_STATUS_CAPTION,
     REJECT_PENDING_HELP,
@@ -28,6 +29,7 @@ from shift_planner.ui.help_texts import (
     WEEK_HELP,
     config_label,
     no_rota_message,
+    pending_notice,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -1178,3 +1180,101 @@ def test_app_plan_week_shows_help_captions_and_tooltips(
 def test_config_label() -> None:
     assert config_label("three_venues") == "Three venues"
     assert config_label("single_venue") == "Single venue"
+
+
+# --- D-49: chat-column notice for open proposals (UX-11) ------------------------
+
+
+def test_pending_notice() -> None:
+    assert pending_notice(50, shown=True) == (
+        "A proposal for week 50 is waiting. Confirm or reject it in the panel above the rota."
+    )
+    assert pending_notice(50, shown=False) == (
+        "A proposal for week 50 is waiting. "
+        "Select week 50 to confirm or reject it in the panel above the rota."
+    )
+
+
+def _pending_notices(at: AppTest) -> list[str]:
+    # The rota column has its own warnings, so filter to the chat-column notice text.
+    return [
+        warning.value for warning in at.warning if warning.value.startswith("A proposal for week")
+    ]
+
+
+def test_app_pending_notice_in_chat_column(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+
+    at = _run_to_service_week(tmp_path)
+    assert _pending_notices(at) == []
+
+    at.get_by_key("plan_week").click().run(timeout=60)
+    assert not at.exception
+    assert not at.error
+    assert _pending_notices(at) == [pending_notice(50, shown=True)]
+
+    at.get_by_key("week").set_value(BASE_WEEK).run(timeout=60)
+    assert not at.exception
+    assert not at.error
+    assert _pending_notices(at) == [pending_notice(50, shown=False)]
+
+    at.get_by_key("week").set_value(WEEK_START).run(timeout=60)
+    assert not at.exception
+    assert not at.error
+
+    at.get_by_key("confirm_pending").click().run(timeout=60)
+    assert not at.exception
+    assert not at.error
+    assert _pending_notices(at) == []
+
+
+# --- D-49: event times hint in the confirmation box (UX-11) ---------------------
+
+
+def test_app_add_event_box_shows_event_times_caption(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    script = _write_script(
+        tmp_path,
+        [
+            [_WEDDING_TOOL_CALL],
+            "The event is not stored.",
+        ],
+    )
+    monkeypatch.setenv("SHIFT_PLANNER_SCRIPTED_MODEL", str(script))
+
+    at = _run_to_service_week_from_base(tmp_path)
+    at.chat_input[0].set_value("Wedding Saturday, 18:00 to 02:00, 120 guests.").run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any(caption.value == EVENT_TIMES_CAPTION for caption in at.caption)
+
+    at.get_by_key("reject_input").click().run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert not any(caption.value == EVENT_TIMES_CAPTION for caption in at.caption)
+
+
+def test_app_rule_box_has_no_event_times_caption(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SHIFT_PLANNER_DB_DIR", str(tmp_path))
+    script = _write_script(
+        tmp_path,
+        [
+            [_SAVE_RULE_TOOL_CALL],
+            "Not stored.",
+        ],
+    )
+    monkeypatch.setenv("SHIFT_PLANNER_SCRIPTED_MODEL", str(script))
+
+    at = _run_to_service_week_from_base(tmp_path)
+    at.chat_input[0].set_value("Noah does no split shifts.").run(timeout=60)
+
+    assert not at.exception
+    assert not at.error
+    assert any("**Confirm change**" in md.value for md in at.markdown)
+    assert not any(caption.value == EVENT_TIMES_CAPTION for caption in at.caption)
