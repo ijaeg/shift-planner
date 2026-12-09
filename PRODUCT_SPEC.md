@@ -1,6 +1,6 @@
 # Product Spec: Shift Planner Agent
 
-**Status:** Draft 0.39 · 8 Dec 2026 · Owner: Ingo Jäger
+**Status:** Draft 0.40 · 9 Dec 2026 · Owner: Ingo Jäger
 **Course:** Turing College AI Engineering, Capstone, Case 2 "AI agent for task automation"
 
 This spec is the single source of truth for scope and behaviour. README, NOTES and code must match it. Requirement IDs (`S-`, `HR-`, `SG-`, `FR-`, `NFR-`, `EV-`, `UX-`) are referenced in commits, tests and evaluation reports. Values marked **(verify)** must be checked against the primary source before implementation. Values marked **(assumption)** are listed in §13 and replaced once confirmed.
@@ -200,7 +200,7 @@ The entities are listed from the basics to the result: venues and organisation, 
 | SG-3 | Fair spread of weekend and evening shifts among comparable staff. A shift counts if it starts on a Saturday or Sunday or ends after 20:00 (also after midnight). Comparable staff share area and contract type; only people eligible for at least one such shift count. Stage value: sum over the groups of the largest minus the smallest number of such shifts per person. | 3 |
 | SG-4 | Staff wishes collected by the manager before planning. Stage value: number of day-off wishes in the week that are not met; a wish is not met if the person starts a shift on that date. | 4 |
 | SG-5 | A person on a split shift finishes first in the evening. Stage value: for each split shift, the minutes by which its later part ends after the earliest end among the shifts of the same venue, area and date that overlap that part. | 5 |
-| SG-6 | Few changes compared with the existing rota when re-planning (Should). | 6 |
+| SG-6 | Few changes compared with the existing rota when re-planning (Should). Not modelled as a solver goal: re-planning frees only the slots that are no longer valid and keeps all other assignments fixed (FR-22), which keeps the changes few by construction (D-21). | 6 |
 
 ## 6. Functional requirements
 
@@ -330,7 +330,7 @@ Regression check: EV-1 and EV-2 run in full in CI as part of the test suite; EV-
 | Should | S-6 (FR-2 `check_swap`), SG-6, FR-12 mock HR adapter, FR-19 RAG |
 | Won't | Venue editor in the app; login with roles and permissions per planning scope; staff access and notifications; export as CSV; swap phase with grace period; payroll, time tracking; real HR or reservation integrations (Personio has no free sandbox, OpenTable only for contracted partners); demand forecasting from reservations; multi-week and holiday planning (holidays are input only); company-imposed leave against minus hours |
 
-Should items start only when all Must items are done and tested. Won't items go to "What's next" in the presentation.
+Should items were taken up once scenarios S-1 to S-5 worked end to end. S-6 was built before the model evaluations EV-3 to EV-5 and the user test EV-7, so that these measure the final tool set including `check_swap`. SG-6 is covered by D-21 instead of a solver goal; FR-12 and FR-19 were not built and, like the Won't items, go to "What's next".
 
 ## 13. Assumptions and open questions
 
