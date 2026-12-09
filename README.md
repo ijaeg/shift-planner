@@ -1,6 +1,6 @@
 # Shift Planner Agent
 
-**Showcase:** [link to be added before the review]
+**Showcase:** [Shift Planner on the Turing College Showcase](https://showcase.turingcollege.com/project/c6c7a599-8e37-4c41-a64d-989ec481e2d0)
 
 Week after week, one operations manager plans the kitchen and service staff of several venues, e.g. a restaurant, a bistro and an event hall, by hand. Many rules apply at once: staffing per shift and role, qualifications, availability, events, split shifts, full-time, part-time and mini-job contracts and the German Working Hours Act. Every sick note reshuffles the puzzle, and permanent staff scheduled below their contract hours still cost money. The Shift Planner Agent lets the manager do this work in plain language: the manager says what has changed ("Saturday wedding at the event hall, 120 guests", "Noah V. is sick on Friday"), and the agent asks for missing details, plans or re-plans the week, finds substitutes, checks swaps and explains every assignment. The LLM only steers and explains; a constraint solver computes the rota, an independent checker verifies every rule, and nothing is stored until the manager confirms. The goal is less manual planning effort and fewer unused contract hours, without ever trusting the LLM with the rules. All data is fictional.
 
