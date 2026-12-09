@@ -1,6 +1,6 @@
 # Functionality and Security Report
 
-This report covers what the Shift Planner Agent does, how well it does it, which risks it addresses and what real use would still need. It complements the [README](README.md) (overview, setup, evaluation table) and the [product spec](PRODUCT_SPEC.md) (requirements and decisions D-1 to D-48).
+This report covers what the Shift Planner Agent does, how well it does it, which risks it addresses and what real use would still need. It complements the [README](README.md) (overview, setup, evaluation table) and the [product spec](PRODUCT_SPEC.md) (requirements and decisions D-1 to D-49).
 
 ## 1. Purpose and scope
 
