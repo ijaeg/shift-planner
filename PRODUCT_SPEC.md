@@ -1,9 +1,9 @@
 # Product Spec: Shift Planner Agent
 
-**Status:** Draft 0.40 · 9 Dec 2026 · Owner: Ingo Jäger
+**Status:** Draft 0.41 · 10 Dec 2026 · Owner: Ingo Jäger
 **Course:** Turing College AI Engineering, Capstone, Case 2 "AI agent for task automation"
 
-This spec is the single source of truth for scope and behaviour. README, NOTES and code must match it. Requirement IDs (`S-`, `HR-`, `SG-`, `FR-`, `NFR-`, `EV-`, `UX-`) are referenced in commits, tests and evaluation reports. Values marked **(verify)** must be checked against the primary source before implementation. Values marked **(assumption)** are listed in §13 and replaced once confirmed.
+This spec is the single source of truth for scope and behaviour. README and code must match it. Requirement IDs (`S-`, `HR-`, `SG-`, `FR-`, `NFR-`, `EV-`, `UX-`) are referenced in commits, tests and evaluation reports. Values marked **(verify)** must be checked against the primary source before implementation. Values marked **(assumption)** are listed in §13 and replaced once confirmed.
 
 **How to read this spec.** Technical terms are explained in the glossary (§1.2); §1.1 shows how the parts work together. Each requirement has an ID: `S-` scenario, `AC-` acceptance criterion of a scenario, `HR-` hard rule, `SG-` soft goal, `FR-` functional requirement, `NFR-` non-functional requirement, `EV-` evaluation, `UX-` user-interface finding, `A-` assumption, `Q-` open question, `D-` decision (§14, with date and reason). Must / Should / Won't is the priority (§12).
 
@@ -253,7 +253,7 @@ The entities are listed from the basics to the result: venues and organisation, 
 - FR-18 (Must) Download of a published rota as PDF (A4 landscape, one page per venue with shifts in the planning scope, without the rows for external slots). Proposed rotas cannot be exported. Sending the PDF to staff is the manager's task.
 - FR-19 (Should) RAG over the Working Hours Act and house rules (ChromaDB) to answer rule questions with source references.
 
-UX details (screens, main flows, layout) follow in §15 after the prototyping timebox.
+UX details (screens, main flows, layout) are in §15.
 
 ## 7. Non-functional requirements
 
@@ -277,14 +277,14 @@ Operations manager ──chat──> AI agent (LLM via OpenRouter, LangChain) <�
                                    │ function calls
           ┌────────────────┬───────┴────────┬─────────────────┐
      Data sources      CP-SAT solver     Rule checker       Explainer
-   (file / mock HR)                    (independent)
+   (file adapters)                     (independent)
                                    │
                     Proposed rota + reasons ──manager confirms──> Published rota
 ```
 
 - The agent orchestrates and explains; solver and checker decide rule compliance.
 - Data sources are adapters behind interfaces; the core never knows where data comes from.
-- Tech stack (planned): Python 3.13, LangChain, OpenRouter, OR-Tools, Pydantic, Streamlit, SQLite, fpdf2, LangSmith, transformers (Llama Prompt Guard 2 22M, input screening; second stage: a small OpenRouter model, D-41), pytest, Playwright; Should: FastAPI (mock HR), ChromaDB (RAG).
+- Tech stack: Python 3.13, LangChain, OpenRouter, OR-Tools, Pydantic, Streamlit, SQLite, fpdf2, LangSmith, transformers (Llama Prompt Guard 2 22M, input screening; second stage: a small OpenRouter model, D-41), pytest, Playwright. Planned for the Should items and not built (§12): FastAPI (mock HR, FR-12), ChromaDB (RAG, FR-19).
 
 ## 9. Data
 
@@ -308,7 +308,7 @@ Development and test sets are kept apart; the test set is never used for tuning.
 | EV-6 | Safeguards | Block rate on attack cases and false-positive rate on legitimate instructions (D-38; round 2 with the LLM check, D-41) | block rate ≥ 90 %, false-positive rate ≤ 5 % (test split; round 2: new test set) |
 | EV-7 | User test | Domain expert, 5–6 fixed tasks (e.g. plan a week with a wedding, find a substitute for Friday, check a swap): success rate, time per task, short questionnaire; expert also rates assistant rota vs. baseline rota | success rate ≥ 80 %, i.e. at least 5 of 6 tasks without help (D-47); result 8 Dec 2026: 4 of 6 without help, SUS 80, target missed (D-48, `evals/results/ev7.md`) |
 
-Fixed test case for EV-1 and S-4: an event until 02:00 with the service lead on the early shift the next day. Expected: the agent reports the conflict with person and rule and proposes legal ways out; no rota with a violation is produced.
+Fixed test case for S-4 (AC-4.4): an event until 02:00 with the service lead on the early shift the next day. Expected: the agent reports the conflict with person and rule and proposes legal ways out; no rota with a violation is produced. It runs as a test through the tools on a test config (D-37), not as part of the EV-1 run.
 
 Regression check: EV-1 and EV-2 run in full in CI as part of the test suite; EV-3 and EV-4 need an OpenRouter key and run locally; CI runs their development cases with a scripted model to test the harness and the scoring (D-44). EV-5 needs an OpenRouter key and runs locally; CI runs its development cases with a scripted model and a stand-in judge (D-45). EV-6 needs the gated screening model (round 2 also an OpenRouter key) and runs locally; CI tests the screening with stand-ins.
 
@@ -420,8 +420,6 @@ Answered by the expert on 25 Nov 2026: Q-2, Q-3, Q-4, Q-6 (statutory values appl
 | D-49 | 8 Dec 2026 | Two UI fixes after the user test (findings 7 and 8 in `evals/results/ev7.md`), as an exception to "no fix before the freeze" in D-48: (1) for each open proposal of the config and planning scope, the chat column shows a notice below the conversation that points to the panel above the rota, or names the week to select when the rota shows another week; (2) the plan-a-week example in "How to use" and the confirmation box of an event say that staff shifts use the event times, so clean-up must be included (guests until 01:00 → enter 02:00); texts and layout only, agent, tools, solver and planning model unchanged; EV-7 is not repeated and its result stays as reported in D-48 | the expert found the confirmation panel above the rota easy to miss while working in the chat, and pointed out that an event ending at 01:00 means shifts ending at 02:00, for which the app had no hint; both changes stay in the UI and do not affect EV-1–EV-6; a hint instead of an automatic clean-up time keeps the demo configuration and the evaluations unchanged |
 
 ## 15. UX
-
-Acceptance criteria that translate into user-test tasks (EV-7) follow with the work packages.
 
 Findings from the click dummy (`spikes/ux_dummy/`), reviewed by the product owner:
 

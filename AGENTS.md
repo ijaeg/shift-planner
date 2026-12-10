@@ -5,7 +5,7 @@ the README; every README claim must be verified against the code, not
 against this file or the spec.
 
 1. `PRODUCT_SPEC.md` is the single source of truth for scope and behaviour.
-   Code, README and NOTES must match it.
+   Code and README must match it.
 2. The LLM never decides rule compliance. Only the solver and the checker
    decide. The checker must not import solver code.
 3. No venue names in code, prompts or tool schemas. Venues come only from
