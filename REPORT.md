@@ -16,7 +16,7 @@ The app supports one operations manager in planning weekly staff rotas for a hos
 |---|---|---|
 | Agent (LLM) | which tool to call, which details to ask for, how to phrase summaries and explanations | whether a rota is legal; it never writes data without confirmation |
 | Solver (OR-Tools CP-SAT) | the assignment of people to shifts under all hard rules, optimising the soft goals in priority order | anything outside the planning data it receives |
-| Checker | whether a rota breaks a hard rule or a stored manager rule; shares no code with the solver | how to repair a rota |
+| Checker | whether a rota breaks a hard rule or a stored manager rule; imports no solver code, shares only the domain model and the shift demand calculation with it | how to repair a rota |
 | Store (SQLite) | refuses any rota the checker does not pass with 0 violations | |
 | Manager | every write: events, absences, rules, rotas, re-plans, swaps | |
 
@@ -27,7 +27,7 @@ The app supports one operations manager in planning weekly staff rotas for a hos
 | S-1 Plan a week (incl. events, PDF export) | done | unit and integration tests, EV-1, EV-2, EV-4, end-to-end test, EV-7 task 1 |
 | S-2 Absence and substitutes | done | tests of the substitute ranking and the re-plan with fixed assignments, EV-4, EV-7 task 2 |
 | S-3 Explain | done | tests of `explain_assignment` and `check_rota`, EV-5, EV-7 task 5 (not achieved) |
-| S-4 Infeasible plan | done | solver conflict reporting tests, EV-1 fixed case, EV-7 task 6 (not achieved) |
+| S-4 Infeasible plan | done | solver conflict reporting tests, the fixed test case of the spec (§10) through the tools, EV-7 task 6 (not achieved) |
 | S-5 Remember manager rules | done | tests of rule storage, solver and checker, EV-3, EV-7 task 3 |
 | S-6 Check a swap (Should) | done | tests of the swap check and swap partners, EV-4, EV-7 task 4 |
 
@@ -50,7 +50,7 @@ The test suite has 880 unit and integration tests and 3 end-to-end browser tests
 | Tool use (EV-4) | 33/36 correct, 0 unconfirmed writes | Reliable; the confirmation rule was never bypassed. |
 | Instruction understanding (EV-3) | 31/36 (86 %), target 90 % missed | Mostly unnecessary questions about the year of a date; one wrong weekday. |
 | Explanations (EV-5) | 15/20 (75 %) fully supported, target 90 % missed | The agent sometimes answers without calling `explain_assignment`; the tool does not yet say which shift a rule blocks. |
-| User test (EV-7) | 4/6 tasks without help, at most 3/6 with the 10-minute limit of D-47, which was not applied (D-48); target 5/6 missed; SUS 80; trust in rule compliance 5/5 | The domain expert finds the app useful and easy to learn. Both failed tasks are agent issues: an explanation of "why not" (S-3) and an accepted substitute for an externally booked shift (S-4); no rota with a violation was produced. |
+| User test (EV-7) | 4/6 tasks without help, at most 3/6 with the 10-minute limit of D-47, which was not applied (D-48); target 5/6 missed; SUS 80; trust in rule compliance 5/5 | The domain expert finds the app useful and easy to learn. Both failed tasks are agent issues: an explanation of "why not" (S-3) and the rest-period conflict when an event lead accepts the next morning's shift, which the agent did not report (S-4); no rota with a violation was produced. |
 
 All results were reported as measured; no test set was used for tuning. The three missed targets are the main items in "what's next".
 
@@ -84,7 +84,7 @@ All results were reported as measured; no test set was used for tuning. The thre
 
 ### 3.3 Residual risks
 
-- **Invented options:** when a fixed assignment is infeasible, the agent names the correct rule and values from the tool but can add ways out the tools did not offer (seen in the user-test preparation: a "second event lead" that does not exist). The checker still prevents any illegal rota; the risk is a misleading suggestion, not an illegal plan.
+- **Ways out that do not apply:** when a fixed assignment is infeasible, the agent names the correct rule and values from the tool, then offers the fixed ways out of the system prompt (AC-4.4) without checking whether they apply (seen in the user-test preparation: a second event lead who was absent). The checker still prevents any illegal rota; the risk is a misleading suggestion, not an illegal plan.
 - **Misleading summaries:** in some runs of the user test the agent re-planned without an accepted substitute and reported "Done" with "no changes" instead of saying that the acceptance was not applied. No illegal rota results, but the manager may believe a change was made.
 - **Explanations without tool call:** in EV-5 five of 20 answers were not fully backed by tool results, mostly because the agent answered without calling `explain_assignment`.
 - **False positives in screening:** unusual but legitimate wording can be blocked (1 of 40 in the test set); the user can rephrase.

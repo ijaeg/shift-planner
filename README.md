@@ -42,7 +42,7 @@ flowchart LR
 
 - **Agent** (`src/shift_planner/agent/`): a LangChain agent with a system prompt and 12 tools: `get_planning_data`, `solve_week`, `add_event`, `add_absence`, `find_substitutes`, `explain_assignment`, `check_rota`, `save_manager_rule`, `list_manager_rules`, `delete_manager_rule`, `check_swap`, `find_swap_partners`. It never decides rule compliance itself.
 - **Solver** (`solver/`): OR-Tools CP-SAT plans one week for all venues and one planning scope (Service or Kitchen). Hard rules (staffing per shift and role, qualifications, availability, split-shift limits, German Working Hours Act with daily maximum, rest period and breaks, mini-job earnings cap, stored manager rules) are constraints; soft goals are optimised in priority order: few minus hours for permanent staff, then permanent staff before mini-jobbers before external staff, a fair spread of weekend and evening shifts, staff wishes, and split shifts finishing first in the evening. If a fixed assignment makes the week infeasible, it reports the conflicting rules.
-- **Checker** (`checker/`): verifies every rota again against all hard rules and the stored manager rules. It shares no code with the solver. The store refuses any rota with a violation.
+- **Checker** (`checker/`): verifies every rota again against all hard rules and the stored manager rules. It imports no solver code (enforced by a test); both share only the domain model and the shift demand calculation. The store refuses any rota with a violation.
 - **Data** (`data/`, `config/`): two venue configurations (`three_venues`, `single_venue`) in YAML, generated staff data with separate development and test splits.
 - **UI** (`ui/`): Streamlit with a rota grid per venue, plan status, warnings, the stored manager rules, the chat and a developer section.
 
@@ -130,7 +130,7 @@ More in the [report](REPORT.md).
 
 - **LangSmith tracing:** with `LANGSMITH_TRACING=true` every agent run is traced: model requests, tool calls, latency, tokens and cost, plus the solver run as its own step (`cp_sat_solve`). The project uses the EU endpoint.
 - **Logging:** the app's loggers (`SHIFT_PLANNER_LOG_LEVEL`, default `INFO`) write one line per solver run with scope, week, status, runtime, objective values per stage, number of fixed assignments and conflicting rules.
-- **In the app:** the developer section shows both screening stages and the threshold of the last message.
+- **In the app:** the developer section shows the screening stages, the blocking threshold and the agent limits.
 
 ## Deployment
 
@@ -219,7 +219,7 @@ The scope was cut on purpose: the project concentrates on the AI engineering top
 - **Language:** the app and the agent work in English only; a German interface is the first step for real use.
 - **Instruction understanding (EV-3):** the agent sometimes asks for the year when a date has none, and once picked the wrong weekday.
 - **Explanations (EV-5):** the agent does not always call `explain_assignment` before answering, and the tool reports for a person only how many shifts each rule blocks, not which ones. Next: return the blocking rule per shift and require the tool call in the system prompt.
-- **Ways out (S-4):** next to correct legal ways out, the agent can invent options the tools did not offer (e.g. a "second event lead" that does not exist).
+- **Ways out (S-4):** the system prompt lists fixed ways out (external staff, a second event lead, a later start the next day, AC-4.4), and the agent offers them without checking whether they apply, e.g. a second event lead who is absent. Next: offer only ways out that the tool results support.
 - **Persistence in the cloud:** the SQLite store is lost on every reboot or redeploy; a hosted database would fix that.
 - **Simplified demo business:** no service lead in normal operation, no runners or head chef in the plan; according to the domain expert, service leads and runners are scheduled in practice.
 - **Not built (Should items):** an HR system adapter (mock API), RAG over labour-law texts and set-up shifts before events.
